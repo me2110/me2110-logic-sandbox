@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ME2110 Logic Sandbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ME2110 Logic Sandbox: Material Design 3 styling, GT palette (navy primary, gold secondary) */
+:root {
+  color-scheme: light;
+  --md-primary: #003057; --md-on-primary: #ffffff; --md-primary-container: #d3e4ff; --md-on-primary-container: #001c38;
+  --md-secondary: #6f5f24; --md-on-secondary: #ffffff; --md-secondary-container: #f6e3a8; --md-on-secondary-container: #241a00;
+  --md-tertiary: #EAAA00; --md-error: #ba1a1a; --md-error-container: #ffdad6; --md-on-error-container: #410002;
+  --md-success: #2e6b45; --md-success-container: #c9ecd2;
+  --md-surface: #fbf9f3; --md-surface-low: #f5f3ec; --md-surface-c: #efede6; --md-surface-high: #e9e7e0; --md-surface-highest: #e3e2da;
+  --md-on-surface: #1b1c1a; --md-on-surface-var: #46474a; --md-outline: #76777b; --md-outline-var: #c7c6c0;
+  --gold: #B3A369; --buzz: #EAAA00; --navy: #003057;
+  --ink: var(--md-on-surface); --muted: var(--md-on-surface-var); --line: var(--md-outline-var);
+  --good: var(--md-success); --warn: #8a5a00; --bad: var(--md-error);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: Roboto, "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  --e1: 0 1px 2px rgba(0,0,0,.18), 0 1px 3px 1px rgba(0,0,0,.08);
+  --e2: 0 1px 2px rgba(0,0,0,.2), 0 2px 6px 2px rgba(0,0,0,.1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--md-surface); color: var(--md-on-surface); font: 14px/20px var(--sans); letter-spacing: .25px; }
+button, select, input { font: inherit; letter-spacing: inherit; }
+select, input, option, textarea { color: var(--md-on-surface); background-color: #fff; }
+svg.ic { width: 18px; height: 18px; fill: currentColor; flex: none; }
+/* top app bar */
+header { background: var(--md-primary); color: var(--md-on-primary); display: flex; align-items: center; gap: 16px; padding: 12px 24px; box-shadow: var(--e2); position: relative; z-index: 6; }
+header .logo { width: 52px; height: 46px; flex: none; display: block; }
+header .mark { width: 40px; height: 40px; border-radius: 12px; background: var(--gold); color: var(--md-primary); display: grid; place-items: center; font-weight: 800; font-size: 15px; letter-spacing: .5px; }
+header h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: 0; }
+header .sub { color: #b9c9dc; font-size: 13px; line-height: 18px; }
+header .grow { flex: 1; }
+header .ver { font-size: 12px; font-weight: 500; color: var(--md-on-secondary-container); background: var(--md-secondary-container); border-radius: 8px; padding: 6px 12px; white-space: nowrap; }
+header button { height: 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; padding: 0 20px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+header button:hover { background: rgba(255,255,255,.08); }
+/* action bar */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 24px; background: var(--md-surface-low); position: sticky; top: 0; z-index: 5; box-shadow: 0 1px 0 var(--md-outline-var); }
+.btn { position: relative; height: 40px; border-radius: 20px; padding: 0 20px; border: 1px solid var(--md-outline); background: transparent; color: var(--md-primary); font-weight: 500; letter-spacing: .1px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background .15s, box-shadow .15s; overflow: hidden; }
+.btn:hover { background: rgba(0,48,87,.08); }
+.btn:active { background: rgba(0,48,87,.12); }
+.btn.primary { background: var(--md-primary); border-color: var(--md-primary); color: #fff; }
+.btn.primary:hover { box-shadow: var(--e1); background: #0d3d67; }
+.btn.gold { background: var(--md-secondary-container); border-color: transparent; color: var(--md-on-secondary-container); }
+.btn.gold:hover { box-shadow: var(--e1); background: #f0dc9a; }
+.btn.on { background: var(--md-error); border-color: var(--md-error); color: #fff; }
+.btn.small { height: 32px; border-radius: 16px; padding: 0 14px; font-size: 13px; }
+.btn:disabled { opacity: .38; cursor: default; box-shadow: none; }
+.sep { width: 1px; height: 24px; background: var(--md-outline-var); margin: 0 4px; }
+select.sel { height: 40px; border: 1px solid var(--md-outline); border-radius: 8px; padding: 0 12px; background: #fff; color: var(--md-on-surface); cursor: pointer; }
+.livebar select.sel { height: 32px; }
+.filebtn { height: 40px; border-radius: 20px; padding: 0 16px; color: var(--md-primary); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.filebtn:hover { background: rgba(0,48,87,.08); }
+.filebtn input { display: none; }
+.status { flex: 1 1 320px; min-width: 260px; font-size: 13px; color: var(--md-on-surface-var); padding: 6px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; }
+.status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--md-outline-var); flex: none; }
+.status.good { color: var(--md-success); background: rgba(46,107,69,.08); } .status.good::before { background: var(--md-success); }
+.status.warn { color: var(--warn); background: rgba(234,170,0,.12); } .status.warn::before { background: var(--buzz); }
+.status.bad { color: var(--md-error); background: var(--md-error-container); font-weight: 500; } .status.bad::before { background: var(--md-error); }
+/* layout */
+main { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(520px, 1.08fr); gap: 16px; padding: 16px 24px 8px; }
+@media (max-width: 1150px) { main { grid-template-columns: 1fr; } }
+.panel { background: var(--md-surface-low); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; box-shadow: var(--e1); }
+.panel > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; color: var(--md-on-surface); padding: 14px 20px 10px; display: flex; align-items: baseline; gap: 8px; }
+.panel > h2 .r { margin-left: auto; font-weight: 400; color: var(--md-on-surface-var); font-size: 12px; letter-spacing: .4px; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.muted { color: var(--md-on-surface-var); font-size: 13px; }
+/* editor: colors from Arduino IDE 2 "Dark" theme (dark.color-theme.json) */
+.ed { display: flex; height: 520px; font: 13px/18px var(--mono); position: relative; background: #1f272a; }
+.ed .gw { width: 46px; overflow: hidden; background: #1f272a; border-right: 1px solid #2c363a; flex: none; }
+#gutter { padding: 8px 0; }
+#gutter .gl { height: 18px; text-align: right; padding-right: 8px; color: #858585; cursor: pointer; user-select: none; }
+#gutter .gl.sel { color: #fff; font-weight: 700; background: rgba(234,170,0,.30); }
+#gutter .gl.err { color: #fff; background: var(--bad); font-weight: 700; }
+#gutter .gl.never { color: #ff9b93; background: rgba(229,83,75,.16); box-shadow: inset -4px 0 0 #e5534b; }
+#gutter .gl.ran { box-shadow: inset -4px 0 0 #3fa36b; }
+#gutter .gl.sel.never, #gutter .gl.sel.ran { color: #fff; }
+.edwrap { position: relative; flex: 1; overflow: hidden; }
+#hl { position: absolute; left: 0; top: 8px; right: 0; pointer-events: none; }
+.hll { position: absolute; left: 0; right: 0; height: 18px; }
+.hll.sel { background: rgba(234,170,0,.18); box-shadow: inset 3px 0 0 var(--buzz); }
+.hll.err { background: rgba(214,69,55,.28); box-shadow: inset 3px 0 0 #e05a4c; }
+.hll.cur { background: rgba(12,161,166,.13); box-shadow: inset 3px 0 0 rgba(12,161,166,.75); }
+#gutter .gl.act { color: #7fcbcd; }
+.hll.never { background: rgba(229,83,75,.10); }
+#ltags { position: absolute; left: 0; top: 8px; pointer-events: none; z-index: 1; }
+#ltags span { position: absolute; white-space: nowrap; }
+.nrtag { position: absolute; top: 1px; font: 500 10px/16px var(--sans); letter-spacing: .3px; color: #ffb4ad; background: #4a2a2a; border-radius: 8px; padding: 0 7px; }
+.rntag { position: absolute; top: 1px; font: 500 10px/16px var(--sans); letter-spacing: .3px; color: #a6e3e5; background: #154246; border-radius: 8px; padding: 0 7px; }
+.covbar { display: none; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 12px 8px; padding: 6px 12px; border-radius: 10px; background: #fff; font-size: 12px; color: var(--md-on-surface-var); }
+.cov-key { display: inline-flex; align-items: center; gap: 6px; }
+.cov-key i { width: 4px; height: 14px; border-radius: 2px; display: inline-block; }
+.k-ran { background: #3fa36b; } .k-never { background: #e5534b; }
+#covcount { font-weight: 500; }
+#covcount.covn { color: #b3261e; } #covcount.covok { color: var(--md-success); }
+.covt { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+#codehl { position: absolute; left: 0; top: 0; margin: 0; padding: 8px 10px; font: inherit; color: #dae3e3; white-space: pre; pointer-events: none; tab-size: 2; }
+#code { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; outline: none; resize: none; padding: 8px 10px; font: inherit; color: transparent; caret-color: #dae3e3; background: transparent; white-space: pre; overflow: auto; tab-size: 2; }
+/* Both editor layers must share identical text metrics, or the caret drifts from the visible text */
+.ed, .ed #code, .ed #codehl, .ed #gutter { letter-spacing: 0; word-spacing: 0; font-kerning: none; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; text-rendering: optimizeSpeed; }
+/* autocomplete popup and parameter hint (Arduino IDE dark colors) */
+.ac-pop { position: absolute; z-index: 4; min-width: 280px; max-width: 520px; max-height: 268px; overflow: auto; background: #263033; border: 1px solid #3c4a4f; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.45); font: 13px/18px var(--mono); color: #dae3e3; padding: 3px 0; }
+.ac-item { display: flex; align-items: center; gap: 8px; padding: 2px 10px 2px 8px; cursor: pointer; white-space: nowrap; }
+.ac-item.sel { background: rgba(0,129,132,.55); }
+.ac-item:hover:not(.sel) { background: rgba(255,255,255,.06); }
+.ac-k { width: 16px; height: 16px; border-radius: 3px; font: 600 10px/16px var(--sans); text-align: center; flex: none; color: #1f272a; }
+.ac-k.k-f, .ac-k.k-m { background: #F39C12; } .ac-k.k-c, .ac-k.k-e { background: #7fcbcd; } .ac-k.k-k { background: #C586C0; } .ac-k.k-v { background: #569CD6; }
+.ac-n { color: #dae3e3; } .ac-s { color: #7f8c8d; overflow: hidden; text-overflow: ellipsis; }
+.ac-doc { border-top: 1px solid #3c4a4f; margin-top: 3px; padding: 5px 10px 3px; font: 12px/16px var(--sans); color: #b8c4c4; white-space: normal; }
+.ac-hint { position: absolute; z-index: 3; max-width: 560px; background: #263033; border: 1px solid #3c4a4f; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.4); padding: 4px 10px; font: 12.5px/18px var(--mono); color: #dae3e3; pointer-events: none; }
+.ac-hint b { color: #F39C12; font-weight: 600; }
+.ac-hint .cur { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: #F39C12; text-underline-offset: 3px; }
+.ac-hint div { font: 11.5px/16px var(--sans); color: #b8c4c4; margin-top: 2px; }
+#code::selection { background: rgba(0,129,132,.5); color: transparent; }
+#codehl .c { color: #7f8c8d; }
+#codehl .t { color: #0ca1a6; }
+#codehl .f { color: #F39C12; }
+#codehl .s { color: #7fcbcd; }
+#codehl .k { color: #C586C0; }
+#codehl .m { color: #569CD6; }
+#serial { background: #1f272a !important; color: #dae3e3; }
+#serial .sl:hover { background: #2a3438 !important; }
+#serial .st { color: #7f8c8d !important; }
+#serial .muted { color: #7f8c8d; }
+
+.ed { margin: 0 12px 12px; border-radius: 12px; overflow: hidden; }
+/* findings and stress tests: list items */
+#findings, #stresslist { max-height: 420px; overflow: auto; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.fitem, .sitem { border-radius: 12px; padding: 10px 14px; cursor: pointer; background: #fff; border: 1px solid var(--md-outline-var); transition: background .15s, box-shadow .15s; }
+.fitem:hover, .sitem:hover { box-shadow: var(--e1); }
+.fitem.error { background: var(--md-error-container); border-color: transparent; }
+.fhead, .shead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fhead b, .shead b { font-weight: 500; }
+.fmsg, .smsg { font-size: 13px; color: var(--md-on-surface-var); margin-top: 4px; }
+.sdesc { font-size: 12px; color: var(--md-on-surface-var); margin-top: 2px; }
+.sev, .badge { font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .5px; border-radius: 8px; padding: 2px 8px; }
+.sev.error, .badge.error { background: var(--md-error); color: #fff; }
+.sev.warn, .badge.flag { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.sev.info { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.badge.pass { background: var(--md-success-container); color: var(--md-success); }
+.badge.skip { background: var(--md-surface-high); color: var(--md-on-surface-var); }
+.chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.lchip { font-family: var(--mono); font-size: 12px; color: var(--md-primary); background: var(--md-surface-c); border-radius: 6px; padding: 0 6px; cursor: pointer; }
+.lchip:hover { background: var(--md-primary-container); }
+.lref { color: var(--md-primary); font-family: var(--mono); font-size: 12px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 2px; }
+.lref:hover { color: var(--md-error); }
+.mini { margin-top: 8px; height: 32px; border-radius: 16px; padding: 0 14px; font-size: 13px; font-weight: 500; border: 1px solid var(--md-outline); color: var(--md-primary); background: transparent; cursor: pointer; }
+.mini:hover { background: rgba(0,48,87,.08); }
+/* board */
+.boardwrap { margin: 0 12px; padding: 8px 8px 0; background: #fff; border-radius: 12px; }
+#board { width: 100%; height: auto; display: block; max-height: 470px; }
+.pcb { fill: #0e2f4f; stroke: #071f36; stroke-width: 2; }
+.mount { fill: #f5f3ec; stroke: var(--gold); stroke-width: 2; }
+.silk { fill: rgba(214,219,212,.75); font: 600 9px var(--mono); letter-spacing: .08em; }
+.term { fill: #2f8f5b; stroke: #1d6a42; }
+.termhole { fill: #d6ddd8; stroke: #8fa497; }
+.screw { stroke: #6f7f75; stroke-width: 1.5; }
+.pinlbl { font: 600 10px var(--mono); fill: #33404c; }
+.conn { font: 800 13px system-ui, sans-serif; fill: var(--navy); }
+.connsub { font: 600 10px system-ui, sans-serif; fill: var(--muted); letter-spacing: .04em; }
+.chip { fill: #1b1f24; stroke: #3b434c; }
+.chiplbl { font: 700 9px var(--mono); fill: #c9d3dd; }
+.teensy { fill: #155c3b; stroke: #0c3d27; stroke-width: 2; }
+.tpin { fill: var(--gold); }
+.usb { fill: #b8bec5; stroke: #7c848c; }
+.switch { fill: #20262d; stroke: #000; }
+.switchon { fill: #cfd5da; }
+.led .ledbody { fill: #4a1712; stroke: #2a0d0a; stroke-width: 1; transition: fill .08s; }
+.led .ledglow { fill: transparent; transition: fill .08s; }
+.led.on .ledbody { fill: #ff3b2f; }
+.led.on .ledglow { fill: rgba(255,59,47,.35); }
+.ledlbl { font: 600 9px var(--mono); fill: rgba(214,219,212,.85); }
+.virtual .vbox { fill: #fff; stroke: var(--gold); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.vmotor .vmotorbody { fill: #eef1f4; stroke: #9aa5b0; }
+.vmotor .vmotorarrow { stroke: #9aa5b0; stroke-width: 2.5; transform-origin: 0px -6px; transform-box: view-box; }
+.vmotor.on .vmotorbody { fill: var(--navy); stroke: var(--navy); }
+.vmotor.on .vmotorarrow { stroke: #fff; animation: spin 1s linear infinite; }
+.vmotor.on.rev .vmotorbody { fill: var(--gold); stroke: var(--gold2); }
+.vmotor.on.rev .vmotorarrow { stroke: var(--navy); }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.vtxt { font: 700 10px var(--mono); fill: var(--navy); }
+.vlbl { font: 700 11px system-ui, sans-serif; fill: var(--navy); }
+.vpill { fill: #fff; stroke: var(--gold); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.vmos.on .vpill, .vpill.on { fill: var(--buzz); stroke: #b88600; stroke-dasharray: none; }
+.vin { fill: #fff; stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.vin.on { fill: var(--navy); stroke: var(--navy); stroke-dasharray: none; }
+.vval { font: 700 11px var(--mono); fill: var(--navy); }
+.legend { font: 11px system-ui, sans-serif; fill: var(--muted); }
+
+.boardbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px 4px; }
+.clock { font: 500 28px/36px var(--mono); color: var(--md-primary); min-width: 140px; }
+.clocksub { font-size: 12px; color: var(--md-on-surface-var); }
+.gate { font-size: 12px; font-weight: 500; border-radius: 8px; padding: 4px 12px; background: var(--md-surface-high); color: var(--md-on-surface-var); }
+.gate.open { background: var(--md-success-container); color: var(--md-success); } .gate.closed { background: var(--md-error-container); color: var(--md-on-error-container); }
+.lr { font-size: 12px; font-weight: 500; font-family: var(--mono); border-radius: 8px; padding: 4px 10px; }
+.lr.good { color: var(--md-success); background: rgba(46,107,69,.08); } .lr.warn { color: var(--warn); background: rgba(234,170,0,.14); } .lr.bad { color: var(--md-error); background: var(--md-error-container); }
+.livebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 20px 16px; }
+.livebar label { font-size: 13px; color: var(--md-on-surface-var); display: flex; align-items: center; gap: 6px; }
+/* inputs: filter chips and sliders */
+.inputs { padding: 0 20px 16px; display: grid; gap: 12px; }
+#btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.btn-in { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+.btn-in .pinname { grid-column: 1 / 3; font: 11px var(--mono); color: var(--md-on-surface-var); padding-left: 4px; }
+.tog { height: 32px; border: 1px solid var(--md-outline); background: #fff; border-radius: 8px; padding: 0 10px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--md-on-surface-var); transition: background .15s; }
+.tog:hover { background: var(--md-surface-c); }
+.tog .dot { width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--md-outline); background: #fff; flex: none; position: relative; }
+.tog.on { background: var(--md-secondary-container); border-color: transparent; color: var(--md-on-secondary-container); }
+.tog.on .dot { background: var(--md-primary); border-color: var(--md-primary); }
+.tog.on .dot::after { content: ''; position: absolute; left: 3px; top: 0px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.mom { height: 32px; border: 1px solid var(--md-outline-var); background: transparent; border-radius: 16px; font-size: 12px; font-weight: 500; padding: 0 10px; cursor: pointer; color: var(--md-primary); }
+.mom:hover { background: rgba(0,48,87,.08); }
+.ana { display: grid; grid-template-columns: 112px 1fr 104px; align-items: center; gap: 12px; font-size: 14px; }
+.ana input[type=range] { width: 100%; accent-color: var(--md-primary); height: 20px; }
+.ana .v { font: 500 12px var(--mono); color: var(--md-primary); text-align: right; }
+.flags { grid-column: 2 / 4; display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--md-on-surface-var); margin-top: -6px; }
+.flags label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--md-primary); width: 16px; height: 16px; }
+.subhead { font-size: 12px; line-height: 16px; letter-spacing: .5px; color: var(--md-secondary); font-weight: 500; margin-top: 4px; }
+/* input script */
+#scriptrows { padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+.srow { display: grid; grid-template-columns: 1fr 1.2fr auto; gap: 8px; align-items: center; border-radius: 12px; padding: 8px 10px; background: #fff; border: 1px solid var(--md-outline-var); }
+.srow select, .srow input { height: 32px; border: 1px solid var(--md-outline); border-radius: 4px; padding: 0 6px; background: #fff; color: var(--md-on-surface); font-size: 13px; }
+.srow select:focus, .srow input:focus, select.sel:focus { outline: 2px solid var(--md-primary); outline-offset: -1px; }
+.srow input[type=number] { width: 72px; }
+.srow label { font-size: 12px; color: var(--md-on-surface-var); display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
+.swhen, .swhat { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.srow .del { width: 32px; height: 32px; border-radius: 16px; border: 0; background: transparent; color: var(--md-on-surface-var); font-size: 20px; cursor: pointer; }
+.srow .del:hover { background: var(--md-error-container); color: var(--md-error); }
+.scriptbar { display: flex; gap: 8px; padding: 0 12px 16px; }
+/* timeline */
+.tlwrap { margin: 0 24px 16px; }
+.tlpanel { position: relative; }
+#timeline { width: calc(100% - 24px); margin: 0 12px; display: block; cursor: crosshair; background: #fff; border-radius: 12px; }
+#tltip { position: absolute; display: none; background: #303133; color: #f2f0f4; font-size: 12px; line-height: 16px; padding: 6px 10px; border-radius: 4px; pointer-events: none; max-width: 420px; z-index: 3; box-shadow: var(--e2); }
+.tlbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 20px 14px; }
+#tlinfo { font-size: 13px; color: var(--md-primary); flex: 1; min-width: 200px; }
+#viewbanner { display: none; align-items: center; gap: 10px; background: var(--md-secondary-container); color: var(--md-on-secondary-container); margin: 0 12px 8px; padding: 6px 8px 6px 16px; border-radius: 12px; font-weight: 500; font-size: 13px; }
+#viewbanner button { margin-left: auto; }
+/* lower panels */
+.lower { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin: 0 24px 24px; }
+@media (max-width: 1000px) { .lower { grid-template-columns: 1fr; } }
+#serial { font: 12px/1.55 var(--mono); height: 230px; overflow: auto; padding: 8px 12px; margin: 0 12px 12px; border-radius: 12px; }
+#serial .sl { cursor: pointer; white-space: pre-wrap; word-break: break-all; }
+#serial .st { margin-right: 10px; }
+#watch { padding: 0 20px 16px; display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
+.whead, .wrow { display: grid; grid-template-columns: 34px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 62px; gap: 8px; align-items: center; padding: 0 10px; min-width: 0; }
+.whead { position: sticky; top: 0; z-index: 1; height: 24px; background: #fff; border-bottom: 1px solid var(--md-outline-var); font-size: 11px; font-weight: 500; letter-spacing: .4px; color: var(--md-on-surface-var); }
+.wrow { height: 24px; font-size: 12.5px; border-bottom: 1px solid #efede6; }
+.wrow:nth-child(even) { background: #fbfaf7; }
+.wrow:hover { background: #f0ede5; }
+.wn, .wt, .wv, .wl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wn { font-family: var(--mono); color: var(--md-on-surface); }
+.wt { font-family: var(--mono); font-size: 11px; color: var(--md-on-surface-var); }
+.wv { font-family: var(--mono); font-weight: 600; color: var(--md-primary); }
+.wl { font-size: 11.5px; }
+.wl .lref, .wl .muted { font-size: 11.5px; }
+.wchk { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.wchk input { margin: 0; }
+.wchk:has(input:disabled) { opacity: .5; cursor: default; }
+#watch { max-height: 280px; overflow-y: auto; overflow-x: hidden; margin: 0 12px 12px; background: #fff; border-radius: 12px; padding: 0 0 4px; display: block; }
+/* dialog */
+#help { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.32); z-index: 20; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow: auto; }
+#help.open { display: flex; }
+#help .card { background: var(--md-surface-high); max-width: 720px; border-radius: 28px; padding: 24px 28px; box-shadow: var(--e2); }
+#help h2 { margin: 0 0 8px; color: var(--md-on-surface); font-size: 24px; line-height: 32px; font-weight: 400; }
+#help h3 { color: var(--md-primary); margin: 18px 0 6px; font-size: 16px; font-weight: 500; }
+#help li { margin: 4px 0; }
+#help .actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+footer { color: var(--md-on-surface-var); font-size: 12px; text-align: center; padding: 0 24px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="82 134 448 389" role="img" aria-label="ME2110 logo"><polygon fill="#fff" points="414.98 137.92 197.14 137.92 88.22 326.58 197.14 515.24 414.98 515.24 523.91 326.58 414.98 137.92"/><path fill="#231f20" d="M414.98,519.24h-217.85c-1.43,0-2.75-.76-3.46-2l-108.92-188.66c-.71-1.24-.71-2.76,0-4l108.92-188.66c.71-1.24,2.03-2,3.46-2h217.85c1.43,0,2.75.76,3.46,2l108.92,188.66c.71,1.24.71,2.76,0,4l-108.92,188.66c-.71,1.24-2.04,2-3.46,2ZM199.45,511.24h213.23l106.61-184.66-106.61-184.66h-213.23l-106.61,184.66,106.61,184.66Z"/><polygon fill="#3e57a7" points="306.06 326.58 306.06 198.28 267.79 236.55 216.03 184.79 164.28 236.55 216.03 288.31 177.76 326.58 306.06 326.58"/><path fill="#231f20" d="M306.06,329.58h-128.3c-1.21,0-2.31-.73-2.77-1.85s-.21-2.41.65-3.27l36.15-36.15-49.64-49.64c-1.17-1.17-1.17-3.07,0-4.24l51.76-51.76c1.17-1.17,3.07-1.17,4.24,0l49.64,49.64,36.15-36.15c.86-.86,2.15-1.12,3.27-.65,1.12.46,1.85,1.56,1.85,2.77v128.3c0,1.66-1.34,3-3,3ZM185,323.58h118.06v-118.06l-33.15,33.15c-1.13,1.13-3.12,1.13-4.24,0l-49.64-49.64-47.51,47.51,49.64,49.64c1.17,1.17,1.17,3.07,0,4.24l-33.15,33.15Z"/><polygon fill="#fff" points="306.06 326.58 177.76 326.58 216.03 364.85 164.28 416.61 216.03 468.36 267.79 416.61 306.06 454.88 306.06 326.58"/><path fill="#231f20" d="M216.03,471.36c-.77,0-1.54-.29-2.12-.88l-51.76-51.76c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-36.15-36.15c-.86-.86-1.11-2.15-.65-3.27s1.56-1.85,2.77-1.85h128.3c1.66,0,3,1.34,3,3v128.3c0,1.21-.73,2.31-1.85,2.77-1.12.47-2.41.21-3.27-.65l-36.15-36.15-49.64,49.64c-.59.59-1.35.88-2.12.88ZM168.52,416.61l47.51,47.52,49.64-49.64c1.17-1.17,3.07-1.17,4.24,0l33.15,33.15v-118.06h-118.06l33.15,33.15c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64Z"/><polygon fill="#cec46e" points="306.06 326.58 306.06 454.88 344.33 416.61 396.09 468.36 447.85 416.61 396.09 364.85 434.36 326.58 306.06 326.58"/><path fill="#231f20" d="M396.09,471.36c-.8,0-1.56-.32-2.12-.88l-49.64-49.64-36.15,36.15c-.86.86-2.15,1.12-3.27.65-1.12-.46-1.85-1.56-1.85-2.77v-128.3c0-1.66,1.34-3,3-3h128.3c1.21,0,2.31.73,2.77,1.85.46,1.12.21,2.41-.65,3.27l-36.15,36.15,49.64,49.64c.56.56.88,1.33.88,2.12s-.32,1.56-.88,2.12l-51.76,51.76c-.56.56-1.33.88-2.12.88ZM344.33,413.61c.77,0,1.54.29,2.12.88l49.64,49.64,47.52-47.52-49.64-49.64c-.56-.56-.88-1.33-.88-2.12s.32-1.56.88-2.12l33.15-33.15h-118.06v118.06l33.15-33.15c.59-.59,1.35-.88,2.12-.88Z"/><polygon fill="#231f20" points="306.06 326.58 434.36 326.58 396.09 288.31 447.85 236.55 396.09 184.79 344.33 236.55 306.06 198.28 306.06 326.58"/><path fill="#231f20" d="M434.36,329.58h-128.3c-1.66,0-3-1.34-3-3v-128.3c0-1.21.73-2.31,1.85-2.77,1.12-.47,2.41-.21,3.27.65l36.15,36.15,49.64-49.64c1.12-1.13,3.12-1.13,4.24,0l51.76,51.76c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64,36.15,36.15c.86.86,1.12,2.15.65,3.27-.46,1.12-1.56,1.85-2.77,1.85ZM309.06,323.58h118.06l-33.15-33.15c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-47.51-47.51-49.64,49.64c-1.17,1.17-3.07,1.17-4.24,0l-33.15-33.15v118.06Z"/></svg>
+  <div><h1>ME2110 Logic Sandbox</h1><div class="sub">Virtual driver board for testing sketch logic</div></div>
+  <div class="grow"></div>
+  <span class="ver">v0.1 · me2110 library v1.1.0 · Teensy 4.1</span>
+  <button id="helpbtn"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.8-.9.9c-.7.7-1.2 1.3-1.2 2.9h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3c.4-.4.6-.9.6-1.4a2 2 0 0 0-4 0H8a4 4 0 0 1 8 0c0 .9-.4 1.7-.9 2.2z"/></svg>How it works</button>
+</header>
+<div class="toolbar">
+  <button id="run" class="btn primary" title="Ctrl+Enter"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Quick Match</button>
+  <button id="stressbtn" class="btn gold"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6v2h-1v4.6l5.2 8.9A1.7 1.7 0 0 1 17.7 21H6.3a1.7 1.7 0 0 1-1.5-2.5L10 9.6V5H9zm3 7.4L9.4 15h5.2z"/></svg>Run stress tests</button>
+  <span class="sep"></span>
+  <button id="livebtn" class="btn"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg><span>Live mode</span></button>
+  <span class="sep"></span>
+  <select id="examples" class="sel" aria-label="Load an example"><option value="">Examples…</option></select>
+  <label class="filebtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1H8.3a2 2 0 0 0-1.9 1.4L4 18z M6.4 11h15.1l-2.3 7.4a2 2 0 0 1-1.9 1.6H4z"/></svg>Open .ino or scenario<input id="fileinput" type="file" accept=".ino,.cpp,.txt,.json"></label>
+  <button id="restore" class="btn small" style="display:none" title="Bring back the sketch that was replaced by the example">Restore previous sketch</button>
+  <button id="savescen" class="btn small" title="Copy the sketch, input script and starting conditions as one block of text"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v11h-2V5H9zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>Copy scenario</button>
+  <div id="status" class="status"></div>
+</div>
+<main>
+  <div class="col">
+    <section class="panel">
+      <h2>Sketch <span class="r">Paste code from the Arduino IDE. Click a line number to highlight it.</span></h2>
+      <div id="covbar" class="covbar"><span class="cov-key"><i class="k-ran"></i>ran</span><span class="cov-key"><i class="k-never"></i>never ran</span><span id="covcount"></span><label class="covt"><input id="covtoggle" type="checkbox" checked>Show coverage</label></div>
+      <div class="ed"><div class="gw"><div id="gutter"></div></div><div class="edwrap"><div id="hl"></div><pre id="codehl" aria-hidden="true"></pre><div id="ltags" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Sketch code"></textarea></div></div>
+    </section>
+    <section class="panel">
+      <h2>Findings <span class="r">Click a finding to highlight its lines</span></h2>
+      <div id="findings"></div>
+    </section>
+    <section class="panel">
+      <h2>Stress tests</h2>
+      <div id="stresslist"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel">
+      <h2>Driver board <span class="r">LED positions per manual Fig. 31</span></h2>
+      <div id="viewbanner"><span></span><button id="backmain" class="btn small">Back to main run</button></div>
+      <div class="boardwrap"><svg id="board" role="img" aria-label="ME2110 driver board"></svg></div>
+      <div class="boardbar">
+        <div><div class="clock" id="matchclock">—</div><div class="clocksub" id="simclock"></div></div>
+        <span id="gatestate" class="gate"></span>
+        <span id="looprate" class="lr"></span>
+      </div>
+      <div class="livebar">
+        <button id="play" class="btn small" disabled>Play</button>
+        <label>Speed <select id="speed" class="sel"><option value="0.25">¼×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select></label>
+        <span class="sep"></span>
+        <button id="startmatch" class="btn small primary" title="Live mode: close the track for 40 s">Start Live Match</button>
+        <button id="tracktog" class="btn small" title="Live mode: open or close the track by hand">Toggle track</button>
+        <button id="resetbtn" class="btn small" title="Restart the Teensy: rerun setup() with fresh variables">Reset Teensy</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Inputs <span class="r" id="inputnote"></span></h2>
+      <div class="inputs">
+        <div class="subhead">Switches (readButton 2–9)</div>
+        <div id="btns"></div>
+        <div class="subhead">Sensors</div>
+        <div class="ana"><span>Potentiometer</span><input id="pot" type="range" min="0" max="1023" step="1"><span class="v" id="potv"></span></div>
+        <div class="ana"><span>Ultrasonic</span><input id="uscm" type="range" min="2" max="400" step="1"><span class="v" id="uscmv"></span>
+          <div class="flags"><label><input id="usnt" type="checkbox">no target (−1)</label><label><input id="usun" type="checkbox">unplugged (−1)</label><label><input id="usno" type="checkbox">noise (±0.5 cm, 2% missed echoes)</label></div></div>
+        <div class="ana"><span>LIDAR</span><input id="lmm" type="range" min="30" max="1200" step="5"><span class="v" id="lmmv"></span>
+          <div class="flags"><label><input id="lnt" type="checkbox">no target (8190)</label><label><input id="lun" type="checkbox">unplugged (−1)</label><label><input id="lno" type="checkbox">noise (±1 mm + 2%)</label></div></div>
+        <div class="ana"><span>Encoder spin</span><input id="enc" type="range" min="-2000" max="2000" step="50"><span class="v" id="encv"></span></div>
+        <div class="subhead">Contacts</div>
+        <div class="flags" style="grid-column:auto;margin:0"><label><input id="chatter" type="checkbox">contact bounce on the track and all switches (every open and close: track 20 ms, switches 3 to 8 ms)</label></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Input script <span class="r">Repeats in every match</span></h2>
+      <div id="scriptrows"></div>
+      <div class="scriptbar"><button id="addrow" class="btn small">+ At a time</button><button id="addtrig" class="btn small">+ When an output changes</button></div>
+    </section>
+  </div>
+</main>
+<div class="tlwrap">
+  <section class="panel tlpanel">
+    <h2>Timeline <span class="r">Click any change to find the line that caused it · scroll to zoom · drag to pan · double-click to fit</span></h2>
+    <canvas id="timeline" height="200"></canvas>
+    <div id="tltip"></div>
+    <div class="tlbar">
+      <span id="tlinfo">Select a bar or edge to see what changed and which line did it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span>
+      <button id="zoommatch" class="btn small">Match</button><button id="zoomfit" class="btn small">Fit</button><button id="zoomin" class="btn small">+</button><button id="zoomout" class="btn small">−</button>
+    </div>
+  </section>
+</div>
+<div class="lower">
+  <section class="panel"><h2>Serial Monitor <span class="r">Output up to the timeline cursor</span></h2><div id="serial"></div></section>
+  <section class="panel"><h2>Variables <span class="r">At the timeline cursor</span></h2><div id="watch"></div></section>
+</div>
+<footer>ME2110 Logic Sandbox v0.1 (November 19, 2026). Tests code logic, not wiring. Timing resolution: one pass through loop() takes at least 1 ms here; the real Teensy is faster. Built for ME2110: Creative Decisions and Design, Georgia Tech Woodruff School of Mechanical Engineering.</footer>
+
+<div id="help" role="dialog" aria-modal="true" aria-label="How the Logic Sandbox works"><div class="card">
+  <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.1</span></h2>
+  <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.1.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
+  <h3>Basic workflow</h3>
+  <ol>
+    <li>Paste the sketch from the Arduino IDE, or open the .ino file.</li>
+    <li>Set the starting conditions under Inputs (switch positions, sensor distances).</li>
+    <li>Add input script rows for anything that changes during a match. For example, close Button 4 1.5 s after Motor 2 starts, to stand in for an arm reaching its limit switch.</li>
+    <li>Press <b>Quick Match</b>. Power is connected at 0 s, as during the 3:00 setup window, so setup() runs while the robot sits on the track. The track closes from 2 s to 42 s (one 40 s match). On the track, the wait between power and activation is usually minutes; the <i>Long wait before activation</i> stress test covers that case.</li>
+    <li>While typing, suggestions appear for library functions, Arduino functions and the sketch's own names. Arrow keys choose, Enter or Tab accepts, Esc closes, and Ctrl+Space opens the list on demand.</li>
+    <li>Read the Findings, then use the timeline. Clicking any change highlights the line of code that caused it.</li>
+    <li>Press <b>Run stress tests</b> to repeat the match under seven competition conditions and compare the results.</li>
+  </ol>
+  <h3>Live mode</h3>
+  <p>Runs in real time. Toggle switches, move sliders, and press <b>Start Live Match</b> to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed.</p>
+  <h3>What is simulated</h3>
+  <ul>
+    <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>
+    <li>Arduino and Teensy basics: millis(), micros(), delay(), elapsedMillis, IntervalTimer (four timers; competition mode uses one), attachInterrupt(), Serial print/println/printf, String.</li>
+    <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a Live mode toggle, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch sees each one, as it would on the real Teensy.</li>
+    <li>Realistic waits: readUltrasonic() takes about 58 µs per cm, or 30 ms when nothing echoes; readLIDAR() takes about 33 ms per reading. With noise on, ultrasonic reads vary by ±0.5 cm and about 2% return −1 (missed echo); LIDAR reads vary by ±1 mm plus 2% of the distance.</li>
+  </ul>
+  <h3>Limits</h3>
+  <ul>
+    <li>Wiring, power, and sensor quirks are not simulated. A sketch that works here, including the stress tests, and still fails on the track points to wiring or hardware: bring the sketch and the robot to TA hours.</li>
+    <li>One pass through loop() takes at least 1 ms here, so the loop rate shows "≥ 1 kHz" for fast loops.</li>
+    <li>Not supported: pointers, references, structs and classes, libraries other than me2110 (Servo, Stepper, HX711, SD).</li>
+  </ul>
+  <div class="actions"><button id="helpclose" class="btn primary">Close</button></div>
+</div></div>
+<script>/*__SCRIPTS__*/</script>
+</body>
+</html>
