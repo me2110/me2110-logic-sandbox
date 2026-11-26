@@ -147,7 +147,7 @@
     if (ta.scrollLeft !== (app.lastScrollLeft || 0)) { app.lastScrollLeft = ta.scrollLeft; placeTags(); }
   }
   ta.addEventListener('scroll', syncScroll);
-  ta.addEventListener('input', () => { renderCode(); app.dirty = true; store.set('src', ta.value); setStatus('Edited. Run a match to test the new code.'); app.sel = { lines: [], err: 0 }; renderGutter(); });
+  ta.addEventListener('input', () => { checkImport(); renderCode(); app.dirty = true; store.set('src', ta.value); setStatus('Edited. Run a match to test the new code.'); app.sel = { lines: [], err: 0 }; renderGutter(); });
   ta.addEventListener('keydown', e => {
     if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runMatch(); }
@@ -156,6 +156,7 @@
   window.SandboxAutocomplete.install(ta, { lineHeight: LH });
   gutter.addEventListener('click', e => { const l = +e.target.dataset.l; if (l) selectLines([l], false); });
   function selectLines(lines, scroll = true, err = 0) {
+    if (isB()) { SB.showLines([...lines, err].filter(Boolean)); return; }
     app.sel = { lines: lines.filter(Boolean), err };
     renderGutter();
     if (scroll && (lines[0] || err)) {
@@ -182,6 +183,7 @@
   function loadSketch(src, script) {
     stopLive();
     ta.value = src; ta.scrollTop = 0; store.set('src', src); renderCode();
+    checkImport();
     if (script) { app.script = JSON.parse(JSON.stringify(script)); store.set('script', app.script); renderScript(); }
     app.dirty = true; app.sim = null; app.findings = []; app.stress = []; app.sel = { lines: [], err: 0 };
     renderGutter(); renderFindings(); renderStress(); draw();
@@ -210,12 +212,21 @@
   });
 
   // ------------------------------------------------------------------ status
-  function setStatus(msg, kind) { const s = $('#status'); s.textContent = msg; s.className = 'status ' + (kind || ''); }
+  // One status bar; each tab remembers its own last message.
+  function setStatus(msg, kind) { app._st = [msg, kind || '']; showStatus(); }
+  function showStatus() { const s = $('#status'), m = app._st || ['', '']; s.textContent = m[0]; s.title = m[0]; s.className = 'status ' + m[1]; }
+  const isB = () => app.tab === 'builder';
+  function srcText() { return isB() ? SB.generated().code : ta.value; }
 
   // ------------------------------------------------------------------ compile & run
   function doCompile() {
+    if (isB()) {
+      SB.fresh();
+      const errs = SB.problems().filter(x => x.sev === 'error');
+      if (errs.length) { setStatus(`Fix ${errs.length} problem${errs.length > 1 ? 's' : ''} in the diagram first: ${SG.plain(errs[0].msg)}`, 'bad'); SB.select(errs[0].ref); return null; }
+    }
     try {
-      const c = compile(ta.value);
+      const c = compile(srcText());
       app.compiled = c; app.stmtSet = C.stmtLines(c.js); app.dirty = false;
       return c;
     } catch (e) {
@@ -224,7 +235,7 @@
       app.findings = [{ sev: 'error', id: 'compile', title: 'Compile error' + (line ? ` on line ${line}` : ''), msg: e.message, lines: line ? [line] : [] }];
       if (!e.line) console.error(e);
       selectLines([], true, line);
-      renderFindings(); app.stress = []; renderStress(); draw();
+      renderFindings(); app.stress = []; renderStress(); draw(); setDock('findings');
       setStatus(`Compile error${line ? ` on line ${line}` : ''}: ${e.message}`, 'bad');
       return null;
     }
@@ -247,7 +258,7 @@
   }
   function runMatch() {
     stopLive();
-    if (tryScenarioPaste()) setStatus('Scenario restored from pasted text.');
+    if (!isB() && tryScenarioPaste()) setStatus('Scenario restored from pasted text.');
     const c = doCompile(); if (!c) return;
     const M = C.standardMatch(2);
     const cfg = scenarioCfg(M, END_US);
@@ -259,7 +270,7 @@
     sim.runUntil(cfg.end);
     const wall = performance.now() - t0;
     app.sim = sim; app.mainSim = sim; app.viewing = null;
-    app.findings = [...C.staticChecks(ta.value, c), ...C.runtimeFindings(sim, c, M)];
+    app.findings = [...C.staticChecks(srcText(), c), ...C.runtimeFindings(sim, c, M)];
     const order = { error: 0, warn: 1, info: 2 };
     app.findings.sort((a, b) => order[a.sev] - order[b.sev]);
     app.view = { t0: 0, t1: END_US };
@@ -281,7 +292,7 @@
     stopLive();
     const c = doCompile(); if (!c) return;
     setStatus('Running stress tests…');
-    $('#stresslist').innerHTML = '<div class="muted">Running seven scenarios…</div>';
+    $('#stresslist').innerHTML = '<div class="muted">Running the stress scenarios…</div>'; setDock('stress');
     setTimeout(() => {
       const cfg = scenarioCfg(C.standardMatch(2), END_US);
       const t0 = performance.now();
@@ -292,10 +303,11 @@
       if (!app.sim) { const keep = app.stress; runMatch(); app.stress = keep; }
       const flags = app.stress.filter(r => r.status === 'flag').length;
       setStatus(`Stress tests finished in ${ms} ms: ${flags} flagged, ${app.stress.filter(r => r.status === 'pass').length} passed.`, flags ? 'warn' : 'good');
-      renderStress();
+      renderStress(); setDock('stress');
     }, 30);
   });
   function renderStress() {
+    updCounts();
     const box = $('#stresslist');
     if (!app.stress.length) { box.innerHTML = '<div class="muted">Stress tests turn sensor noise and switch bounce off so the runs can be compared fairly. Seven scenarios based on competition conditions: consecutive trials without disconnecting power, a track dropout, a banana-plug short during setup, a 3-minute wait before activation, contact bounce, an unplugged sensor, and switches held during setup.</div>'; return; }
     box.innerHTML = '';
@@ -312,7 +324,7 @@
         const end = r.sim.now;
         app.view = { t0: 0, t1: end }; app.cursor = r.at || 0;
         if (r.lines && r.lines.length) selectLines(r.lines.slice(0, 20)); else renderGutter();
-        renderBanner(); draw();
+        renderBanner(); setDock('timeline'); draw();
       });
       box.appendChild(d);
     }
@@ -330,6 +342,7 @@
     return html.replace(/\b([Ll]ines?) (\d+(?:\s*[–-]\s*\d+)?(?:(?:,| and) \d+(?:\s*[–-]\s*\d+)?)*)/g, (m, word, list) => word + ' ' + list.replace(/\d+/g, n => `<a class="lref" data-l="${n}">${n}</a>`));
   }
   function renderFindings() {
+    updCounts();
     const box = $('#findings');
     if (!app.findings.length) { box.innerHTML = `<div class="muted">${app.sim ? 'No findings. Run the stress tests next.' : 'Findings appear here after a run: code checks, timing problems, and lines that never executed.'}</div>`; return; }
     box.innerHTML = '';
@@ -348,10 +361,13 @@
   function renderInputs() {
     const i = app.inputs;
     const bwrap = $('#btns'); bwrap.innerHTML = '';
-    const names = { 2: 'D2 · ENCA', 3: 'D3 · ENCB', 4: 'D27 · SCK1', 5: 'D26 · MOSI1', 6: 'D1 · MISO1', 7: 'D0 · CS1', 8: 'A0', 9: 'A1' };
+    const [X0, , VW, VH] = B.STAGE;
+    const pulseIc = '<svg viewBox="0 0 24 24"><path d="M2 16h5V7h7v9h8"/></svg>';
     for (let b = 2; b <= 9; b++) {
-      const d = document.createElement('div'); d.className = 'btn-in';
-      d.innerHTML = `<button class="tog" data-b="${b}" aria-pressed="false"><span class="dot"></span>Button ${b}</button><button class="mom" data-b="${b}" title="Press for 100 ms">pulse</button><div class="pinname">${names[b]}</div>`;
+      const p = B.SWITCH_POS[b];
+      const d = document.createElement('div'); d.className = 'ovl swc';
+      d.style.cssText = `left:${((p.x - X0) / VW * 100).toFixed(3)}%;top:${(p.y / VH * 100).toFixed(3)}%;width:${(p.w / VW * 100).toFixed(3)}%;height:${(p.h / VH * 100).toFixed(3)}%`;
+      d.innerHTML = `<button class="tog" data-b="${b}" aria-pressed="false" title="Switch ${b} on pin ${p.pin}: click to close or open"><span class="dot"></span>SW ${b}<span class="pn">${p.pin}</span></button><button class="mom" data-b="${b}" title="Pulse switch ${b} for 100 ms (Live mode)" aria-label="Pulse switch ${b}">${pulseIc}</button>`;
       bwrap.appendChild(d);
     }
     bwrap.querySelectorAll('.tog').forEach(btn => btn.addEventListener('click', () => {
@@ -388,9 +404,13 @@
     $('#usnt').checked = i.us.noTarget; $('#usun').checked = i.us.unplugged; $('#usno').checked = i.us.noise;
     $('#lmm').value = i.lidar.mm; $('#lmmv').textContent = i.lidar.mm + ' mm';
     $('#lnt').checked = i.lidar.noTarget; $('#lun').checked = i.lidar.unplugged; $('#lno').checked = i.lidar.noise;
-    $('#enc').value = i.enc; $('#encv').textContent = (i.enc > 0 ? '+' : '') + i.enc + ' counts/s';
+    $('#enc').value = i.enc; $('#encv').textContent = (i.enc > 0 ? '+' : '') + i.enc + ' /s';
     $('#chatter').checked = i.chatter;
-    $('#inputnote').textContent = app.live ? 'Live: changes apply immediately.' : 'Starting conditions for each run. Use the input script for changes during a match.';
+    $('#uscm').closest('.ana2').classList.toggle('off', i.us.noTarget || i.us.unplugged);
+    $('#lmm').closest('.ana2').classList.toggle('off', i.lidar.noTarget || i.lidar.unplugged);
+    if (i.us.unplugged) $('#uscmv').textContent = 'unplugged'; else if (i.us.noTarget) $('#uscmv').textContent = 'no target';
+    if (i.lidar.unplugged) $('#lmmv').textContent = 'unplugged'; else if (i.lidar.noTarget) $('#lmmv').textContent = 'no target';
+    $('#inputnote').textContent = app.live ? 'Live: board inputs apply immediately.' : 'Board inputs set the starting conditions. The input script changes them during a match.';
   }
   let rerunTimer = null;
   function saveInputs(rerun) {
@@ -410,6 +430,7 @@
   const opt = (list, v) => list.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('');
   function renderScript() {
     if (!app.script) app.script = [];
+    setTimeout(updCounts, 0);
     const body = $('#scriptrows'); body.innerHTML = '';
     if (!app.script.length) body.innerHTML = '<div class="muted">No scripted inputs. Add a row to press a switch at a set time, or when an output changes.</div>';
     app.script.forEach((r, idx) => {
@@ -436,7 +457,7 @@
       body.appendChild(d);
     });
   }
-  function saveScript() { store.set('script', app.script); if (app.sim && !app.live && !app.viewing) { clearTimeout(rerunTimer); rerunTimer = setTimeout(runMatch, 500); } }
+  function saveScript() { if (isB()) SB.saveScript(); else store.set('script', app.script); if (app.sim && !app.live && !app.viewing) { clearTimeout(rerunTimer); rerunTimer = setTimeout(runMatch, 500); } }
   $('#addrow').addEventListener('click', () => { app.script.push({ ref: 'match', t: 3, input: 'B4', action: 'on' }); saveScript(); renderScript(); });
   $('#addtrig').addEventListener('click', () => { app.script.push({ ref: 'trigger', trigger: { sig: 'M2', cond: 'fwd' }, delay: 1500, input: 'B4', action: 'on' }); saveScript(); renderScript(); });
 
@@ -452,7 +473,7 @@
     if (i.enc) sim.setAnalog('ENC', i.enc, 'init');
     app.live = { sim, last: performance.now(), raf: 0 };
     app.sim = sim; app.mainSim = sim; app.viewing = null; app.mode = 'live';
-    app.findings = C.staticChecks(ta.value, c); renderFindings(); app.stress = []; renderStress(); renderBanner();
+    app.findings = C.staticChecks(srcText(), c); renderFindings(); app.stress = []; renderStress(); renderBanner();
     $('#livebtn').querySelector('span').textContent = 'Stop live'; $('#livebtn').classList.add('on');
     document.body.classList.add('islive');
     setStatus('Live: power is connected, as during the setup window. Press Start Live Match to close the track for 40 s, or toggle inputs.', 'good');
@@ -488,7 +509,7 @@
     app.mode = 'replay';
     app.view = { t0: 0, t1: Math.max(sim.now, 5 * S) };
     if (sim.tl.matches.length && app.compiled) {
-      app.findings = [...C.staticChecks(ta.value, app.compiled), ...C.runtimeFindings(sim, app.compiled, sim.tl.matches)];
+      app.findings = [...C.staticChecks(srcText(), app.compiled), ...C.runtimeFindings(sim, app.compiled, sim.tl.matches)];
       renderFindings();
     }
     renderGutter(); syncInputs(); draw();
@@ -505,12 +526,14 @@
     for (const r of app.script.filter(r => r.ref === 'match')) sim.schedule(m.start + r.t * S, () => sim.applyAction(r, 'script'));
     setStatus('Match started: the track is closed for 40 s.', 'good');
   });
+  $('#trackchip').addEventListener('click', () => $('#tracktog').click());
   $('#tracktog').addEventListener('click', () => {
     if (!app.live) { setStatus('The track toggle works in Live mode. Quick Match closes it automatically from 2 s to 42 s.', 'warn'); return; }
     const sim = app.live.sim; sim.setTrack(!sim.buttons[1], 'user');
   });
   $('#resetbtn').addEventListener('click', () => { if (app.live) startLive(); else runMatch(); });
   $('#speed').addEventListener('change', e => { app.speed = +e.target.value; });
+  $('#speed').title = 'Playback and Live mode speed';
 
   // ------------------------------------------------------------------ playback
   $('#play').addEventListener('click', () => {
@@ -560,11 +583,21 @@
     s.vals.POT = '' + Math.round(valAt(inp.POT, t, app.inputs.pot));
     const enc = valAt(inp.ENC, t, 0);
     s.vals.ENC = enc ? (enc > 0 ? '+' : '') + Math.round(enc) + '/s' : '';
+    s.states = boardStates(t);
     return s;
+  }
+  // State variables shown on the board: enum-typed, or an int switched on in the sketch
+  function boardStates(t) {
+    if (!app.compiled || !app.sim || !app.live) return [];
+    const info = app.compiled.info, src = srcText();
+    return info.stateVars
+      .filter(v => v.enumName || new RegExp('switch\\s*\\(\\s*' + v.name + '\\s*\\)').test(src))
+      .map(v => { const e = lastEdge(app.sim.tl.state[v.name] || [], t); return [v.name, e ? C.enumName(info, v.name, e[1]) : '—']; });
   }
   function renderBoardAndWatch() {
     const t = app.cursor;
-    B.update(svg, boardState(t));
+    const bs = boardState(t); B.update(svg, bs);
+    const trk = !!(bs.inputs && bs.inputs.B1); $('#trackchip').classList.toggle('on', trk); $('#trackchip').setAttribute('aria-pressed', trk ? 'true' : 'false'); $('#tracktxt').textContent = trk ? 'closed' : 'open';
     const sim = app.sim;
     const m = sim && sim.tl.matches.find(mm => t >= mm.start && t <= mm.end + 3 * S);
     let clock = '—';
@@ -575,7 +608,8 @@
     $('#matchclock').textContent = clock;
     $('#simclock').textContent = sim ? `${(t / S).toFixed(3)} s since power on` : 'not running';
     const gate = sim && sim.config.compMode !== undefined ? lastEdge(sim.tl.gate, t) : null;
-    $('#gatestate').textContent = !sim ? '' : (sim.tl.gate.length ? (gate && gate[1] ? 'Competition mode: outputs enabled' : 'Competition mode: outputs blocked') : 'Competition mode: off');
+    $('#gatestate').textContent = !sim ? '' : (sim.tl.gate.length ? (gate && gate[1] ? 'Outputs enabled' : 'Outputs blocked') : 'Comp mode off');
+    $('#gatestate').title = !sim ? '' : (sim.tl.gate.length ? (gate && gate[1] ? 'Competition mode: outputs enabled' : 'Competition mode: outputs blocked until the track closes') : 'Competition mode is off');
     $('#gatestate').className = 'gate ' + (!sim ? '' : sim.tl.gate.length ? (gate && gate[1] ? 'open' : 'closed') : 'off');
     // loop rate at cursor
     let lr = '';
@@ -635,6 +669,7 @@
       else { val = name in sim.stateNow ? sim.stateNow[name] : g0[name]; src = `<span class="muted" title="${app.live ? 'Current value' : 'Value at the end of the run; check Plot to record its history'}">${app.live ? 'now' : 'end'}</span>`; }
       const shown = info.stateVars.some(s => s.name === name) ? C.enumName(info, name, val) : (typeof val === 'number' && /bool/.test(row.querySelector('.wt').textContent) ? (val ? 'true' : 'false') : fmtNum(val));
       if (vEl.textContent !== shown) vEl.textContent = shown;
+      vEl.classList.toggle('stv', info.stateVars.some(s => s.name === name));
       if (lEl.innerHTML !== src) lEl.innerHTML = src;
     });
   }
@@ -713,7 +748,7 @@
     cv.width = W * dpr; cv.height = Math.max(H, 120) * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    ctx.font = '11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif';
     const sim = app.sim;
     if (!sim) { ctx.fillStyle = COL.muted; ctx.fillText('The timeline shows every input, output and state change after a run.', 16, 40); return; }
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
@@ -736,7 +771,7 @@
       for (const [t, l] of [[m.start, 'match start'], [m.end, 'match end']]) {
         const x = tToX(t); if (x < x0 || x > x1) continue;
         ctx.strokeStyle = COL.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, AXIS_H - 6); ctx.lineTo(x, H); ctx.stroke();
-        ctx.fillStyle = COL.navy; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.fillText(l, x + 3, AXIS_H - 1); ctx.font = '11px system-ui, sans-serif';
+        ctx.fillStyle = COL.navy; ctx.font = 'bold 10px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillText(l, x + 3, AXIS_H - 1); ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif';
       }
     }
     ctx.lineWidth = 1;
@@ -744,9 +779,9 @@
     rows.forEach((r, i) => {
       const y = rowY(i);
       if (r.sep) { ctx.fillStyle = COL.grid; ctx.fillRect(0, y + 2, W, 1); return; }
-      ctx.fillStyle = r.out ? COL.navy : COL.text; ctx.font = (r.out ? 'bold ' : '') + '11px system-ui, sans-serif';
+      ctx.fillStyle = r.out ? COL.navy : COL.text; ctx.font = (r.out ? 'bold ' : '') + '11px "Roboto Flex", Roboto, system-ui, sans-serif';
       ctx.fillText(r.label.length > 19 ? r.label.slice(0, 18) + '…' : r.label, 8, y + Math.round(rowH(r) / 2) + 4);
-      ctx.font = '11px system-ui, sans-serif';
+      ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif';
       const RH = rowH(r);
       ctx.save(); ctx.beginPath(); ctx.rect(x0, y, x1 - x0, RH); ctx.clip();
       (() => {
@@ -823,14 +858,14 @@
         }
         // scale labels
         if (h >= 30) {
-          ctx.font = '10px system-ui, sans-serif'; ctx.fillStyle = COL.muted; ctx.textBaseline = 'alphabetic';
+          ctx.font = '10px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillStyle = COL.muted; ctx.textBaseline = 'alphabetic';
           const u = r.unit ? ' ' + r.unit : '', allInt = segs.every(q => Number.isInteger(q[2])), f = v => (allInt || Math.abs(mx - mn) >= 20 ? Math.round(v) : v.toFixed(1)) + u;
           for (const [txt, yy] of [[f(mx - pad), top + 9], [f(mn + pad), top + h - 1]]) {
             const tw = ctx.measureText(txt).width;
             ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x0 + 2, yy - 9, tw + 5, 11);
             ctx.fillStyle = COL.muted; ctx.fillText(txt, x0 + 4, yy);
           }
-          ctx.font = '11px system-ui, sans-serif';
+          ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif';
         }
         ctx.lineWidth = 1;
         return;
@@ -847,12 +882,12 @@
             clipText(label, xa, w, top, h, v > 0 ? (a >= 0.6 ? '#fff' : COL.navy) : COL.navy);
           }
         } else if (r.kind === 'state') {
-          ctx.fillStyle = (v % 2 === 0) ? 'rgba(0,48,87,0.85)' : 'rgba(179,163,105,0.9)';
+          ctx.fillStyle = (v % 2 === 0) ? '#6d2e9e' : '#e4d4f3';
           if (typeof v !== 'number') ctx.fillStyle = COL.muted;
           ctx.fillRect(xa, top, w, h);
           ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(xa, top, 1, h);
           const name = C.enumName(app.compiled.info, r.id, v);
-          if (w > 14) clipText(name, xa, w, top, h, (v % 2 === 0) ? '#fff' : COL.navy);
+          if (w > 14) clipText(name, xa, w, top, h, (v % 2 === 0) ? '#fff' : '#6d2e9e');
           if (w > 14) { /* label drawn */ }
           else if (w <= 3 && tb - ta <= 2 * MS && tb < sim.now) {
             // a state that lasted 2 ms or less: red tick with a small arrow, inside the row
@@ -961,7 +996,7 @@
     if (drawQueued) return; drawQueued = true;
     requestAnimationFrame(() => {
       drawQueued = false;
-      drawTimeline(); renderBoardAndWatch(); renderSerial();
+      drawTimeline(); renderBoardAndWatch(); renderSerial(); markDiagram();
       $('#play').disabled = !app.sim || !!app.live;
     });
   }
@@ -970,11 +1005,180 @@
   $('#helpbtn').addEventListener('click', () => $('#help').classList.toggle('open'));
   $('#helpclose').addEventListener('click', () => $('#help').classList.remove('open'));
 
+
+  // ------------------------------------------------------------------ floating board window
+  const bwin = $('#boardwin');
+  const BW = Object.assign({ w: 800, x: null, y: 64, open: true, min: false }, store.get('bwin', {}));
+  const bwAspect = B.STAGE[3] / B.STAGE[2];
+  function bwPlace() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const maxW = Math.max(520, vw - 16);
+    BW.w = Math.min(Math.max(520, BW.w), maxW, Math.max(520, (vh - 110) / bwAspect));
+    if (BW.x === null) BW.x = vw - BW.w - 16;
+    const wNow = BW.min ? bwin.offsetWidth || 300 : BW.w;
+    BW.x = Math.min(Math.max(8 - wNow + 120, BW.x), vw - 120);
+    BW.y = Math.min(Math.max(0, BW.y), vh - 40);
+    bwin.style.width = BW.w + 'px'; bwin.style.left = BW.x + 'px'; bwin.style.top = BW.y + 'px';
+    bwin.classList.toggle('hidden', !BW.open); bwin.classList.toggle('min', !!BW.min);
+    $('#boardbtn').setAttribute('aria-pressed', BW.open ? 'true' : 'false');
+    $('#bwmin').setAttribute('aria-label', BW.min ? 'Restore the board' : 'Minimize the board');
+    bwin.querySelectorAll('.swc').forEach(c => c.classList.toggle('narrow', BW.w < 640));
+    bwin.classList.toggle('compact', BW.w < 700);
+  }
+  function bwSave() { store.set('bwin', { w: BW.w, x: BW.x, y: BW.y, open: BW.open, min: BW.min }); }
+  function showBoard(on) { BW.open = on; if (on) BW.min = false; bwPlace(); bwSave(); }
+  $('#boardbtn').addEventListener('click', () => showBoard(!BW.open || BW.min));
+  $('#bwclose').addEventListener('click', () => showBoard(false));
+  $('#bwmin').addEventListener('click', () => { BW.min = !BW.min; bwPlace(); bwSave(); });
+  $('#bwhead').addEventListener('dblclick', e => { if (e.target.closest('button,.menu')) return; BW.min = !BW.min; bwPlace(); bwSave(); });
+  $('#bwhead').addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button,.menu,select,input')) return;
+    const sx = e.clientX, sy = e.clientY, ox = BW.x, oy = BW.y;
+    bwin.classList.add('drag'); $('#bwhead').setPointerCapture(e.pointerId);
+    const mv = ev => { BW.x = ox + ev.clientX - sx; BW.y = oy + ev.clientY - sy; bwPlace(); };
+    const up = () => { bwin.classList.remove('drag'); $('#bwhead').removeEventListener('pointermove', mv); $('#bwhead').removeEventListener('pointerup', up); bwSave(); };
+    $('#bwhead').addEventListener('pointermove', mv); $('#bwhead').addEventListener('pointerup', up);
+  });
+  $('#bwgrip').addEventListener('pointerdown', e => {
+    e.preventDefault(); const g = $('#bwgrip');
+    const sx = e.clientX, sy = e.clientY, ow = BW.w;
+    bwin.classList.add('resize'); g.setPointerCapture(e.pointerId);
+    const mv = ev => { const dx = ev.clientX - sx, dy = (ev.clientY - sy) / bwAspect; BW.w = ow + (Math.abs(dx) >= Math.abs(dy) ? dx : dy); bwPlace(); };
+    const up = () => { bwin.classList.remove('resize'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); bwSave(); };
+    g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
+  });
+  window.addEventListener('resize', () => bwPlace());
+  $('#livebtn').addEventListener('click', () => { if (app.live && (!BW.open || BW.min)) showBoard(true); });
+  bwPlace();
+
+  // ------------------------------------------------------------------ dock, sub-tabs, menus
+  function setDock(name) {
+    app.dock = name; store.set('dock', name);
+    document.querySelectorAll('.dtab').forEach(b => b.classList.toggle('on', b.dataset.dock === name));
+    document.querySelectorAll('.dpane').forEach(p => p.classList.toggle('on', p.id === 'dp-' + name));
+    document.body.className = document.body.className.replace(/\bdock-(?!min\b)\w+/g, '').trim() + ' dock-' + name;
+    if (name === 'timeline') requestAnimationFrame(() => draw());
+  }
+  function setDockMin(on) { document.body.classList.toggle('dock-min', on); store.set('dockMin', on); $('#dockmin').setAttribute('aria-label', on ? 'Expand results panel' : 'Collapse results panel'); requestAnimationFrame(() => { draw(); window.dispatchEvent(new Event('resize')); }); }
+  document.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => { setDock(b.dataset.dock); if (document.body.classList.contains('dock-min')) setDockMin(false); }));
+  $('#dockmin').addEventListener('click', () => setDockMin(!document.body.classList.contains('dock-min')));
+  function setSub(name) { document.querySelectorAll('.stab').forEach(b => b.classList.toggle('on', b.dataset.sub === name)); document.querySelectorAll('.sub').forEach(p => p.classList.toggle('on', p.id === 'sub-' + name)); store.set('sub', name); }
+  document.querySelectorAll('.stab').forEach(b => b.addEventListener('click', () => setSub(b.dataset.sub)));
+  function setCount(id, n, kind) { const e = $('#' + id); e.textContent = n ? String(n) : ''; e.className = 'cnt' + (kind ? ' ' + kind : ''); }
+  function updCounts() {
+    const f = app.findings || [], st = app.stress || [];
+    const err = f.filter(x => x.sev === 'error').length, warn = f.filter(x => x.sev === 'warn').length;
+    setCount('cnt-findings', f.length, err ? 'bad' : warn ? 'warn' : '');
+    const flags = st.filter(r => r.status === 'flag' || r.status === 'error').length;
+    setCount('cnt-stress', st.length ? (flags || st.length) : 0, st.length ? (flags ? 'warn' : 'good') : '');
+    setCount('cnt-script', (app.script || []).length, '');
+  }
+  // resizable dock
+  (() => {
+    const grip = $('#dockgrip'); let y0 = 0, h0 = 0;
+    const h = store.get('dockH', 0); if (h) document.documentElement.style.setProperty('--dock-h', h + 'px');
+    grip.addEventListener('pointerdown', e => { y0 = e.clientY; h0 = $('#dock').getBoundingClientRect().height; grip.setPointerCapture(e.pointerId); grip.classList.add('drag'); });
+    grip.addEventListener('pointermove', e => {
+      if (!grip.classList.contains('drag')) return;
+      const nh = Math.max(140, Math.min(window.innerHeight - 260, h0 + (y0 - e.clientY)));
+      document.documentElement.style.setProperty('--dock-h', nh + 'px'); draw();
+    });
+    grip.addEventListener('pointerup', () => { grip.classList.remove('drag'); store.set('dockH', Math.round($('#dock').getBoundingClientRect().height)); draw(); });
+  })();
+  // drop-down menus ([data-menu] buttons)
+  document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    const m = $('#' + b.dataset.menu), open = !m.classList.contains('open');
+    document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open'));
+    m.classList.toggle('open', open);
+  }));
+  document.addEventListener('click', e => { if (!e.target.closest('.menu')) document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); });
+  document.querySelectorAll('.menu .mitem').forEach(i => i.addEventListener('click', () => setTimeout(() => i.closest('.menu').classList.remove('open'), 0)));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); });
+
+  // ------------------------------------------------------------------ State Builder
+  // Both tabs share one set of simulation panels. They move into the open tab, and each tab
+  // keeps its own run, findings, stress results and input script.
+  const SB = window.SandboxBuilder, SG = window.SandboxBuilderGen;
+  const TABKEYS = ['compiled', 'stmtSet', 'sim', 'mainSim', 'findings', 'stress', 'viewing', 'cursor', 'view', 'mode', 'script', 'dirty', 'sel', '_st'];
+  const tabState = { code: {}, builder: {} };
+  function defaults(tab) {
+    return { compiled: null, stmtSet: null, sim: null, mainSim: null, findings: [], stress: [], viewing: null, cursor: 0, view: { t0: 0, t1: END_US }, mode: 'replay', script: tab === 'builder' ? SB.scriptRef() : (app.codeScript || []), dirty: true, sel: { lines: [], err: 0 } };
+  }
+  function setTab(t) {
+    const prev = app.tab, b = t === 'builder';
+    if (prev && prev !== t) {
+      stopLive(); app.playing = false; $('#play').textContent = 'Play';
+      for (const k of TABKEYS) tabState[prev][k] = app[k];
+      if (prev === 'code') app.codeScript = app.script;
+      const next = { ...defaults(t), ...tabState[t] };
+      for (const k of TABKEYS) app[k] = next[k];
+      if (b) app.script = SB.scriptRef();
+    }
+    app.tab = t;
+    document.body.classList.toggle('tab-builder', b);
+    $('#tab-code').classList.toggle('on', !b); $('#tab-builder').classList.toggle('on', b);
+    $('#tab-code').setAttribute('aria-selected', !b); $('#tab-builder').setAttribute('aria-selected', b);
+    if (!b && app.dock === 'code') setDock('timeline');
+    showStatus();
+    store.set('tab', t);
+    if (b) SB.show();
+    renderScript(); renderFindings(); renderStress(); renderBanner();
+    requestAnimationFrame(() => { if (!b) renderGutter(); draw(); });
+  }
+  $('#tab-code').addEventListener('click', () => setTab('code'));
+  $('#tab-builder').addEventListener('click', () => setTab('builder'));
+  function checkImport() { $('#importbanner').classList.toggle('show', ta.value.includes('ME2110 State Builder diagram') && !!SG.readDiagram(ta.value)); }
+  // Current state of each machine at the timeline cursor, drawn on the diagram itself
+  function markDiagram() {
+    if (!isB()) return;
+    const p = SB.project(), g = SB.generated(), sim = app.sim;
+    if (!sim || app.dirty) { SB.markRun(null); return; }
+    const act = {}, tin = {}, visited = new Set();
+    for (const m of p.machines) {
+      const meta = g.meta[m.id]; if (!meta) continue;
+      const hist = sim.tl.state[meta.stateVar] || [];
+      const e = hist.length ? lastEdge(hist, app.cursor) : null;
+      act[m.id] = e ? meta.states[e[1]] : (app.cursor > 0 ? m.init : null);
+      tin[m.id] = e ? app.cursor - e[0] : null;
+      visited.add(m.id + ':' + m.init);
+      for (const h of hist) if (meta.states[h[1]]) visited.add(m.id + ':' + meta.states[h[1]]);
+    }
+    const ran = new Set(); if (sim.cov) for (const l in sim.cov) if (sim.cov[l]) ran.add(+l);
+    SB.markRun({ active: act, timeIn: tin, visited, ran, stmts: app.stmtSet });
+  }
+  $('#imp-open').addEventListener('click', () => {
+    const p = SG.readDiagram(ta.value); if (!p) return;
+    SB.open(p, `Opened "${p.name}" from the pasted sketch. Edit the diagram, then press Quick Match.`);
+    setTab('builder');
+  });
+  $('#bascode').addEventListener('click', () => {
+    const code = SB.fresh().code, script = JSON.parse(JSON.stringify(SB.scriptRef()));
+    setTab('code');
+    if (ta.value.trim() && ta.value !== code) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
+    loadSketch(code, script);
+    setStatus('The generated code is now in the editor, ready to change by hand. The diagram stays in the State Builder. Restore previous sketch brings back the code that was here.', 'good');
+  });
+  document.addEventListener('keydown', e => { if (isB() && (e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runMatch(); } });
+  SB.mount({
+    highlight, store,
+    status: (msg, kind) => setStatus(msg, kind),
+    onChange: () => { if (isB()) { app.dirty = true; SB.markRun(null); } else tabState.builder.dirty = true; },
+    onReplace: () => { if (isB()) { app.script = SB.scriptRef(); renderScript(); app.dirty = true; } else tabState.builder.script = SB.scriptRef(); },
+  });
+
   // ------------------------------------------------------------------ init
   const saved = store.get('src', null);
   const first = EX[0];
   ta.value = saved || first.src;
+  checkImport();
   if (!app.script) app.script = saved ? [] : JSON.parse(JSON.stringify(first.script || []));
-  renderCode(); renderInputs(); renderScript(); renderGutter(); renderFindings(); renderStress(); draw();
+  renderCode(); renderInputs(); bwPlace(); renderScript(); renderGutter(); renderFindings(); renderStress(); draw();
   setStatus('Paste a sketch or pick an example, then press Quick Match (Ctrl+Enter).');
+  setDock(store.get('dock', 'timeline') === 'code' ? 'timeline' : store.get('dock', 'timeline'));
+  if (store.get('dockMin', false)) setDockMin(true);
+  app.tab = 'code';
+  const startTab = store.get('tab', 'code');
+  if (startTab === 'builder') { setTab('builder'); setStatus('Build the robot logic as a state diagram, then press Quick Match to run it on the virtual board.'); }
+  else setTab('code');
 })();

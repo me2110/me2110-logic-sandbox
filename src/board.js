@@ -10,6 +10,14 @@
     return e;
   };
 
+  // Board window stage: the SVG viewBox and the on-screen control positions share these units
+  const STAGE = [-200, 0, 1080, 530];
+  const SWITCH_POS = {
+    3: { x: 700, y: 246, w: 170, h: 30, pin: 'ENCB' }, 2: { x: 700, y: 280, w: 170, h: 30, pin: 'ENCA' },
+    4: { x: 700, y: 322, w: 170, h: 30, pin: 'SCK1' }, 5: { x: 700, y: 356, w: 170, h: 30, pin: 'MOSI1' },
+    6: { x: 700, y: 390, w: 170, h: 30, pin: 'MISO1' }, 7: { x: 700, y: 424, w: 170, h: 30, pin: 'CS1' },
+    8: { x: -190, y: 222, w: 170, h: 30, pin: 'A0' }, 9: { x: -190, y: 256, w: 170, h: 30, pin: 'A1' },
+  };
   function terminalBlock(g, x, y, n, orient, pins, labelSide) {
     // orient: 'L' (wires exit left), 'R', 'T', 'B'. pins: [{label, color}]
     const vertical = orient === 'L' || orient === 'R';
@@ -46,7 +54,7 @@
 
   function build(svg) {
     svg.innerHTML = '';
-    svg.setAttribute('viewBox', '0 0 680 520');
+    svg.setAttribute('viewBox', STAGE.join(' '));
     const defs = el('defs', {}, svg);
     const pat = el('pattern', { id: 'pcbgrid', width: 12, height: 12, patternUnits: 'userSpaceOnUse' }, defs);
     el('path', { d: 'M12 0H0V12', fill: 'none', stroke: 'rgba(179,163,105,0.07)', 'stroke-width': 1 }, pat);
@@ -165,13 +173,20 @@
     // input state dots
     const dot = (x, y, id) => { const d = el('circle', { cx: x, cy: y, r: 4.5, class: 'vin', 'data-in': id }, vg); return d; };
     dot(152, 497, 'B1');
-    dot(600, 271, 'B3'); dot(600, 287, 'B2');      // ENCB / ENCA
+    dot(600, 279, 'B3'); dot(600, 295, 'B2');      // ENCB / ENCA
     dot(600, 341, 'B4'); dot(600, 357, 'B5'); dot(600, 373, 'B6'); dot(600, 389, 'B7');
     dot(78, 255, 'B8'); dot(78, 287, 'B9');
+    // leader lines from the right-side switch pins to their on-screen controls
+    const pinY = { 3: 279, 2: 295, 4: 341, 5: 357, 6: 373, 7: 389 };
+    for (const b in pinY) { const p = SWITCH_POS[b]; el('path', { d: `M606 ${pinY[b]} C650 ${pinY[b]} 655 ${p.y + p.h / 2} ${p.x} ${p.y + p.h / 2}`, class: 'lead' }, vg); }
     el('text', { x: 24, y: 150, class: 'vval', 'data-val': 'US' }, vg, '');
     el('text', { x: 24, y: 338, class: 'vval', 'data-val': 'POT' }, vg, '');
     el('text', { x: 24, y: 396, class: 'vval', 'data-val': 'LIDAR' }, vg, '');
     el('text', { x: 660, y: 316, class: 'vval', 'data-val': 'ENC', 'text-anchor': 'end' }, vg, '');
+    // current state (shown only for sketches with state variables)
+    const cs = el('g', { class: 'curstate', style: 'display:none' }, vg);
+    el('text', { x: 500, y: 24, class: 'conn' }, cs, 'STATE:');
+    for (let i = 0; i < 5; i++) el('text', { x: 554, y: 24 + i * 14, class: 'cstate', 'data-cs': i }, cs, '');
     // legend
     el('rect', { x: 452, y: 470, width: 22, height: 12, rx: 6, class: 'vpill' }, vg);
     el('text', { x: 480, y: 480, class: 'legend' }, vg, 'Dashed outline: simulator only');
@@ -191,6 +206,18 @@
     svg.querySelectorAll('.vmos').forEach(g => g.classList.toggle('on', !!s.mos[g.dataset.mos]));
     svg.querySelectorAll('.vin').forEach(d => d.classList.toggle('on', !!s.inputs[d.dataset.in]));
     svg.querySelectorAll('.vval').forEach(t => { t.textContent = s.vals[t.dataset.val] || ''; });
+    const cs = svg.querySelector('.curstate'), st = s.states || [];
+    cs.style.display = st.length ? '' : 'none';
+    cs.querySelectorAll('[data-cs]').forEach(t => {
+      const i = +t.dataset.cs, r = st[i];
+      let txt = '';
+      if (r) txt = r[1];
+      if (i === 4 && st.length > 5) txt = `+${st.length - 4} more: see Variables`;
+      else if (txt.length > 19) txt = txt.slice(0, 18) + '…';
+      t.textContent = txt;
+      t.classList.toggle('v', !!r && !(i === 4 && st.length > 5));
+      const tip = t.querySelector('title') || el('title', {}, t); tip.textContent = r ? `${r[0]} = ${r[1]}` : '';
+    });
   }
-  window.SandboxBoard = { build, update };
+  window.SandboxBoard = { build, update, STAGE, SWITCH_POS };
 })();

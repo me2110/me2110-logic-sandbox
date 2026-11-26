@@ -21,7 +21,7 @@ const ex = [
 ];
 const examples = ex.map(e => ({ name: e.name, title: e.title, script: e.script, src: fs.readFileSync(e.file.startsWith('/') ? e.file : path.join(__dirname, e.file), 'utf8').replace(/\r\n?/g, '\n') }));
 const exJs = `window.SandboxExamples = ${JSON.stringify(examples).replace(/<\//g, '<\\/')};`;
-const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), R('src/board.js'), R('src/autocomplete.js'), exJs, R('src/app.js')]
+const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), R('src/board.js'), R('src/autocomplete.js'), R('src/buildergen.js'), R('src/builder.js'), exJs, R('src/app.js')]
   .map(s => '(function(){\n' + s.replace(/<\/script/gi, '<\\/script') + '\n})();').join('\n');
 const html = R('src/template.html').replace('/*__SCRIPTS__*/', () => scripts);
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });

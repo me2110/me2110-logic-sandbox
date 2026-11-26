@@ -307,18 +307,24 @@ function stressTests(compiled, script, inputs) {
     const inp = { ...(inputs || {}), us: { ...((inputs && inputs.us) || {}), unplugged: true }, lidar: { ...((inputs && inputs.lidar) || {}), unplugged: true } };
     const sim = runScenario(compiled, { script: script.filter(r => r.input !== 'US' && r.input !== 'LIDAR'), inputs: inp, matches: M, end: M[0].end + 3 * S });
     if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
-    const stuck = [];
+    // A machine is stuck when it stops changing state well before it did in the normal run.
+    // Skipping a state through a timeout or fallback is the goal, so that alone passes with a note.
+    const stuck = [], skipped = [];
     for (const sv of info.stateVars) {
       const inM = e => e[0] >= M[0].start && e[0] <= M[0].end;
-      const reachedBase = new Set((baseline.tl.state[sv.name] || []).filter(inM).map(e => e[1]));
-      const reached = new Set((sim.tl.state[sv.name] || []).filter(inM).map(e => e[1]));
-      const missing = [...reachedBase].filter(v => !reached.has(v));
-      if (missing.length) { const last = (sim.tl.state[sv.name] || []).filter(e => e[0] <= M[0].end).pop(); stuck.push(`${sv.name} never reached ${missing.map(v => enumName(info, sv.name, v)).join(', ')}; it stayed at ${enumName(info, sv.name, last ? last[1] : 0)}${last && last[2] ? ` (set on line ${last[2]})` : ''}.`); }
+      const bE = (baseline.tl.state[sv.name] || []).filter(inM), sE = (sim.tl.state[sv.name] || []).filter(inM);
+      const reached = new Set(sE.map(e => e[1]));
+      const missing = [...new Set(bE.map(e => e[1]))].filter(v => !reached.has(v));
+      if (!missing.length) continue;
+      const lastB = bE.length ? bE[bE.length - 1][0] : M[0].start, lastS = sE.length ? sE[sE.length - 1][0] : M[0].start;
+      const names = missing.map(v => enumName(info, sv.name, v)).join(', ');
+      if (lastS < lastB - S) { const last = (sim.tl.state[sv.name] || []).filter(e => e[0] <= M[0].end).pop(); stuck.push(`${sv.name} never reached ${names}; it stopped at ${enumName(info, sv.name, last ? last[1] : 0)}${last && last[2] ? ` (set on line ${last[2]})` : ''}.`); }
+      else skipped.push(`${sv.name} skipped ${names}`);
     }
     const moved = OUT_IDS.some(id => (sim.tl.cmd[id] || []).some(e => e[0] >= M[0].start && e[1] !== 0));
     const baseMoved = OUT_IDS.some(id => (baseline.tl.cmd[id] || []).some(e => e[0] >= M[0].start && e[1] !== 0));
     const lostMotion = baseMoved && !moved;
-    if (!stuck.length && !lostMotion) return { status: 'pass', summary: 'The sketch still worked through its sequence with the sensor returning -1.', lines: [] };
+    if (!stuck.length && !lostMotion) return { status: 'pass', summary: skipped.length ? `A fallback kept the sequence going with the sensor returning -1 (${skipped.join('; ')}).` : 'The sketch still worked through its sequence with the sensor returning -1.', lines: [] };
     const onlyHere = [...stmtLines(compiled.js)].filter(l => sim.cov[l] && !baseline.cov[l]);
     const rs = ranges(onlyHere).map(r => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`));
     return { status: 'flag', summary: `With the sensor returning -1: ${stuck.join(' ')}${lostMotion ? ' No output turned on.' : ''}${rs.length ? ` Lines ${rs.join(', ')} ran only in this case; start there.` : ''} Check that any timeout or fallback can still run when the reading is -1.`, lines: onlyHere, sim, at: M[0].start };
