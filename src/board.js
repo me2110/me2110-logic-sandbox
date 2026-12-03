@@ -200,7 +200,8 @@
       g.classList.toggle('on', v !== 0); g.classList.toggle('rev', v < 0);
       g.querySelector('text').textContent = v === 0 ? 'stop' : (v > 0 ? 'F ' : 'R ') + Math.abs(v);
       const arrow = g.querySelector('.vmotorarrow');
-      arrow.style.animationDuration = v === 0 ? '0s' : (2.2 - Math.abs(v) / 255 * 1.8).toFixed(2) + 's';
+      // important so the global reduced-motion rule does not freeze it; the Spin option (html.nospin) decides instead
+      arrow.style.setProperty('animation-duration', v === 0 ? '0s' : (2.2 - Math.abs(v) / 255 * 1.8).toFixed(2) + 's', 'important');
       arrow.style.animationDirection = v < 0 ? 'reverse' : 'normal';
     });
     svg.querySelectorAll('.vmos').forEach(g => g.classList.toggle('on', !!s.mos[g.dataset.mos]));

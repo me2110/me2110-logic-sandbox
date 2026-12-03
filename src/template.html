@@ -75,7 +75,7 @@ main { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(520px, 1.
 .ed { display: flex; height: 520px; font: 13px/18px var(--mono); position: relative; background: #1f272a; }
 .ed .gw { width: 46px; overflow: hidden; background: #1f272a; border-right: 1px solid #2c363a; flex: none; }
 #gutter { padding: 8px 0; }
-#gutter .gl { height: 18px; text-align: right; padding-right: 8px; color: #858585; cursor: pointer; user-select: none; }
+#gutter .gl { height: 18px; text-align: right; padding-right: 8px; color: #9a9a9a; cursor: pointer; user-select: none; }
 #gutter .gl.sel { color: #fff; font-weight: 700; background: rgba(234,170,0,.30); }
 #gutter .gl.err { color: #fff; background: var(--bad); font-weight: 700; }
 #gutter .gl.never { color: #ff9b93; background: rgba(229,83,75,.16); box-shadow: inset -4px 0 0 #e5534b; }
@@ -111,14 +111,14 @@ main { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(520px, 1.
 .ac-item:hover:not(.sel) { background: rgba(255,255,255,.06); }
 .ac-k { width: 16px; height: 16px; border-radius: 3px; font: 600 10px/16px var(--sans); text-align: center; flex: none; color: #1f272a; }
 .ac-k.k-f, .ac-k.k-m { background: #F39C12; } .ac-k.k-c, .ac-k.k-e { background: #7fcbcd; } .ac-k.k-k { background: #C586C0; } .ac-k.k-v { background: #569CD6; }
-.ac-n { color: #dae3e3; } .ac-s { color: #7f8c8d; overflow: hidden; text-overflow: ellipsis; }
+.ac-n { color: #dae3e3; } .ac-s { color: #95a1a2; overflow: hidden; text-overflow: ellipsis; }
 .ac-doc { border-top: 1px solid #3c4a4f; margin-top: 3px; padding: 5px 10px 3px; font: 12px/16px var(--sans); color: #b8c4c4; white-space: normal; }
 .ac-hint { position: absolute; z-index: 3; max-width: 560px; background: #263033; border: 1px solid #3c4a4f; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.4); padding: 4px 10px; font: 12.5px/18px var(--mono); color: #dae3e3; pointer-events: none; }
 .ac-hint b { color: #F39C12; font-weight: 600; }
 .ac-hint .cur { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: #F39C12; text-underline-offset: 3px; }
 .ac-hint div { font: 11.5px/16px var(--sans); color: #b8c4c4; margin-top: 2px; }
 #code::selection { background: rgba(0,129,132,.5); color: transparent; }
-#codehl .c { color: #7f8c8d; }
+#codehl .c { color: #95a1a2; }
 #codehl .t { color: #0ca1a6; }
 #codehl .f { color: #F39C12; }
 #codehl .s { color: #7fcbcd; }
@@ -126,8 +126,8 @@ main { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(520px, 1.
 #codehl .m { color: #569CD6; }
 #serial { background: #1f272a !important; color: #dae3e3; }
 #serial .sl:hover { background: #2a3438 !important; }
-#serial .st { color: #7f8c8d !important; }
-#serial .muted { color: #7f8c8d; }
+#serial .st { color: #95a1a2 !important; }
+#serial .muted { color: #95a1a2; }
 
 .ed { margin: 0 12px 12px; border-radius: 12px; overflow: hidden; }
 /* findings and stress tests: list items */
@@ -185,6 +185,7 @@ main { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(520px, 1.
 .vmotor.on .vmotorarrow { stroke: #fff; animation: spin 1s linear infinite; }
 .vmotor.on.rev .vmotorbody { fill: var(--gold); stroke: var(--gold2); }
 .vmotor.on.rev .vmotorarrow { stroke: var(--navy); }
+.nospin .vmotorarrow { animation: none !important; }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .vtxt { font: 700 10px var(--mono); fill: var(--navy); }
 .vlbl { font: 700 11px system-ui, sans-serif; fill: var(--navy); }
@@ -240,6 +241,12 @@ input[type=checkbox] { accent-color: var(--md-primary); width: 16px; height: 16p
 .tlpanel { position: relative; }
 #timeline { width: calc(100% - 24px); margin: 0 12px; display: block; cursor: crosshair; background: #fff; border-radius: 12px; }
 #tltip { position: absolute; display: none; background: #303133; color: #f2f0f4; font-size: 12px; line-height: 16px; padding: 6px 10px; border-radius: 4px; pointer-events: none; max-width: 420px; z-index: 3; box-shadow: var(--e2); }
+.tlscroll { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 6px 8px 6px 132px; touch-action: none; cursor: pointer; }
+.tlscroll[hidden] { display: none; }
+.tltrack { position: relative; height: 12px; border-radius: 6px; background: #e6e8eb; }
+.tlthumb { position: absolute; top: 0; bottom: 0; min-width: 28px; border-radius: 6px; background: #626873; cursor: grab; }
+.tlscroll:hover .tlthumb, .tlthumb.drag { background: #3f444c; }
+.tlthumb.drag { cursor: grabbing; }
 .tlbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 20px 14px; }
 #tlinfo { font-size: 13px; color: var(--md-primary); flex: 1; min-width: 200px; }
 #viewbanner { display: none; align-items: center; gap: 10px; background: var(--md-secondary-container); color: var(--md-on-secondary-container); margin: 0 12px 8px; padding: 6px 8px 6px 16px; border-radius: 12px; font-weight: 500; font-size: 13px; }
@@ -323,7 +330,7 @@ body.tab-builder #codeview { display: none; }
 .bvar > .bfields { grid-column: 1 / -1; }
 .bkeyrow { display: grid; grid-template-columns: 62px 1fr; gap: 8px; align-items: start; font-size: 12.5px; line-height: 17px; color: var(--md-on-surface-var); }
 .bkeyrow b { color: var(--md-on-surface); font-weight: 500; }
-.bkeyrow .kon { color: var(--md-primary); } .bkeyrow .koff { color: #8a8c90; }
+.bkeyrow .kon { color: var(--md-primary); } .bkeyrow .koff { color: #626873; }
 .bkeyic { overflow: visible; margin-top: 1px; }
 .bkeyic .stbox { filter: none; }
 .bcodepanel .bcode { height: 560px; }
@@ -461,10 +468,10 @@ body.tab-builder #codeview { display: none; }
 .bl { display: flex; cursor: pointer; }
 .bl:hover { background: rgba(255,255,255,.04); }
 .bl.sel { background: rgba(234,170,0,.18); box-shadow: inset 3px 0 0 var(--buzz); }
-.bn { flex: none; width: 40px; padding-right: 10px; text-align: right; color: #858585; user-select: none; }
+.bn { flex: none; width: 40px; padding-right: 10px; text-align: right; color: #9a9a9a; user-select: none; }
 .bl.sel .bn { color: #fff; }
 .bt { white-space: pre; }
-.bcode .c { color: #7f8c8d; } .bcode .t { color: #0ca1a6; } .bcode .f { color: #F39C12; } .bcode .s { color: #7fcbcd; } .bcode .k { color: #C586C0; } .bcode .m { color: #569CD6; }
+.bcode .c { color: #95a1a2; } .bcode .t { color: #0ca1a6; } .bcode .f { color: #F39C12; } .bcode .s { color: #7fcbcd; } .bcode .k { color: #C586C0; } .bcode .m { color: #569CD6; }
 /* simulator side: linked-code banner and diagram panel */
 .genbanner { display: none; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 12px 8px; padding: 6px 8px 6px 14px; border-radius: 10px; background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-size: 13px; font-weight: 500; }
 .genbanner span { flex: 1 1 220px; }
@@ -493,7 +500,7 @@ footer { color: var(--md-on-surface-var); font-size: 12px; text-align: center; p
 :root {
   --sans: "Roboto Flex", Roboto, "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
   --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --bg: #f3f4f6; --surface: #ffffff; --line: #e4e6ea; --line2: #d3d7dd; --text: #1b1e23; --text2: #5a616c; --text3: #8b929c;
+  --bg: #f3f4f6; --surface: #ffffff; --line: #e4e6ea; --line2: #d3d7dd; --text: #1b1e23; --text2: #5a616c; --text3: #626873;
   --accent: #003057; --accent-weak: #e9eff6; --hover: #f0f2f5;
   --dock-h: 300px; --side-w: 440px;
   --md-surface: #fff; --md-surface-low: #f7f8f9;
@@ -736,7 +743,7 @@ body.dock-min .dtab.on::after { display: none; }
 .bwfoot select.sel { height: 28px; font-size: 12.5px; }
 .bwfoot .snote { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .bwgrip { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--line2) 50%, var(--line2) 58%, transparent 58%, transparent 70%, var(--line2) 70%, var(--line2) 78%, transparent 78%); }
-.bwin.min .bstage, .bwin.min .bwfoot, .bwin.min .bwgrip, .bwin.min #viewbanner { display: none !important; }
+.bwin.min .bwbody, .bwin.min .bstage, .bwin.min .bwfoot, .bwin.min .bwgrip, .bwin.min #viewbanner { display: none !important; }
 .bwin.min { width: auto !important; min-width: 0; }
 .bwin.min .bwhead { border-bottom: 0; }
 .bpop { z-index: 35; } #help { z-index: 60; }
@@ -747,13 +754,201 @@ body.dock-min .dtab.on::after { display: none; }
 #boardbtn[aria-pressed=true] { background: var(--accent-weak); color: var(--accent); }
 #boardbtn .ic { width: 18px; height: 18px; }
 @media (max-width: 1100px), (max-height: 640px) { .work { grid-template-columns: 1fr; } }
+
+/* v0.3 Learn window */
+.lwin { width: 980px; height: 660px; display: flex; flex-direction: column; z-index: 26; }
+.lwin.min { height: auto !important; }
+.lwin.min .lwbody, .lwin.min .bwgrip { display: none; }
+.lwhead { gap: 10px; }
+.lwhead .ltabs { margin-left: 4px; }
+.lsearch { height: 28px; width: 200px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 10px; font: 13px var(--sans); background: #fff; color: var(--text); min-width: 0; }
+.lsearch:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.lwbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+.lwin.narrow .lwbody { grid-template-columns: 170px minmax(0, 1fr); }
+.lwin.narrow .lsearch { width: 120px; }
+.lnav { border-right: 1px solid var(--line); overflow: auto; padding: 8px 6px 16px; background: #fbfbfc; }
+.lng { font: 650 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--text3); padding: 12px 10px 4px; }
+.lni { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; width: 100%; text-align: left; border: 0; background: transparent; border-radius: 7px; padding: 6px 10px; font: 500 13px/17px var(--sans); color: var(--text); cursor: pointer; }
+.lni.fn { font: 500 12.5px/17px var(--mono); }
+.lni:hover { background: var(--hover); }
+.lni.on { background: var(--accent-weak); color: var(--accent); font-weight: 650; }
+.lnt { font: 500 10.5px var(--sans); color: var(--text3); }
+.lnempty { padding: 14px 10px; color: var(--text3); font-size: 13px; }
+.ldocwrap { overflow: auto; min-width: 0; }
+.ldoc { max-width: 760px; padding: 20px 28px 40px; font: 14px/21px var(--sans); color: var(--text); }
+.ldoc p { margin: 8px 0; }
+.ldoc code { font: 500 12.5px var(--mono); background: #f1f3f5; border-radius: 4px; padding: 1px 4px; }
+.lkick { font: 600 11px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--text3); }
+.ldoc h2.lt { margin: 4px 0 2px; font: 700 22px/28px var(--sans); color: var(--accent); }
+.ldoc.lib h2.lt { font: 600 19px/28px var(--mono); }
+.lsig { font: 500 12.5px/18px var(--mono); color: var(--text2); white-space: pre-wrap; margin-top: 2px; }
+.lsum { font-size: 15px; line-height: 22px; color: var(--text); }
+.ldoc h3 { font: 650 14px var(--sans); color: var(--accent); margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ldemowrap { margin: 14px 0 6px; border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: #fff; }
+.ldemohead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 14px; background: #fbfbfc; border-bottom: 1px solid var(--line); font: 650 12px var(--sans); color: var(--accent); letter-spacing: .02em; }
+.ldemohint { font-weight: 500; color: var(--text3); letter-spacing: 0; }
+.ldemo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.lcv { width: 100%; height: auto; display: block; border-radius: 8px; }
+.lrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.lsl { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text2); }
+.lsl input { width: 150px; accent-color: var(--accent); }
+.lsl.wide input { width: 260px; }
+.lsl-l { font-weight: 600; color: var(--text2); font-size: 12.5px; white-space: nowrap; }
+.lsv { font: 600 12px var(--mono); color: var(--accent); min-width: 64px; }
+.ltog { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+.ltog input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+.lsegw { display: inline-flex; align-items: center; gap: 8px; }
+.lseg { display: inline-flex; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: #fff; }
+.lseg button { border: 0; background: transparent; padding: 0 10px; height: 28px; font: 500 12.5px var(--sans); color: var(--text2); cursor: pointer; white-space: nowrap; }
+.lseg button + button { border-left: 1px solid var(--line); }
+.lseg button:hover { background: var(--hover); }
+.lseg button.on { background: var(--accent); color: #fff; }
+.btn.lhold { user-select: none; -webkit-user-select: none; touch-action: none; }
+.btn.lhold.down { background: var(--accent); color: #fff; border-color: var(--accent); }
+.lstats { display: flex; flex-wrap: wrap; gap: 8px; }
+.lstat { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; border-radius: 8px; background: var(--bg); min-width: 110px; }
+.lstat span { font-size: 11px; color: var(--text2); }
+.lstat b { font: 650 15px var(--mono); color: var(--accent); }
+.lstat.good b { color: #1e6b3a; } .lstat.warn b { color: #8a5a00; } .lstat.bad b { color: #b3261e; }
+.lstat.good { background: #e8f5ec; } .lstat.warn { background: #fdf3dc; } .lstat.bad { background: #fbe9e7; }
+.lcall { font: 600 13px var(--mono); color: #dae3e3; background: #1f272a; border-radius: 8px; padding: 7px 12px; white-space: pre-wrap; }
+.lmsg { font-size: 13px; line-height: 19px; color: var(--text2); min-height: 19px; }
+.lmsg:empty { display: none; }
+.lmsg.warn { color: #8a5a00; } .lmsg.bad { color: #b3261e; } .lmsg.good { color: #1e6b3a; }
+.lnote { font-size: 12.5px; color: var(--text2); }
+.lgrid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
+.lsplit { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.lsplit2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lmini { font-size: 12.5px; line-height: 18px; color: var(--text2); background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.lwin.narrow .lsplit, .lwin.narrow .lsplit2 { grid-template-columns: 1fr; }
+.lmon { font: 12px/17px var(--mono); background: #1f272a; color: #dae3e3; border-radius: 8px; padding: 8px 12px; height: 162px; white-space: pre; overflow: hidden; }
+.lflow { display: flex; flex-wrap: wrap; gap: 6px; }
+.lflow span { font: 600 12px var(--sans); padding: 5px 10px; border-radius: 999px; background: var(--bg); color: var(--text3); }
+.lflow span.now { background: var(--accent); color: #fff; }
+table.lpins { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+table.lpins th { text-align: left; font-weight: 650; color: var(--text2); padding: 4px 8px; border-bottom: 1px solid var(--line2); }
+table.lpins td { padding: 4px 8px; border-bottom: 1px solid var(--line); color: var(--text3); transition: background .15s, color .15s; }
+table.lpins td:nth-child(2) { font-family: var(--mono); font-size: 12px; }
+table.lpins tr.done td { color: var(--text); }
+table.lpins tr.now td { background: #fff3cc; color: var(--text); }
+table.lparams { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+table.lparams td, table.lparams th { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+table.lparams th { font-size: 12px; color: var(--text2); font-weight: 650; }
+table.lparams td:first-child { white-space: nowrap; }
+td.lpt { font: 500 12px var(--mono); color: var(--text2); white-space: nowrap; }
+.lsteps { margin: 8px 0; padding-left: 22px; } .lsteps li { margin: 5px 0; }
+.lbox { border-radius: 10px; padding: 10px 14px; margin: 14px 0; }
+.lbox h4 { margin: 0 0 4px; font: 700 12px var(--sans); letter-spacing: .05em; text-transform: uppercase; }
+.lbox ul { margin: 0; padding-left: 18px; } .lbox li { margin: 4px 0; }
+.lbox.watch { background: #fdf6e3; border: 1px solid #f0dfae; } .lbox.watch h4 { color: #8a5a00; }
+.lbox.trade { background: #eef3f9; border: 1px solid #d4e0ee; } .lbox.trade h4 { color: var(--accent); }
+.lcodewrap { border-radius: 10px; overflow: hidden; border: 1px solid #2c373b; }
+pre.lcode { margin: 0; background: #1f272a; color: #dae3e3; font: 12.5px/19px var(--mono); padding: 12px 14px; overflow: auto; max-height: 460px; tab-size: 2; }
+pre.lcode .c { color: #95a1a2; } pre.lcode .t { color: #0ca1a6; } pre.lcode .f { color: #F39C12; } pre.lcode .s { color: #7fcbcd; } pre.lcode .k { color: #C586C0; } pre.lcode .m { color: #569CD6; }
+pre.lcode-mini { font-size: 11.5px; line-height: 17px; padding: 8px 0; border-radius: 8px; max-height: none; }
+pre.lcode-mini .ll { padding: 0 12px; white-space: pre; }
+pre.lcode-mini .ll.on { background: rgba(234,170,0,.22); color: #fff; box-shadow: inset 3px 0 0 #EAAA00; }
+.lcodebar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fbfbfc; flex-wrap: wrap; }
+.lcodewrap .lcodebar { border-top: 1px solid var(--line); }
+.lcodenote { font-size: 12.5px; color: var(--text2); }
+.ldoc > .lcodebar { background: transparent; padding: 4px 0; }
+.lsee { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lsee > span { font: 650 12px var(--sans); color: var(--text2); margin-right: 4px; }
+.lchip { font: 500 12.5px var(--sans); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line2); color: var(--accent); text-decoration: none; }
+.lchip.fn { font-family: var(--mono); font-size: 12px; }
+.lchip:hover { background: var(--accent-weak); }
+a.llink { color: var(--accent); text-decoration: underline; text-decoration-color: #b8c7d9; text-underline-offset: 2px; }
+.ldoc .tok-st, .lmsg .tok-st { color: var(--st); font-weight: 700; letter-spacing: .01em; }
+#learnbtn[aria-pressed=true] { background: var(--accent-weak); color: var(--accent); }
+#learnbtn .ic { width: 18px; height: 18px; }
+
+/* v0.3 accessibility */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:focus-visible { outline: 2px solid #2f6db5; outline-offset: 2px; }
+.dark :focus-visible, .ed :focus-visible, .bcode:focus-visible, pre.lcode:focus-visible { outline-color: #EAAA00; }
+.dtablist { display: flex; align-items: stretch; gap: 2px; min-width: 0; overflow-x: auto; }
+select, input[type=text], input[type=number], input[type=search], .sel, .lsearch, .bpname, .srow select, .srow input { border-color: #868d97 !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; } }
+
+#bsvg [data-nav]:focus { outline: none; }
+#bsvg g.st[data-nav]:focus-visible .stbox { stroke: #2f6db5; stroke-width: 3; }
+#bsvg g.trl[data-nav]:focus-visible rect { stroke: #2f6db5; stroke-width: 2.5; }
+#bsvg .lanename[data-nav]:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; fill: #2f6db5; }
+
+.tltable { padding: 6px 12px 12px; }
+.tltable table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.tltable caption { text-align: left; font-weight: 650; color: var(--text2); padding: 4px 0 6px; }
+.tltable th, .tltable td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tltable th { font-weight: 650; color: var(--text2); position: sticky; top: 0; background: #fff; }
+.tltable td.t button { font: 500 12px var(--mono); border: 0; background: none; color: var(--accent); text-decoration: underline; cursor: pointer; padding: 0; }
+.tltable tr.at td { background: #fff3cc; }
+body.tltable-on #timeline, body.tltable-on #tlscroll, body.tltable-on #tltip, body.tltable-on .tlbar { display: none; }
+#tltablebtn[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.ldemohead .grow { flex: 1; }
+.ldemohead { align-items: center; }
+.lpause { height: 26px; }
+.lpause[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* reflow: narrow or zoomed windows down to 320 px */
+#app { grid-template-columns: minmax(0, 1fr); }
+#app > * { min-width: 0; }
+.bwin { min-width: min(520px, calc(100vw - 16px)); }
+@media (max-width: 760px) {
+  header.appbar, .runbar, .phead, .docktabs, .statusbar, .bwfoot, .bwhead { flex-wrap: wrap; height: auto; }
+  header.appbar { gap: 6px 8px; }
+  .brand h1 { font-size: 15px; }
+  .libver, .sbright { display: none; }
+  .statusbar { min-height: 28px; padding: 4px 10px; }
+  .phead { row-gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+  .dtablist { flex: 1 1 100%; }
+  .bwhead { padding: 4px; row-gap: 2px; }
+  .lwin .lwbody { grid-template-columns: 1fr !important; grid-template-rows: auto minmax(0, 1fr); }
+  .lwin .lnav { max-height: 150px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .lwin .lwhead { flex-wrap: wrap; height: auto; padding: 6px; row-gap: 6px; }
+  .lwin .lsearch { flex: 1 1 100%; width: auto; order: 5; }
+  .ldoc { padding: 14px 14px 30px; }
+  .lsl input, .lsl.wide input { width: 120px; }
+  .lsplit, .lsplit2 { grid-template-columns: 1fr; }
+  .ldemohead { flex-wrap: wrap; row-gap: 4px; }
+}
+
+.edwrap { position: relative; }
+.edhint { position: absolute; right: 10px; bottom: 8px; z-index: 5; font: 500 11.5px var(--sans); color: #dae3e3; background: rgba(0,0,0,.55); padding: 3px 8px; border-radius: 6px; pointer-events: none; opacity: 0; transition: opacity .15s; }
+.edwrap:focus-within .edhint { opacity: 1; }
+
+/* touch: drags on the window title bars, grips and timeline belong to the app, not page scrolling */
+.bwhead, .bwgrip, #dockgrip { touch-action: none; }
+#timeline { touch-action: pan-y; }
+button, .btn, .tbtn, .lseg button, .lni, select, label { touch-action: manipulation; }
+.bwhead .tbtn.icon { min-width: 36px; min-height: 36px; }
+@media (pointer: coarse) { .bwgrip { width: 28px; height: 28px; } }
+
+/* board window: compact layout when the window is too narrow for controls beside the connectors */
+.bwin { max-height: calc(100vh - 16px); }
+.bwbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; border-radius: 0 0 12px 12px; }
+.bwin.bsmall .bstage { aspect-ratio: 680 / 520; }
+.bwin.bsmall #board .lead { display: none; }
+.bwin.btiny #board .pinlbl, .bwin.btiny #board .ledlbl, .bwin.btiny #board .connsub, .bwin.btiny #board .vval, .bwin.btiny #board .silk { display: none; }
+.bwin.btiny #board .conn { font-size: 15px; }
+.bctl { padding: 8px 10px 4px; border-top: 1px solid var(--line); }
+.bctl-h { font: 650 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--text3); margin: 4px 0 6px; }
+.bctl .ovlayer { position: static; inset: auto; pointer-events: auto; }
+.bctl .ovl { position: static !important; left: auto !important; top: auto !important; width: auto !important; height: auto !important; }
+.bctl-sw > .ovlayer { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.bctl-ana { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.bctl .swc { font-size: 12.5px; min-height: 34px; border-radius: 8px; }
+.bctl .ana2 { font-size: 12.5px; padding: 6px 10px; gap: 4px; border-radius: 8px; }
+.bctl .ana2 input[type=range] { height: 22px; }
+.bctl .trackchip { font-size: 12.5px; min-height: 36px; border-radius: 999px; }
+.bwin.bsmall .swc .tog .pn { display: inline; }
 </style>
 </head>
 <body>
 <div id="app">
 <header class="appbar">
   <svg class="logo" viewBox="82 134 448 389" role="img" aria-label="ME2110 logo"><polygon fill="#fff" points="414.98 137.92 197.14 137.92 88.22 326.58 197.14 515.24 414.98 515.24 523.91 326.58 414.98 137.92"/><path fill="#231f20" d="M414.98,519.24h-217.85c-1.43,0-2.75-.76-3.46-2l-108.92-188.66c-.71-1.24-.71-2.76,0-4l108.92-188.66c.71-1.24,2.03-2,3.46-2h217.85c1.43,0,2.75.76,3.46,2l108.92,188.66c.71,1.24.71,2.76,0,4l-108.92,188.66c-.71,1.24-2.04,2-3.46,2ZM199.45,511.24h213.23l106.61-184.66-106.61-184.66h-213.23l-106.61,184.66,106.61,184.66Z"/><polygon fill="#3e57a7" points="306.06 326.58 306.06 198.28 267.79 236.55 216.03 184.79 164.28 236.55 216.03 288.31 177.76 326.58 306.06 326.58"/><path fill="#231f20" d="M306.06,329.58h-128.3c-1.21,0-2.31-.73-2.77-1.85s-.21-2.41.65-3.27l36.15-36.15-49.64-49.64c-1.17-1.17-1.17-3.07,0-4.24l51.76-51.76c1.17-1.17,3.07-1.17,4.24,0l49.64,49.64,36.15-36.15c.86-.86,2.15-1.12,3.27-.65,1.12.46,1.85,1.56,1.85,2.77v128.3c0,1.66-1.34,3-3,3ZM185,323.58h118.06v-118.06l-33.15,33.15c-1.13,1.13-3.12,1.13-4.24,0l-49.64-49.64-47.51,47.51,49.64,49.64c1.17,1.17,1.17,3.07,0,4.24l-33.15,33.15Z"/><polygon fill="#fff" points="306.06 326.58 177.76 326.58 216.03 364.85 164.28 416.61 216.03 468.36 267.79 416.61 306.06 454.88 306.06 326.58"/><path fill="#231f20" d="M216.03,471.36c-.77,0-1.54-.29-2.12-.88l-51.76-51.76c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-36.15-36.15c-.86-.86-1.11-2.15-.65-3.27s1.56-1.85,2.77-1.85h128.3c1.66,0,3,1.34,3,3v128.3c0,1.21-.73,2.31-1.85,2.77-1.12.47-2.41.21-3.27-.65l-36.15-36.15-49.64,49.64c-.59.59-1.35.88-2.12.88ZM168.52,416.61l47.51,47.52,49.64-49.64c1.17-1.17,3.07-1.17,4.24,0l33.15,33.15v-118.06h-118.06l33.15,33.15c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64Z"/><polygon fill="#cec46e" points="306.06 326.58 306.06 454.88 344.33 416.61 396.09 468.36 447.85 416.61 396.09 364.85 434.36 326.58 306.06 326.58"/><path fill="#231f20" d="M396.09,471.36c-.8,0-1.56-.32-2.12-.88l-49.64-49.64-36.15,36.15c-.86.86-2.15,1.12-3.27.65-1.12-.46-1.85-1.56-1.85-2.77v-128.3c0-1.66,1.34-3,3-3h128.3c1.21,0,2.31.73,2.77,1.85.46,1.12.21,2.41-.65,3.27l-36.15,36.15,49.64,49.64c.56.56.88,1.33.88,2.12s-.32,1.56-.88,2.12l-51.76,51.76c-.56.56-1.33.88-2.12.88ZM344.33,413.61c.77,0,1.54.29,2.12.88l49.64,49.64,47.52-47.52-49.64-49.64c-.56-.56-.88-1.33-.88-2.12s.32-1.56.88-2.12l33.15-33.15h-118.06v118.06l33.15-33.15c.59-.59,1.35-.88,2.12-.88Z"/><polygon fill="#231f20" points="306.06 326.58 434.36 326.58 396.09 288.31 447.85 236.55 396.09 184.79 344.33 236.55 306.06 198.28 306.06 326.58"/><path fill="#231f20" d="M434.36,329.58h-128.3c-1.66,0-3-1.34-3-3v-128.3c0-1.21.73-2.31,1.85-2.77,1.12-.47,2.41-.21,3.27.65l36.15,36.15,49.64-49.64c1.12-1.13,3.12-1.13,4.24,0l51.76,51.76c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64,36.15,36.15c.86.86,1.12,2.15.65,3.27-.46,1.12-1.56,1.85-2.77,1.85ZM309.06,323.58h118.06l-33.15-33.15c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-47.51-47.51-49.64,49.64c-1.17,1.17-3.07,1.17-4.24,0l-33.15-33.15v118.06Z"/></svg>
-  <div class="brand"><h1>ME2110 Logic Sandbox</h1><span class="ver">v0.2</span></div>
+  <div class="brand"><h1>ME2110 Logic Sandbox</h1><span class="ver">v0.3 preview</span></div>
   <nav class="seg" role="tablist" aria-label="Views">
     <button class="segb on" id="tab-code" role="tab" aria-selected="true">Code</button>
     <button class="segb" id="tab-builder" role="tab" aria-selected="false">State Builder</button>
@@ -764,11 +959,12 @@ body.dock-min .dtab.on::after { display: none; }
     <button id="livebtn" class="btn"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg><span>Live mode</span></button>
   </div>
   <div class="grow"></div>
+  <button id="learnbtn" class="tbtn" title="Library reference and concepts with live demos" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5a.5.5 0 0 0 0 1H20v3H7.5A2.5 2.5 0 0 1 5 19.5zm2 0v12.55A2.5 2.5 0 0 1 7.5 17H18V4H7.5a.5.5 0 0 0-.5.5zM9 7h7v2H9z"/></svg>Learn</button>
   <button id="boardbtn" class="tbtn" title="Show or hide the driver board window" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zm2 2h4v6H7zm6 0h4v2h-4zm0 4h4v2h-4z"/></svg>Board</button>
   <span class="libver" title="Simulated library and controller">me2110 v1.1.0 · Teensy 4.1</span>
   <button id="helpbtn" class="iconbtn" title="How it works" aria-label="How it works"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.8-.9.9c-.7.7-1.2 1.3-1.2 2.9h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3c.4-.4.6-.9.6-1.4a2 2 0 0 0-4 0H8a4 4 0 0 1 8 0c0 .9-.4 1.7-.9 2.2z"/></svg></button>
 </header>
-<div class="work">
+<main class="work" id="main">
   <section class="pane srcpane">
     <div id="codeview" class="srcview" aria-label="Sketch">
       <div class="phead">
@@ -781,7 +977,7 @@ body.dock-min .dtab.on::after { display: none; }
         <div id="covbar" class="covbar"><span class="cov-key"><i class="k-ran"></i>ran</span><span class="cov-key"><i class="k-never"></i>never ran</span><span id="covcount"></span><label class="covt"><input id="covtoggle" type="checkbox" checked>Show coverage</label></div>
       </div>
       <div id="importbanner" class="genbanner"><span>This sketch contains a State Builder diagram.</span><button id="imp-open" class="btn small">Open in Builder</button></div>
-      <div class="ed"><div class="gw"><div id="gutter"></div></div><div class="edwrap"><div id="hl"></div><pre id="codehl" aria-hidden="true"></pre><div id="ltags" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Sketch code"></textarea></div></div>
+      <div class="ed"><div class="gw"><div id="gutter"></div></div><div class="edwrap"><div id="hl"></div><pre id="codehl" aria-hidden="true"></pre><div id="ltags" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Sketch code" aria-describedby="edhelp"></textarea><span id="edhelp" class="edhint">Tab indents · Esc then Tab leaves the editor</span></div></div>
     </div>
     <div id="builder" class="srcview" aria-label="State Builder">
       <div class="phead">
@@ -792,29 +988,31 @@ body.dock-min .dtab.on::after { display: none; }
         <div class="grow"></div>
         <select id="bexamples" class="sel" aria-label="Load an example diagram"><option value="">Examples…</option></select>
         <button id="bcopy" class="tbtn accent" title="Copy the generated sketch, including the saved diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v11h-2V5H9zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>Copy for Arduino IDE</button>
-        <div class="menuwrap"><button class="tbtn icon" data-menu="bsetmenu" title="Project settings" aria-label="Project settings" aria-haspopup="true"><svg class="ic" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
-          <div id="bsetmenu" class="menu" role="menu"><div class="mtitle">Project settings</div><div id="bsettings" class="bsettings"></div></div></div>
-        <div class="menuwrap"><button class="tbtn icon" data-menu="bkeymenu" title="Reading the diagram" aria-label="Reading the diagram" aria-haspopup="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h10v2H4zm0 6h16v2H4zm13-7l4 2-4 2z"/></svg></button>
+        <div class="menuwrap"><button class="tbtn icon" data-menu="bsetmenu" title="Project settings" aria-label="Project settings"><svg class="ic" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+          <div id="bsetmenu" class="menu" role="group" aria-label="Project settings"><div class="mtitle">Project settings</div><div id="bsettings" class="bsettings"></div></div></div>
+        <div class="menuwrap"><button class="tbtn icon" data-menu="bkeymenu" title="Reading the diagram" aria-label="Reading the diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h10v2H4zm0 6h16v2H4zm13-7l4 2-4 2z"/></svg></button>
           <div id="bkeymenu" class="menu wide" role="dialog"><div class="mtitle">Reading the diagram</div><div id="bkey" class="bkeygrid"></div>
-          <div class="mhint">Click a state or arrow to edit it · drag from + to draw an arrow · double-click empty space for a new state · Esc closes the editor</div></div></div>
-        <div class="menuwrap"><button class="tbtn icon" data-menu="bmenu" title="More" aria-label="More file actions" aria-haspopup="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></button>
-          <div id="bmenu" class="menu" role="menu">
-            <button id="bsave" class="mitem" role="menuitem">Save diagram (.json)</button>
-            <label class="mitem filebtn" role="menuitem">Open diagram or sketch…<input id="bopen" type="file" accept=".json,.ino,.cpp,.txt"></label>
-            <button id="bascode" class="mitem" role="menuitem">Edit as code</button>
-            <button id="bnew" class="mitem" role="menuitem">New diagram</button>
-            <button id="brestore" class="mitem" role="menuitem" style="display:none">Restore previous diagram</button>
+          <div class="mhint">Click a state or arrow to edit it · drag from + to draw an arrow · double-click empty space for a new state · Esc closes the editor</div><div class="mhint">Keyboard: Tab into the diagram, arrow keys move between items, Enter edits, Shift + arrow keys move a state, Delete removes. New arrows: open a state and use "+ Arrow to".</div></div></div>
+        <div class="menuwrap"><button class="tbtn icon" data-menu="bmenu" title="More" aria-label="More file actions"><svg class="ic" viewBox="0 0 24 24"><path d="M6 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></button>
+          <div id="bmenu" class="menu" role="group" aria-label="File actions">
+            <button id="bsave" class="mitem">Save diagram (.json)</button>
+            <label class="mitem filebtn">Open diagram or sketch…<input id="bopen" type="file" accept=".json,.ino,.cpp,.txt"></label>
+            <button id="bascode" class="mitem">Edit as code</button>
+            <button id="bnew" class="mitem">New diagram</button>
+            <button id="brestore" class="mitem" style="display:none">Restore previous diagram</button>
           </div></div>
       </div>
       <div id="bprobs"></div>
-      <div id="bcanvas" tabindex="0" aria-label="State diagram"><svg id="bsvg" role="img" aria-label="State diagram"></svg></div>
+      <div id="bcanvas" aria-label="State diagram"><svg id="bsvg" tabindex="-1" role="group" aria-label="State diagram" aria-describedby="bkbhelp"></svg><span id="bkbhelp" class="sr-only">Arrow keys move between machines, states and arrows. Enter opens the editor for the item. Shift plus an arrow key moves a state. Delete removes the item. In the editor, Escape returns to the diagram.</span></div>
+      <div id="bpop" class="bpop" role="dialog" aria-label="Edit selection"><div class="bpophead"><b id="bpoptitle"></b><span id="bpopsub"></span><button id="bpopclose" class="bdel" title="Close (Esc)" aria-label="Close">×</button></div><div id="binsp"></div></div>
       <div id="bvars" class="bvarstrip" aria-label="Variables"></div>
     </div>
   </section>
-</div>
+</main>
 <section class="dock" id="dock" aria-label="Results">
   <div class="dockgrip" id="dockgrip" title="Drag to resize" role="separator" aria-orientation="horizontal"></div>
-  <div class="docktabs" role="tablist">
+  <div class="docktabs">
+    <div class="dtablist" role="tablist" aria-label="Results">
     <button class="dtab on" data-dock="timeline" role="tab">Timeline</button>
     <button class="dtab" data-dock="findings" role="tab">Findings <span class="cnt" id="cnt-findings"></span></button>
     <button class="dtab" data-dock="stress" role="tab">Stress tests <span class="cnt" id="cnt-stress"></span></button>
@@ -822,21 +1020,22 @@ body.dock-min .dtab.on::after { display: none; }
     <button class="dtab" data-dock="watch" role="tab">Variables</button>
     <button class="dtab" data-dock="script" role="tab">Input script <span class="cnt" id="cnt-script"></span></button>
     <button class="dtab btonly" data-dock="code" role="tab">Generated code</button>
+    </div>
     <div class="grow"></div>
-    <div class="dtools" data-for="timeline"><button id="zoommatch" class="btn small">Match</button><button id="zoomfit" class="btn small">Fit</button><button id="zoomin" class="btn small">+</button><button id="zoomout" class="btn small">−</button></div>
+    <div class="dtools" data-for="timeline"><button id="tltablebtn" class="btn small" aria-pressed="false" title="Show the timeline as a table of events">Table</button><span class="vsep"></span><button id="zoommatch" class="btn small" title="Zoom to the match">Match</button><button id="zoomfit" class="btn small" title="Zoom to the whole run">Fit</button><button id="zoomin" class="btn small" aria-label="Zoom in">+</button><button id="zoomout" class="btn small" aria-label="Zoom out">−</button></div>
     <button id="dockmin" class="tbtn icon" title="Collapse or expand the results panel" aria-label="Collapse results panel"><svg class="ic" viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
   </div>
   <div class="dockbody">
-    <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200"></canvas><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see what changed and which line did it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div></div>
+    <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200" tabindex="0" role="slider" aria-label="Timeline cursor" aria-describedby="tlkbhelp"></canvas><div id="tlscroll" class="tlscroll"><div class="tltrack" id="tltrack"><div id="tlthumb" class="tlthumb" tabindex="0" role="scrollbar" aria-controls="timeline" aria-orientation="horizontal" aria-label="Timeline scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><span id="tlkbhelp" class="sr-only">Left and right arrow keys jump to the previous or next change. Page Up and Page Down move one second. Home and End go to the start and end of the run. The Table button lists every change as text.</span><div id="tltable" class="tltable" hidden></div><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see what changed and which line did it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div></div>
     <div class="dpane" id="dp-findings"><div id="findings"></div></div>
     <div class="dpane" id="dp-stress"><div id="stresslist"></div></div>
     <div class="dpane" id="dp-serial"><div id="serial"></div></div>
     <div class="dpane" id="dp-watch"><div id="watch"></div></div>
     <div class="dpane" id="dp-script"><div class="snote2">Runs in every match. Use it for switches and sensor changes the robot would see on the track.</div><div id="scriptrows"></div><div class="scriptbar"><button id="addrow" class="tbtn">+ At a time</button><button id="addtrig" class="tbtn">+ When an output changes</button></div></div>
-    <div class="dpane" id="dp-code"><div id="bcode" class="bcode" aria-label="Generated code"></div></div>
+    <div class="dpane" id="dp-code"><div id="bcode" class="bcode" role="region" tabindex="0" aria-label="Generated code"></div></div>
   </div>
 </section>
-<footer class="statusbar"><div id="status" class="status"></div><span class="sbright">Tests code logic, not wiring · 1 ms minimum per loop() pass · ME2110, Georgia Tech</span></footer>
+<footer class="statusbar"><div id="status" class="status" role="status" aria-live="polite"></div><span class="sbright">Tests code logic, not wiring · 1 ms minimum per loop() pass · ME2110, Georgia Tech</span></footer>
 </div>
 <div id="boardwin" class="bwin" role="dialog" aria-label="Virtual driver board">
   <div class="bwhead" id="bwhead">
@@ -845,7 +1044,7 @@ body.dock-min .dtab.on::after { display: none; }
     <span id="gatestate" class="gate"></span>
     <span id="looprate" class="lr"></span>
     <span class="grow"></span>
-    <div class="menuwrap"><button class="tbtn icon" data-menu="bwopts" title="Sensor and contact options" aria-label="Sensor and contact options"><svg class="ic" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+    <div class="menuwrap"><button class="tbtn icon" data-menu="bwopts" title="Board options" aria-label="Board options"><svg class="ic" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
       <div id="bwopts" class="menu" role="dialog">
         <div class="mtitle">Contacts</div>
         <label class="mcheck"><input id="chatter" type="checkbox">Contact bounce on the track and all switches (track 20 ms, switches 3 to 8 ms)</label>
@@ -857,13 +1056,16 @@ body.dock-min .dtab.on::after { display: none; }
         <label class="mcheck"><input id="lno" type="checkbox">Noise (±1 mm + 2%)</label>
         <label class="mcheck"><input id="lnt" type="checkbox">No target (reads 8190)</label>
         <label class="mcheck"><input id="lun" type="checkbox">Unplugged (reads −1)</label>
+        <div class="mtitle">Display</div>
+        <label class="mcheck"><input id="spinmot" type="checkbox">Spin the motor indicators (off by default when the system asks for reduced motion)</label>
       </div></div>
     <button id="bwmin" class="tbtn icon" title="Minimize to the title bar (double-click the title bar also works)" aria-label="Minimize the board"><svg class="ic" viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button>
     <button id="bwclose" class="tbtn icon" title="Hide the board (Board button in the top bar brings it back)" aria-label="Hide the board"><svg class="ic" viewBox="0 0 24 24"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg></button>
   </div>
+  <div class="bwbody" id="bwbody">
   <div id="viewbanner"><span></span><button id="backmain" class="btn small">Back to main run</button></div>
-  <div class="bstage" id="bstage">
-      <svg id="board" role="img" aria-label="ME2110 driver board"></svg>
+  <div id="boardsr" class="sr-only"></div><div class="bstage" id="bstage">
+      <svg id="board" role="img" aria-label="ME2110 driver board" aria-describedby="boardsr"></svg>
       <div id="btns" class="ovlayer" aria-label="Switches"></div>
       <div class="ovl ana2" style="left:0.926%;top:21.132%;width:15.741%;height:10.943%"><div class="a2h"><span>Ultrasonic</span><span class="v" id="uscmv"></span></div><input id="uscm" type="range" aria-label="Ultrasonic" min="2" max="400" step="1"></div>
       <div class="ovl ana2" style="left:0.926%;top:56.226%;width:15.741%;height:10.943%"><div class="a2h"><span>Potentiometer</span><span class="v" id="potv"></span></div><input id="pot" type="range" aria-label="Potentiometer" min="0" max="1023" step="1"></div>
@@ -871,6 +1073,7 @@ body.dock-min .dtab.on::after { display: none; }
       <div class="ovl ana2" style="left:83.333%;top:34.340%;width:15.741%;height:10.943%"><div class="a2h"><span>Encoder</span><span class="v" id="encv"></span></div><input id="enc" type="range" aria-label="Encoder spin rate" min="-2000" max="2000" step="50"></div>
       <button id="trackchip" class="ovl trackchip" style="left:42.778%;top:88.302%;width:15.741%;height:6.415%" title="Live mode: open or close the track by hand" aria-pressed="false"><span class="dot"></span><span>Track <b id="tracktxt">open</b></span></button>
     </div>
+  <div class="bctl" id="bctl" hidden><div class="bctl-h">Switches</div><div class="bctl-sw" id="bctlsw"></div><div class="bctl-h">Sensors and track</div><div class="bctl-ana" id="bctlana"></div></div>
   <div class="bwfoot">
     <button id="play" class="btn small" disabled>Play</button><select id="speed" class="sel small" aria-label="Playback and Live mode speed" title="Playback and Live mode speed"><option value="0.25">¼×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select><span class="vsep"></span>
     <button id="startmatch" class="btn small primary" title="Live mode: close the track for 40 s">Start Live Match</button>
@@ -879,11 +1082,11 @@ body.dock-min .dtab.on::after { display: none; }
     <span class="grow"></span>
     <span id="inputnote" class="snote"></span>
   </div>
+  </div>
   <div class="bwgrip" id="bwgrip" title="Drag to resize" aria-hidden="true"></div>
 </div>
-<div id="bpop" class="bpop" role="dialog" aria-label="Edit selection"><div class="bpophead"><b id="bpoptitle"></b><span id="bpopsub"></span><button id="bpopclose" class="bdel" title="Close (Esc)" aria-label="Close">×</button></div><div id="binsp"></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-label="How the Logic Sandbox works"><div class="card">
-  <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.2</span></h2>
+  <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.3 preview</span></h2>
   <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.1.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
   <h3>Basic workflow</h3>
   <ol>
@@ -893,6 +1096,7 @@ body.dock-min .dtab.on::after { display: none; }
     <li>Press <b>Quick Match</b>. Power is connected at 0 s, as during the 3:00 setup window, so setup() runs while the robot sits on the track. The track closes from 2 s to 42 s (one 40 s match). On the track, the wait between power and activation is usually minutes; the <i>Long wait before activation</i> stress test covers that case.</li>
     <li>While typing, suggestions appear for library functions, Arduino functions and the sketch's own names. Arrow keys choose, Enter or Tab accepts, Esc closes, and Ctrl+Space opens the list on demand.</li>
     <li>Read the Findings, then use the timeline. Clicking any change highlights the line of code that caused it.</li>
+    <li>Moving through the timeline: the mouse wheel zooms, Shift + wheel or a sideways trackpad swipe scrolls, and the bar under the timeline scrolls by dragging, clicking or with the arrow keys.</li>
     <li>Press <b>Run stress tests</b> to repeat the match under seven competition conditions and compare the results.</li>
   </ol>
   <h3>Live mode</h3>
@@ -900,6 +1104,8 @@ body.dock-min .dtab.on::after { display: none; }
   <h3>State Builder</h3>
   <p>Builds a sketch from a state diagram instead of typed code. Each <b>machine</b> is one job that runs side by side with the others. Each <b>state</b> lists the outputs that are on while the machine is in it. Each <b>arrow</b> moves the machine to the next state when its conditions are true. The Builder writes plain Arduino code with switch/case and millis(), never delay(), and shows it beside the diagram.</p>
   <p>The State Builder has the same Quick Match, stress tests, Live mode, board, inputs and timeline as the Code tab. The current state of each machine lights up on the diagram as the timeline plays, and states that never ran are marked. Clicking a finding flashes the states and arrows it points to. Each tab keeps its own run and input script; the Builder's script is saved with the diagram. <b>Copy for Arduino IDE</b> copies the sketch with the diagram saved in a comment block at the end, so pasting the sketch back reopens the diagram. <b>Edit as code</b> moves the generated code into the Code tab to change by hand.</p>
+  <h3>Learn</h3>
+  <p><b>Learn</b> in the top bar opens a reference window that can be moved, resized and minimized like the board. <b>Library</b> covers every me2110 function and the Arduino basics used with it. <b>Concepts</b> covers loop timing, state machines, edge detection, debouncing, smoothing, hysteresis and timeouts. Each page has a live demo, notes on what to watch for, an example sketch that opens in the Code tab, and for concepts a pattern that opens in the State Builder.</p>
   <h3>What is simulated</h3>
   <ul>
     <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>

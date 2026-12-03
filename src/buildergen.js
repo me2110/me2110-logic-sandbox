@@ -59,7 +59,7 @@
   function lowerFirst(s) { return /^[A-Z0-9]+$/.test(s) ? s.toLowerCase() : s[0].toLowerCase() + s.slice(1); }
   function machineNames(m, i) {
     const P = pascal(m.name, 'Machine' + (i + 1)), low = lowerFirst(P), pre = capsName(m.name, 'MACHINE' + (i + 1));
-    return { P, type: P + 'State', stateVar: low + 'State', since: low + 'Since', enter: 'enter' + P, run: 'run' + P, prefix: pre,
+    return { P, type: P + 'State', stateVar: low + 'State', since: low + 'Since', enter: 'enter' + P, run: 'run' + P, outputs: 'outputs' + P, prefix: pre,
       member: s => pre + '_' + capsName(s.name, 'STATE') };
   }
 
@@ -82,7 +82,7 @@
       const states = ms.states.map(([n, x, y, acts]) => newState(n, x, y, (acts || []).map(a => fixAct(a, varId))));
       const m = { id: nid('m'), name: ms.name, states, trans: [], init: states[0].id };
       if (ms.any) { m.any = { id: '*', name: 'ANY_STATE', x: ms.any.x, y: ms.any.y, actions: [] }; }
-      const fixConds = conds => conds.map(c => { const r = { ...c }; if (r.k === 'var') r.v = varId(r.v); if (r.k === 'machine') pend.push(r); return r; });
+      const fixConds = conds => conds.map(c => { const r = { ...c }; if (r.k === 'var') r.v = varId(r.v); if (r.k === 'sensor' && r.vv) r.vv = varId(r.vv); if (r.k === 'machine') pend.push(r); return r; });
       const sid = n => states.find(s => s.name === n).id;
       for (const [a, b, conds, join] of ms.trans) {
         const t = newTrans(sid(a), sid(b), fixConds(conds), join);
@@ -95,7 +95,7 @@
     for (const c of pend) { const m = p.machines.find(x => x.name === c.m); c.m = m.id; c.st = m.states.find(s => s.name === c.st).id; }
     return normalize(p);
   }
-  function fixAct(a, varId) { const r = { ...a }; if (r.v) r.v = varId(r.v); return r; }
+  function fixAct(a, varId) { const r = { ...a }; if (r.v) r.v = varId(r.v); if (r.k === 'print' && r.val && !SENS[r.val]) r.val = varId(r.val) || r.val; if (r.k === 'set' && r.from === 'var' && r.fv) r.fv = varId(r.fv) || r.fv; return r; }
 
   const EXAMPLES = [
     example('Start, drive, stop', 'One machine. DRIVE waits for the track to hold closed for 0.1 s, drives Motor 1 until the ultrasonic sees something within 20 cm or 5 s pass, and resets after the track stays open for 1 s.', {
@@ -380,6 +380,19 @@
     E('', '');
     E('me2110 robot;', 'p');
     E('', '');
+    // state declarations come first, ahead of every function: the Arduino IDE inserts its automatic
+    // function prototypes just above the first function in the sketch, and enterX(State next) needs its enum declared by then.
+    // All machines are declared together so any machine can check any other.
+    E('// ---------- States: one list per machine ----------', 'p');
+    E('// Declared above every function so the Arduino IDE can compile the functions that take a state.', 'p');
+    for (const m of p.machines) {
+      const N = names[m.id], mo = 'm:' + m.id;
+      if (!m.states.length) continue;
+      E(`enum ${N.type} { ${m.states.map(s => N.member(s)).join(', ')} };`, mo);
+      C(`${N.type} ${N.stateVar} = ${memberOf(m, m.init)};`, `${m.name}: current state`, mo);
+      C(`unsigned long ${N.since} = 0;`, `${m.name}: millis() when that state began`, mo);
+      E('', '');
+    }
     // inputs
     // each input: declarations [code, comment] and the lines that read it in loop()
     const inputs = [];
@@ -435,16 +448,6 @@
       for (const v of p.vars) C(v.type === 'bool' ? `bool ${v.name} = ${v.init ? 'true' : 'false'};` : `int ${v.name} = ${Math.round(+v.init || 0)};`, '', 'v:' + v.id);
       E('', '');
     }
-    // state declarations (all machines first, so any machine can check any other)
-    E('// ---------- States: one list per machine ----------', 'p');
-    for (const m of p.machines) {
-      const N = names[m.id], mo = 'm:' + m.id;
-      if (!m.states.length) continue;
-      E(`enum ${N.type} { ${m.states.map(s => N.member(s)).join(', ')} };`, mo);
-      C(`${N.type} ${N.stateVar} = ${memberOf(m, m.init)};`, `${m.name}: current state`, mo);
-      C(`unsigned long ${N.since} = 0;`, `${m.name}: millis() when that state began`, mo);
-      E('', '');
-    }
     if (u.sensors.has('enc')) {
       E('// Encoder: the library counts pulses from pins D2 and D3.', 'in');
       E('void encHandler() {', 'in');
@@ -457,46 +460,64 @@
       if (!m.states.length) continue;
       const N = names[m.id], mo = 'm:' + m.id, owned = ownedOutputs(m);
       E(`// ========== Machine: ${m.name} ==========`, mo);
-      E('// Switch to a new state: restart its timer and set this machine\'s outputs once.', mo);
+      const once = st => p.settings.printStates || st.note || st.actions.some(a => a.k === 'print' || a.k === 'set' || a.k === 'change');
+      E('// Switch to a new state: restart its timer' + (m.states.some(once) ? ' and run its one-time actions.' : '.'), mo);
       E(`void ${N.enter}(${N.type} next) {`, mo);
       E(`  ${N.stateVar} = next;`, mo);
       E(`  ${N.since} = millis();`, mo);
-      E('  switch (next) {', mo);
-      for (const s of m.states) {
-        const so = 's:' + s.id;
-        E(`    case ${N.member(s)}:`, so);
-        if (s.note) for (const l of s.note.split('\n')) E(`      // ${l}`, so);
-        if (p.settings.printStates) E(`      Serial.println(${q(m.name + ' -> ' + s.name)});`, so);
-        for (const a of s.actions) {
-          if (a.k === 'print') {
-            if (a.val) { E(`      Serial.print(${q(a.text + ' ')});`, so); E(`      Serial.println(${valName(p, a.val)});`, so); }
-            else E(`      Serial.println(${q(a.text)});`, so);
-          } else if (a.k === 'set') {
-            const v = varById(p, a.v); if (!v) continue;
-            const rhs = v.type === 'bool' ? (a.val ? 'true' : 'false') : setRhs(p, a, true);
-            E(`      ${v.name} = ${rhs};`, so);
-          } else if (a.k === 'change') {
-            const v = varById(p, a.v); if (!v) continue;
-            const n = Math.round(+a.val || 0);
-            E(`      ${v.name} = ${v.name} ${n < 0 ? '-' : '+'} ${Math.abs(n)};`, so);
+      if (m.states.some(once)) {
+        E('  switch (next) {', mo);
+        for (const s of m.states) {
+          if (!once(s)) continue;
+          const so = 's:' + s.id;
+          E(`    case ${N.member(s)}:`, so);
+          if (s.note) for (const l of s.note.split('\n')) E(`      // ${l}`, so);
+          if (p.settings.printStates) E(`      Serial.println(${q(m.name + ' -> ' + s.name)});`, so);
+          for (const a of s.actions) {
+            if (a.k === 'print') {
+              if (a.val) { E(`      Serial.print(${q(a.text + ' ')});`, so); E(`      Serial.println(${valName(p, a.val)});`, so); }
+              else E(`      Serial.println(${q(a.text)});`, so);
+            } else if (a.k === 'set') {
+              const v = varById(p, a.v); if (!v) continue;
+              const rhs = v.type === 'bool' ? (a.val ? 'true' : 'false') : setRhs(p, a, true);
+              E(`      ${v.name} = ${rhs};`, so);
+            } else if (a.k === 'change') {
+              const v = varById(p, a.v); if (!v) continue;
+              const n = Math.round(+a.val || 0);
+              E(`      ${v.name} = ${v.name} ${n < 0 ? '-' : '+'} ${Math.abs(n)};`, so);
+            }
           }
+          E('      break;', so);
         }
-        for (const o of owned) {
-          const a = s.actions.find(x => (x.k === 'motor' || x.k === 'dout') && x.o === o);
-          if (o[0] === 'M') {
-            const n = o[1];
-            if (a) C(`      robot.moveMotor(${n}, ${a.dir === 'rev' ? 2 : 1}, ${speedExpr(p, a, true)});`, `Motor ${n} ${a.dir === 'rev' ? 'reverse' : 'forward'}, speed ${ascii(speedExpr(p, a, false))}`, so);
-            else C(`      robot.moveMotor(${n}, 1, 0);`, `Motor ${n} stopped`, so);
-          } else {
-            const n = o[1];
-            C(`      robot.digital(${n}, ${a ? 1 : 0});`, `DO${n} ${a ? 'on' : 'off'}`, so);
-          }
-        }
-        if (!owned.length && !s.actions.length && !p.settings.printStates) E('      // nothing to do when entering this state', so);
-        E('      break;', so);
+        if (!m.states.every(once)) { E('    default:', mo); E('      break;', mo); }
+        E('  }', mo);
       }
-      E('  }', mo);
       E('}', mo);
+      if (owned.length) {
+        E('', '');
+        E('// Set this machine\'s outputs for the current state. Runs on every loop(),', mo);
+        E('// so competition mode can stop them the moment the track opens.', mo);
+        E(`void ${N.outputs}() {`, mo);
+        E(`  switch (${N.stateVar}) {`, mo);
+        for (const s of m.states) {
+          const so = 's:' + s.id;
+          E(`    case ${N.member(s)}:`, so);
+          for (const o of owned) {
+            const a = s.actions.find(x => (x.k === 'motor' || x.k === 'dout') && x.o === o);
+            if (o[0] === 'M') {
+              const n = o[1];
+              if (a) C(`      robot.moveMotor(${n}, ${a.dir === 'rev' ? 2 : 1}, ${speedExpr(p, a, true)});`, `Motor ${n} ${a.dir === 'rev' ? 'reverse' : 'forward'}, speed ${ascii(speedExpr(p, a, false))}`, so);
+              else C(`      robot.moveMotor(${n}, 1, 0);`, `Motor ${n} stopped`, so);
+            } else {
+              const n = o[1];
+              C(`      robot.digital(${n}, ${a ? 1 : 0});`, `DO${n} ${a ? 'on' : 'off'}`, so);
+            }
+          }
+          E('      break;', so);
+        }
+        E('  }', mo);
+        E('}', mo);
+      }
       E('', '');
       E(`// Check the arrows out of the current state. Runs on every loop().`, mo);
       E(`void ${N.run}() {`, mo);
@@ -518,10 +539,6 @@
       for (const s of m.states) {
         const so = 's:' + s.id;
         E(`    case ${N.member(s)}:`, so);
-        for (const a of s.actions.filter(dynSpeed)) {
-          E(`      // while in ${s.name}, Motor ${a.o[1]} speed follows ${ascii(speedExpr(p, a, false))}`, so);
-          E(`      robot.moveMotor(${a.o[1]}, ${a.dir === 'rev' ? 2 : 1}, ${speedExpr(p, a, true)});`, so);
-        }
         const outs = m.trans.filter(t => t.from === s.id && stateById(m, t.to));
         if (!outs.length) E('      // no arrows out: the machine stays here', so);
         outs.forEach((t, k) => {
@@ -555,6 +572,12 @@
       E('  // 2. Each machine checks its arrows', 'p');
     }
     for (const m of p.machines) if (m.states.length) E(`  ${names[m.id].run}();`, 'm:' + m.id);
+    const withOuts = p.machines.filter(m => m.states.length && ownedOutputs(m).length);
+    if (withOuts.length) {
+      E('', 'p');
+      E(`  // ${inputs.length ? '3' : '2'}. Set the outputs for each machine's current state`, 'p');
+      for (const m of withOuts) E(`  ${names[m.id].outputs}();`, 'm:' + m.id);
+    }
     E('}', 'p');
 
     const map = {};
@@ -607,6 +630,6 @@
     nid, bumpSeq, clone, newState, newTrans, newMachine, newProject,
     descCond, descTrans, descAct, ownedOutputs, usage, validate, generate, machineNames,
     withDiagram, stripDiagram, readDiagram, varById, machineById, stateById,
-    cleanName, normalize, plain, tokens, speedExpr, setRhs, OPW,
+    cleanName, normalize, plain, tokens, speedExpr, setRhs, OPW, example,
   };
 })();

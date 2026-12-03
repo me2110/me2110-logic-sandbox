@@ -202,7 +202,7 @@
         sg.append(sv('text', { x: B.x + 12, y: B.y + 19, class: 'stname' }, trunc(s.name || 'STATE', 18)));
         sg.append(sv('text', { x: B.x + B.w - 10, y: B.y + 19, class: 'sttime' }, ''));
         lines.forEach(([t, k], j) => sg.append(sv('text', { x: B.x + 12, y: B.y + HEAD + 15 + j * LINE, class: 'stl ' + k }, trunc(t, 25))));
-        if (!o.mini) sg.append(sv('g', { class: 'handle', 'data-hit': 'handle', 'data-s': s.id, 'data-m': m.id }, sv('circle', { cx: B.x + B.w, cy: B.y + HEAD / 2, r: 9 }), sv('path', { d: `M${B.x + B.w - 4},${B.y + HEAD / 2} h8 M${B.x + B.w},${B.y + HEAD / 2 - 4} v8` }), sv('title', {}, 'Drag to another state to draw an arrow')));
+        if (!o.mini) sg.append(sv('g', { class: 'handle', 'data-hit': 'handle', 'data-s': s.id, 'data-m': m.id, 'aria-hidden': 'true' }, sv('circle', { cx: B.x + B.w, cy: B.y + HEAD / 2, r: 9 }), sv('path', { d: `M${B.x + B.w - 4},${B.y + HEAD / 2} h8 M${B.x + B.w},${B.y + HEAD / 2 - 4} v8` }), sv('title', {}, 'Drag to another state to draw an arrow')));
         svg.append(sg);
       }
       if (m.any) {
@@ -213,7 +213,7 @@
         sg.append(sv('text', { x: B.x + 12, y: B.y + 19, class: 'stname' }, 'ANY_STATE'));
         sg.append(sv('text', { x: B.x + 12, y: B.y + HEAD + 13, class: 'stl none' }, 'checked first'));
         sg.append(sv('title', {}, 'Arrows from ANY_STATE are checked before the current state\'s own arrows, whatever state the machine is in.'));
-        if (!o.mini) sg.append(sv('g', { class: 'handle', 'data-hit': 'handle', 'data-s': '*', 'data-m': m.id }, sv('circle', { cx: B.x + B.w, cy: B.y + HEAD / 2, r: 9 }), sv('path', { d: `M${B.x + B.w - 4},${B.y + HEAD / 2} h8 M${B.x + B.w},${B.y + HEAD / 2 - 4} v8` }), sv('title', {}, 'Drag to a state to draw an arrow from ANY_STATE')));
+        if (!o.mini) sg.append(sv('g', { class: 'handle', 'data-hit': 'handle', 'data-s': '*', 'data-m': m.id, 'aria-hidden': 'true' }, sv('circle', { cx: B.x + B.w, cy: B.y + HEAD / 2, r: 9 }), sv('path', { d: `M${B.x + B.w - 4},${B.y + HEAD / 2} h8 M${B.x + B.w},${B.y + HEAD / 2 - 4} v8` }), sv('title', {}, 'Drag to a state to draw an arrow from ANY_STATE')));
         svg.append(sg);
       }
     });
@@ -279,10 +279,100 @@
   }
   function pick(key) {
     if (!key || (key !== 'p' && !itemOf(key))) key = 'p';
-    selKey = key; drawCanvas(); renderInspector(); markCode(true);
+    if (pop.contains(document.activeElement) && key !== 'p') { kbPick = true; }
+    selKey = key; if (/^[msta]:/.test(key)) navKey = key; drawCanvas(); renderInspector(); markCode(true);
+    if (kbPick) { kbPick = false; const f = pop.querySelector('#binsp input, #binsp select, #binsp textarea, #binsp button'); if (f) f.focus(); }
     if (key[0] === 'v') { const a = anchorEl(); if (a) { const r = a.getBoundingClientRect(); if (r.top < 120 || r.bottom > window.innerHeight) { a.scrollIntoView({ block: 'center' }); placePop(); } } renderSide(); return; }
     const g = key !== 'p' && svg.querySelector(key[0] === 'a' ? `g.st[data-any="${key.slice(2)}"]` : key[0] === 's' ? `g.st[data-s="${key.slice(2)}"]` : key[0] === 't' ? `g.trl[data-t="${key.slice(2)}"]` : `g.lane[data-m="${key.slice(2)}"] .lanename`);
     if (g) { const r = g.getBoundingClientRect(), c = canvas.getBoundingClientRect(); if (r.top < c.top || r.bottom > c.bottom || r.left < c.left || r.right > c.right) { g.scrollIntoView({ block: 'nearest', inline: 'nearest' }); placePop(); } }
+  }
+
+  // ------------------------------------------------------------------ keyboard and screen reader access to the diagram
+  // One diagram item is in the Tab order at a time (roving tabindex). Arrow keys move between items,
+  // Enter opens the editor, Shift+arrow moves a state, Delete removes the item.
+  let navKey = null, kbPick = false;
+  function elOf(key) {
+    if (!key) return null; const [k, id] = key.split(':');
+    if (k === 's') return svg.querySelector(`g.st[data-s="${id}"]:not([data-any])`);
+    if (k === 'a') return svg.querySelector(`g.st[data-any="${id}"]`);
+    if (k === 't') return svg.querySelector(`g.trl[data-t="${id}"]`);
+    if (k === 'm') return svg.querySelector(`g.lane[data-m="${id}"] .lanename`);
+    return null;
+  }
+  function navKeys() {
+    const out = [];
+    for (const m of P.machines) { out.push('m:' + m.id); for (const st of m.states) out.push('s:' + st.id); if (m.any) out.push('a:' + m.id); for (const t of m.trans) out.push('t:' + t.id); }
+    return out.filter(k => elOf(k));
+  }
+  function describe(key) {
+    const [k, id] = key.split(':'), m = machineOf(key), r = runMarks, pl = x => G.plain(x);
+    if (!m) return '';
+    if (k === 'm') return `Machine ${pl(m.name)}, ${m.states.length} state${m.states.length === 1 ? '' : 's'}. Enter to edit.`;
+    if (k === 'a') { const n = m.trans.filter(t => t.from === '*').length; return `ANY_STATE box in ${pl(m.name)}: ${n} arrow${n === 1 ? '' : 's'} checked in every state. Enter to edit.`; }
+    if (k === 's') {
+      const st = m.states.find(x => x.id === id); if (!st) return '';
+      const outs = m.trans.filter(t => t.from === id).length, lines = stateLines(P, m, st).map(x => pl(x[0])).join(', ');
+      let run = '';
+      if (r) { if (r.active[m.id] === id) run = `. Active${r.timeIn[m.id] != null ? ' for ' + (r.timeIn[m.id] / 1e6).toFixed(1) + ' s' : ''}`; else if (!r.visited.has(m.id + ':' + id)) run = '. Never entered in this run'; }
+      return `State ${pl(st.name)} in ${pl(m.name)}${m.init === id ? ', start state' : ''}. ${lines}. ${outs} arrow${outs === 1 ? '' : 's'} out${run}. Enter to edit.`;
+    }
+    if (k === 't') {
+      const t = m.trans.find(x => x.id === id); if (!t) return '';
+      const a = t.from === '*' ? 'ANY_STATE' : pl(G.stateById(m, t.from).name), b = pl(G.stateById(m, t.to).name);
+      const sib = m.trans.filter(x => x.from === t.from), ord = sib.length > 1 ? ` Checked ${sib.indexOf(t) + 1} of ${sib.length}.` : '';
+      return `Arrow from ${a} to ${b}: ${pl(G.descTrans(P, t))}.${ord} Enter to edit.`;
+    }
+    return '';
+  }
+  function labelItems() {
+    const keys = navKeys(); if (!keys.length) return;
+    if (!navKey || !keys.includes(navKey)) navKey = keys.find(x => x[0] === 's') || keys[0];
+    let n = 0;
+    for (const key of keys) {
+      const g = elOf(key), uid = 'nv' + (n++);
+      g.setAttribute('role', 'button'); g.setAttribute('tabindex', key === navKey ? '0' : '-1');
+      g.setAttribute('aria-pressed', selKey === key ? 'true' : 'false');
+      g.dataset.nav = key;
+      // name = the visible text (so speech commands match what is on screen), description = the full reading
+      const texts = g.tagName.toLowerCase() === 'text' ? [g] : [...g.querySelectorAll('text')].filter(t => t.textContent.trim());
+      texts.forEach((t, i) => { t.id = `${uid}t${i}`; if (!/\s$/.test(t.textContent)) t.appendChild(document.createTextNode(' ')); });
+      if (g.tagName.toLowerCase() === 'text') g.removeAttribute('aria-labelledby'); else g.setAttribute('aria-labelledby', texts.map(t => t.id).join(' '));
+      let d = svg.querySelector('#' + uid + 'd');
+      if (!d) { d = document.createElementNS('http://www.w3.org/2000/svg', 'desc'); d.id = uid + 'd'; svg.appendChild(d); }
+      d.textContent = describe(key);
+      g.setAttribute('aria-describedby', d.id);
+      g.removeAttribute('aria-label');
+    }
+  }
+  function focusItem(key) { const g = elOf(key); if (g) { navKey = key; labelItems(); g.focus({ preventScroll: false }); } }
+  function onDiagramKey(e) {
+    const g = e.target.closest && e.target.closest('[data-nav]'); if (!g || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = g.dataset.nav, [k, id] = key.split(':'), keys = navKeys();
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); kbPick = true; pick(key); return; }
+    if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); focusItem(e.key === 'Home' ? keys[0] : keys[keys.length - 1]); return; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && /^[sta]$/.test(k)) {
+      e.preventDefault(); e.stopPropagation();
+      const i = keys.indexOf(key); selKey = key; delSel();
+      const rest = navKeys(); if (rest.length) focusItem(rest[Math.min(i, rest.length - 1)]);
+      return;
+    }
+    const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!dir) return;
+    e.preventDefault();
+    if (e.shiftKey && (k === 's' || k === 'a')) {
+      const it = itemOf(key); if (!it) return;
+      mut(() => { it.x = Math.max(0, it.x + dir[0] * 20); it.y = Math.max(0, it.y + dir[1] * 20); });
+      hooks.status(`Moved ${G.plain(it.name || 'ANY_STATE')}.`);
+      focusItem(key); return;
+    }
+    // move to the nearest item in the arrow's direction
+    const c = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    const [x0, y0] = c(g); let best = null, bd = Infinity;
+    for (const kk of keys) {
+      if (kk === key) continue; const [x, y] = c(elOf(kk)), dx = x - x0, dy = y - y0, along = dx * dir[0] + dy * dir[1];
+      if (along <= 4) continue; const d = along + 2.5 * Math.abs(dx * dir[1] + dy * dir[0]);
+      if (d < bd) { bd = d; best = kk; }
+    }
+    if (best) focusItem(best);
   }
 
   // ------------------------------------------------------------------ canvas
@@ -290,9 +380,11 @@
   function drawCanvas() {
     const avail = Math.max(300, canvas.clientWidth - 2), need = layout(P, 0).w;
     scale = Math.min(1, Math.max(0.8, avail / need));
+    const had = svg.contains(document.activeElement);
     const L = renderDiagram(svg, P, { sel: selKey, idp: 'be', minW: avail / scale });
     svg.setAttribute('width', Math.round(L.w * scale)); svg.setAttribute('height', Math.round(L.h * scale));
     applyRun();
+    if (had) { const g = elOf(navKey); if (g) g.focus({ preventScroll: true }); }
     placePop();
   }
   function svgPt(e) { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; }
@@ -460,8 +552,8 @@
     const k = condKind(c);
     if (k === 'time') put(f, 'after', numIn(c.sec, (v, h) => upd(() => c.sec = Math.max(0, v), { hist: h }), { step: 0.1, min: 0, w: 74, label: 'Seconds' }), 's in this state');
     else if (k === 'track' || k === 'button') {
-      if (k === 'track') put(f, 'track is'); else put(f, select([2, 3, 4, 5, 6, 7, 8, 9].map(n => [n, 'switch ' + n]), c.n, v => upd(() => c.n = +v), { class: 'bsel narrow' }), 'is');
-      put(f, select([['closed', 'closed'], ['open', 'open']], c.is, v => upd(() => c.is = v), { class: 'bsel narrow' }),
+      if (k === 'track') put(f, 'track is'); else put(f, select([2, 3, 4, 5, 6, 7, 8, 9].map(n => [n, 'switch ' + n]), c.n, v => upd(() => c.n = +v), { class: 'bsel narrow' , 'aria-label': 'Switch' }), 'is');
+      put(f, select([['closed', 'closed'], ['open', 'open']], c.is, v => upd(() => c.is = v), { class: 'bsel narrow' , 'aria-label': 'Closed or open' }),
         'for at least', numIn(c.ms || 0, (v, h) => upd(() => c.ms = Math.max(0, Math.round(v)), { hist: h }), { min: 0, step: 10, w: 72, label: 'Held for ms' }), el('span', { class: 'bunit' }, 'ms'),
         el('div', { class: 'bhint' }, +c.ms > 0 ? `True once it has stayed ${c.is} for ${c.ms} ms without changing. Short bumps do not count.` : '0 ms: true the moment it reads ' + c.is + '. Set a time to ignore short bumps.'));
     }
@@ -478,14 +570,14 @@
     }
     else if (k === 'var') {
       const v = G.varById(P, c.v);
-      put(f, select(P.vars.map(x => [x.id, x.name]), c.v, val => upd(() => { c.v = val; const nv = G.varById(P, val); if (nv.type === 'bool') { c.op = '=='; c.val = 1; } }, { insp: true }), { class: 'bsel narrow' }));
-      if (v && v.type === 'bool') put(f, 'is', select([[1, 'true'], [0, 'false']], c.val ? 1 : 0, val => upd(() => c.val = +val), { class: 'bsel narrow' }));
+      put(f, select(P.vars.map(x => [x.id, x.name]), c.v, val => upd(() => { c.v = val; const nv = G.varById(P, val); if (nv.type === 'bool') { c.op = '=='; c.val = 1; } }, { insp: true }), { class: 'bsel narrow' , 'aria-label': 'Variable' }));
+      if (v && v.type === 'bool') put(f, 'is', select([[1, 'true'], [0, 'false']], c.val ? 1 : 0, val => upd(() => c.val = +val), { class: 'bsel narrow' , 'aria-label': 'Value' }));
       else put(f, opSel(c, upd), numIn(c.val, (val, h) => upd(() => c.val = Math.round(val), { hist: h }), { w: 80, label: 'Value' }));
     } else if (k === 'machine') {
       const om = G.machineById(P, c.m);
-      put(f, 'machine', select(P.machines.filter(x => x !== m).map(x => [x.id, x.name]), c.m, val => upd(() => { c.m = val; c.st = G.machineById(P, val).init; }, { insp: true }), { class: 'bsel narrow selmc' }),
-        select([['in', 'is in'], ['notin', 'is not in']], c.is, v => upd(() => c.is = v), { class: 'bsel narrow' }),
-        om ? select(om.states.map(s => [s.id, s.name]), c.st, v => upd(() => c.st = v), { class: 'bsel narrow selst' }) : '');
+      put(f, 'machine', select(P.machines.filter(x => x !== m).map(x => [x.id, x.name]), c.m, val => upd(() => { c.m = val; c.st = G.machineById(P, val).init; }, { insp: true }), { class: 'bsel narrow selmc' , 'aria-label': 'Machine' }),
+        select([['in', 'is in'], ['notin', 'is not in']], c.is, v => upd(() => c.is = v), { class: 'bsel narrow' , 'aria-label': 'Is in or not in' }),
+        om ? select(om.states.map(s => [s.id, s.name]), c.st, v => upd(() => c.st = v), { class: 'bsel narrow selst' , 'aria-label': 'State' }) : '');
     }
     if (G.SENS[k] && G.SENS[k].guard) put(f, el('div', { class: 'bhint' }, 'Failed readings (−1) never pass this check.'));
     return rowShell(CLABEL[k], f, () => upd(() => t.conds.splice(i, 1), { insp: true }), 'Remove this condition');
@@ -495,20 +587,20 @@
     const f = el('div', { class: 'bfields' });
     const others = new Set(P.machines.filter(x => x !== m).flatMap(x => G.ownedOutputs(x)));
     if (a.k === 'motor') {
-      put(f, select([['M1', 'Motor 1'], ['M2', 'Motor 2']], a.o, v => upd(() => a.o = v, { insp: true }), { class: 'bsel narrow' }),
-        select([['fwd', 'forward'], ['rev', 'reverse']], a.dir, v => upd(() => a.dir = v), { class: 'bsel narrow' }),
+      put(f, select([['M1', 'Motor 1'], ['M2', 'Motor 2']], a.o, v => upd(() => a.o = v, { insp: true }), { class: 'bsel narrow' , 'aria-label': 'Motor' }),
+        select([['fwd', 'forward'], ['rev', 'reverse']], a.dir, v => upd(() => a.dir = v), { class: 'bsel narrow' , 'aria-label': 'Direction' }),
         'speed', select([['num', 'a number'], ['pot', 'pot ÷ 4'], ...P.vars.filter(v => v.type !== 'bool').map(v => [v.id, v.name])], a.spdFrom || 'num', v => upd(() => a.spdFrom = v, { insp: true }), { class: 'bsel narrow', 'aria-label': 'Speed from' }),
         (a.spdFrom || 'num') === 'num' ? [numIn(a.spd, (v, h) => upd(() => a.spd = Math.max(0, Math.min(255, Math.round(v))), { hist: h }), { min: 0, max: 255, w: 70, label: 'Speed 0 to 255' }), el('span', { class: 'bunit' }, '0 to 255')]
           : el('div', { class: 'bhint' }, `While in this state, the speed follows ${a.spdFrom === 'pot' ? 'the pot (0 to 1023 becomes 0 to 255)' : 'this variable (limited to 0 to 255)'} on every loop().`));
     } else if (a.k === 'dout') {
-      put(f, select([['D1', 'DO1'], ['D2', 'DO2'], ['D3', 'DO3'], ['D4', 'DO4']], a.o, v => upd(() => a.o = v, { insp: true }), { class: 'bsel narrow' }), 'on');
+      put(f, select([['D1', 'DO1'], ['D2', 'DO2'], ['D3', 'DO3'], ['D4', 'DO4']], a.o, v => upd(() => a.o = v, { insp: true }), { class: 'bsel narrow' , 'aria-label': 'Output' }), 'on');
     } else if (a.k === 'print') {
       const vals = [['', 'text only'], ...Object.entries(G.SENS).map(([k2, S]) => [k2, '+ ' + S.v]), ...P.vars.map(v => [v.id, '+ ' + v.name])];
-      put(f, textIn(a.text, (v, h) => upd(() => a.text = v, { hist: h }), { label: 'Message', max: 60, style: 'flex:1 1 140px' }), select(vals, a.val || '', v => upd(() => a.val = v), { class: 'bsel narrow' }));
+      put(f, textIn(a.text, (v, h) => upd(() => a.text = v, { hist: h }), { label: 'Message', max: 60, style: 'flex:1 1 140px' }), select(vals, a.val || '', v => upd(() => a.val = v), { class: 'bsel narrow' , 'aria-label': 'Value to print' }));
     } else if (a.k === 'set') {
       const v = G.varById(P, a.v);
-      put(f, select(P.vars.map(x => [x.id, x.name]), a.v, val => upd(() => { a.v = val; a.from = 'num'; a.val = 0; }, { insp: true }), { class: 'bsel narrow' }), '=');
-      if (v && v.type === 'bool') put(f, select([[1, 'true'], [0, 'false']], a.val ? 1 : 0, val => upd(() => a.val = +val), { class: 'bsel narrow' }));
+      put(f, select(P.vars.map(x => [x.id, x.name]), a.v, val => upd(() => { a.v = val; a.from = 'num'; a.val = 0; }, { insp: true }), { class: 'bsel narrow' , 'aria-label': 'Variable' }), '=');
+      if (v && v.type === 'bool') put(f, select([[1, 'true'], [0, 'false']], a.val ? 1 : 0, val => upd(() => a.val = +val), { class: 'bsel narrow' , 'aria-label': 'Value' }));
       else {
         // value = A, or A (+ − × ÷) B, where A and B are numbers, sensors or variables
         const srcOpts = [['num', 'a number'], ...Object.entries(G.SENS).map(([k2, S]) => [k2, S.v]), ...P.vars.filter(x => x.type !== 'bool').map(x => ['v:' + x.id, x.name])];
@@ -521,7 +613,7 @@
         if (a.op === '/') put(f, el('div', { class: 'bhint' }, 'Whole-number division: 7 ÷ 2 gives 3.'));
       }
     } else if (a.k === 'change') {
-      put(f, select(P.vars.filter(x => x.type !== 'bool').map(x => [x.id, x.name]), a.v, val => upd(() => a.v = val), { class: 'bsel narrow' }), '+', numIn(a.val, (val, h) => upd(() => a.val = Math.round(val), { hist: h }), { w: 70, label: 'Amount (negative subtracts)' }));
+      put(f, select(P.vars.filter(x => x.type !== 'bool').map(x => [x.id, x.name]), a.v, val => upd(() => a.v = val), { class: 'bsel narrow' , 'aria-label': 'Variable' }), '+', numIn(a.val, (val, h) => upd(() => a.val = Math.round(val), { hist: h }), { w: 70, label: 'Amount (negative subtracts)' }));
     }
     if ((a.k === 'motor' || a.k === 'dout') && others.has(a.o)) put(f, el('div', { class: 'bhint bad' }, `${G.OUT_LABEL[a.o]} already belongs to another machine.`));
     return rowShell(ALABEL[a.k], f, () => upd(() => s.actions.splice(i, 1), { insp: true }), 'Remove this action');
@@ -537,8 +629,29 @@
   // ------------------------------------------------------------------ pop-up editor
   let pop;
   function setPopHead(kind, ...sub) { $('#bpoptitle').textContent = kind; $('#bpopsub').replaceChildren(...sub.flat()); }
+  // Rebuilding the editor must not drop keyboard focus: return it to the matching control.
+  const FOC = 'input, select, textarea, button, [tabindex="0"]';
   function renderInspector() {
-    const box = $('#binsp'); box.textContent = '';
+    const box = $('#binsp');
+    // a field that commits on blur (Tab out of a text box) has already lost focus here, so fall back to the last focused control
+    const act = box.contains(document.activeElement) ? document.activeElement : (document.activeElement === document.body && pendingTab && lastPopFocus && box.contains(lastPopFocus) ? lastPopFocus : null), keep = !!act;
+    let idx = -1, lbl = null;
+    if (keep) { const f = [...box.querySelectorAll(FOC)]; idx = f.indexOf(act); lbl = act.getAttribute('aria-label') || act.textContent; }
+    keepFocus = false;
+    renderInspectorInner(box);
+    if (keep && pop.classList.contains('show')) {
+      const f = [...box.querySelectorAll(FOC)].filter(x => !x.disabled); if (!f.length) return;
+      const same = f.map((x, i) => [x, i]).filter(([x]) => (x.getAttribute('aria-label') || x.textContent) === lbl);
+      let t = same.length ? same.sort((a, b) => Math.abs(a[1] - idx) - Math.abs(b[1] - idx))[0][0] : f[Math.max(0, Math.min(idx, f.length - 1))];
+      const tabbed = !!pendingTab;
+      if (pendingTab) { const j = f.indexOf(t) + pendingTab; pendingTab = 0; if (j >= 0 && j < f.length) t = f[j]; }
+      t.focus();
+      if (tabbed) setTimeout(() => { if (document.activeElement === document.body || !pop.contains(document.activeElement)) t.focus(); }, 0);
+    }
+  }
+  let keepFocus = false, pendingTab = 0, lastPopFocus = null;
+  function renderInspectorInner(box) {
+    box.textContent = '';
     const [k] = selKey.split(':');
     const m = machineOf(selKey), it = itemOf(selKey);
     if (k === 'p' || !it) { pop.classList.remove('show'); return; }
@@ -616,8 +729,8 @@
   function inspVar(box, v) {
     setPopHead('Variable', v.name);
     box.append(field('Name', textIn(v.name, (val, h) => mut(() => v.name = val, { hist: h, insp: h }), { label: 'Variable name', clean: 'var', max: 30 })));
-    box.append(field('Type', select([['int', 'number (int)'], ['bool', 'true/false (bool)']], v.type, val => mut(() => { v.type = val; v.init = 0; }, { insp: true }), { class: 'bsel' })));
-    box.append(field('Starts at', v.type === 'bool' ? select([[0, 'false'], [1, 'true']], v.init ? 1 : 0, val => mut(() => v.init = +val), { class: 'bsel narrow' }) : numIn(v.init, (val, h) => mut(() => v.init = Math.round(val), { hist: h }), { w: 90, label: 'Starting value' })));
+    box.append(field('Type', select([['int', 'number (int)'], ['bool', 'true/false (bool)']], v.type, val => mut(() => { v.type = val; v.init = 0; }, { insp: true }), { class: 'bsel' , 'aria-label': 'Type' })));
+    box.append(field('Starts at', v.type === 'bool' ? select([[0, 'false'], [1, 'true']], v.init ? 1 : 0, val => mut(() => v.init = +val), { class: 'bsel narrow' , 'aria-label': 'Starts at' }) : numIn(v.init, (val, h) => mut(() => v.init = Math.round(val), { hist: h }), { w: 90, label: 'Starting value' })));
     const uses = varUses(v);
     box.append(H('Used in'));
     const ul = el('div', { class: 'blist' });
@@ -645,14 +758,14 @@
       row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox anybox"/>'), [el('b', {}, 'ANY_STATE: '), 'a dashed box. Its arrows are checked first, from every state. Add one from a machine\'s editor.']),
       row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox" style="fill:#fff8e0;stroke:#b88600;stroke-width:2"/><path d="M2 9V7a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v2z" style="fill:#EAAA00"/>'), [el('b', {}, 'Gold: '), 'the current state during a simulation.']),
     );
-    k.append(el('p', { class: 'bsidetxt' }, el('b', {}, 'How it runs: '), 'every pass through loop() reads the inputs once, then each machine checks only the arrows leaving its current state. Entering a state sets its outputs and restarts its timer.'));
+    k.append(el('p', { class: 'bsidetxt' }, el('b', {}, 'How it runs: '), 'every pass through loop() reads the inputs once, then each machine checks only the arrows leaving its current state. Entering a state restarts its timer and runs its one-time actions. Every pass then sets each machine\'s outputs for its current state.'));
   }
 
   function inspMachine(box, m) {
     const i = P.machines.indexOf(m);
     setPopHead('Machine', tokM(m.name), ` · ${i + 1} of ${P.machines.length}`);
     box.append(field('Name', textIn(m.name, (v, h) => mut(() => m.name = v, { hist: h, insp: h }), { label: 'Machine name', clean: true, cls: 'mcin', max: 32 })));
-    box.append(field('Start state', select(m.states.map(s => [s.id, s.name]), m.init || '', v => mut(() => m.init = v), { class: 'bsel selst' })));
+    box.append(field('Start state', select(m.states.map(s => [s.id, s.name]), m.init || '', v => mut(() => m.init = v), { class: 'bsel selst' , 'aria-label': 'Start state' })));
     const outs = G.ownedOutputs(m);
     box.append(el('p', { class: 'bexplain' }, 'A machine is one job. ', tokM(m.name), ` has ${m.states.length} state${m.states.length === 1 ? '' : 's'} and ${m.trans.length} arrow${m.trans.length === 1 ? '' : 's'}. ${outs.length ? `It controls ${outs.map(o => G.OUT_LABEL[o]).join(', ')}, and no other machine may use ${outs.length > 1 ? 'them' : 'it'}.` : 'It does not control any outputs yet.'} All machines run side by side, in this order, on every loop().`));
     box.append(el('div', { class: 'bbar' },
@@ -669,7 +782,7 @@
     const isStart = m.init === s.id;
     box.append(el('label', { class: 'bcheck' }, el('input', { type: 'checkbox', checked: isStart, disabled: isStart, onchange: e => { if (e.target.checked) mut(() => m.init = s.id, { insp: true }); } }),
       el('span', {}, ...(isStart ? ['Start state. When the Teensy powers on, machine ', tokM(m.name), ' begins in ', tokS(s.name), '.'] : ['Make ', tokS(s.name), ' the start state of machine ', tokM(m.name), '.']))));
-    box.append(H('On entering this state'));
+    box.append(H('In this state', 'outputs stay on while here; print, set and change run once on entry'));
     const al = el('div', { class: 'blist' });
     s.actions.forEach((a, i) => al.append(actRow(m, s, a, i)));
     if (!s.actions.length) al.append(el('div', { class: 'bmuted' }, G.ownedOutputs(m).length ? `Nothing added, so everything ${m.name} controls is off here.` : 'Nothing added yet.'));
@@ -734,7 +847,7 @@
       el('b', { class: 'barrow' }, '→'), 'to',
       select(m.states.map(s => [s.id, s.name]), t.to, v => mut(() => t.to = v, { insp: true }), { class: 'bsel narrow selst', 'aria-label': 'To state' })));
     box.append(H('Move when', t.conds.length ? '' : 'no condition yet: the arrow is taken on the next loop()'));
-    if (t.conds.length > 1) box.append(el('div', { class: 'bfields wide' }, select([['and', 'ALL of these are true (AND)'], ['or', 'ANY one of these is true (OR)']], t.join, v => mut(() => t.join = v, { insp: true }), { class: 'bsel' })));
+    if (t.conds.length > 1) box.append(el('div', { class: 'bfields wide' }, select([['and', 'ALL of these are true (AND)'], ['or', 'ANY one of these is true (OR)']], t.join, v => mut(() => t.join = v, { insp: true }), { class: 'bsel' , 'aria-label': 'Combine conditions' })));
     const cl = el('div', { class: 'blist' });
     t.conds.forEach((c, i) => cl.append(condRow(m, t, c, i)));
     box.append(cl, chips('Add', CKINDS, k => mut(() => t.conds.push(defaultCond(k, m)), { insp: true }), k => k === 'machine' && P.machines.length < 2));
@@ -772,6 +885,7 @@
       if (!never && tag) tag.remove();
     });
     svg.querySelectorAll('g.st, g.trl, g.tr').forEach(g => g.classList.toggle('hit', hitKeys.has(g.dataset.any ? 'a:' + g.dataset.any : g.dataset.t ? 't:' + g.dataset.t : 's:' + g.dataset.s)));
+    labelItems();
   }
   function applyRunCode() {
     const r = runMarks, box = $('#bcode'); if (!box) return;
@@ -834,7 +948,7 @@
     hooks = h;
     svg = $('#bsvg'); canvas = $('#bcanvas'); pop = $('#bpop');
     renderKey();
-    $('#bpopclose').addEventListener('click', () => pick('p'));
+    $('#bpopclose').addEventListener('click', () => { const k = navKey, back = pop.contains(document.activeElement); pick('p'); if (back) focusItem(k); });
     $('#baddv').addEventListener('click', addVariable);
     const pn = $('#bpname');
     pn.addEventListener('input', () => { fitName(); mut(() => P.name = pn.value, { hist: false }); });
@@ -852,7 +966,12 @@
       if ((e.key === 'Delete' || e.key === 'Backspace') && /^[sta]:/.test(selKey)) { e.preventDefault(); delSel(); }
       if (e.key === 'Escape') pick('p');
     });
-    pop.addEventListener('keydown', e => { if (e.key === 'Escape') { pick('p'); canvas.focus(); } });
+    pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); const k = navKey; pick('p'); focusItem(k); } });
+    svg.addEventListener('keydown', onDiagramKey);
+    // a Tab that commits a text field rebuilds the editor: remember the direction so focus still moves on
+    pop.addEventListener('keydown', e => { if (e.key === 'Tab') { pendingTab = e.shiftKey ? -1 : 1; setTimeout(() => { pendingTab = 0; }, 0); } }, true);
+    pop.addEventListener('focusin', e => { lastPopFocus = e.target; });
+    svg.addEventListener('focusin', e => { const g = e.target.closest && e.target.closest('[data-nav]'); if (g && g.dataset.nav !== navKey) { navKey = g.dataset.nav; svg.querySelectorAll('[data-nav]').forEach(x => x.setAttribute('tabindex', x === g ? '0' : '-1')); } });
     document.addEventListener('keydown', e => {
       if (!document.body.classList.contains('tab-builder')) return;
       if (e.key === 'Escape' && pop.classList.contains('show')) { pick('p'); return; }
@@ -906,10 +1025,21 @@
       if (!gen) renderCode();
       const full = G.withDiagram(gen.code, P);
       let ok = false; try { await navigator.clipboard.writeText(full); ok = true; } catch (_) { }
+      flashCopied($('#bcopy'), ok);
       hooks.status(ok ? 'Code copied. Paste it into the Arduino IDE. The comment block at the end stores the diagram, so pasting the sketch back here reopens it.' : 'Copy was blocked by the browser. Select the code panel text instead.', ok ? 'good' : 'warn');
     });
     new ResizeObserver(() => drawCanvas()).observe(canvas);
     refresh(true); clearTimeout(codeTimer); renderCode(); updUndo();
+  }
+  // brief "Copied" label on a copy button; the width is held so the toolbar does not shift
+  function flashCopied(btn, ok) {
+    if (!btn._label) btn._label = btn.innerHTML;
+    clearTimeout(btn._flash);
+    btn.style.minWidth = btn.offsetWidth + 'px';
+    const check = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
+    btn.innerHTML = (btn.querySelector('svg') ? check : '') + (ok ? 'Copied' : 'Copy blocked');
+    btn.classList.add('copied');
+    btn._flash = setTimeout(() => { btn.innerHTML = btn._label; btn.style.minWidth = ''; btn.classList.remove('copied'); }, 1600);
   }
   const app = { prev: null };
   let downloads = null;

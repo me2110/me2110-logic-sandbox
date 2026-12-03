@@ -149,7 +149,9 @@
   ta.addEventListener('scroll', syncScroll);
   ta.addEventListener('input', () => { checkImport(); renderCode(); app.dirty = true; store.set('src', ta.value); setStatus('Edited. Run a match to test the new code.'); app.sel = { lines: [], err: 0 }; renderGutter(); });
   ta.addEventListener('keydown', e => {
-    if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+    if (e.key === 'Escape') { ta._tabOut = true; return; }
+    if (e.key === 'Tab') { if (ta._tabOut) { ta._tabOut = false; return; } e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+    else if (e.key !== 'Shift') ta._tabOut = false;
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runMatch(); }
   });
   $('#covtoggle').addEventListener('change', e => { app.showCov = e.target.checked; renderGutter(); });
@@ -208,8 +210,20 @@
     let copied = false;
     try { await navigator.clipboard.writeText(text); copied = true; } catch (_) { }
     try { const blob = new Blob([text], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'logic-sandbox-scenario.json'; document.body.appendChild(a); a.click(); a.remove(); } catch (_) { }
+    flashCopied($('#savescen'), copied);
     setStatus(copied ? 'Scenario copied (sketch, input script and starting conditions). Paste it into the Sketch box and press Quick Match to restore it, or save it as a .json file.' : 'Copy was blocked by the browser. Select all text in the Sketch box to copy the code instead.', copied ? 'good' : 'warn');
   });
+
+  // brief "Copied" label on a copy button; the width is held so the toolbar does not shift
+  function flashCopied(btn, ok) {
+    if (!btn._label) btn._label = btn.innerHTML;
+    clearTimeout(btn._flash);
+    btn.style.minWidth = btn.offsetWidth + 'px';
+    const check = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
+    btn.innerHTML = (btn.querySelector('svg') ? check : '') + (ok ? 'Copied' : 'Copy blocked');
+    btn.classList.add('copied');
+    btn._flash = setTimeout(() => { btn.innerHTML = btn._label; btn.style.minWidth = ''; btn.classList.remove('copied'); }, 1600);
+  }
 
   // ------------------------------------------------------------------ status
   // One status bar; each tab remembers its own last message.
@@ -367,7 +381,7 @@
       const p = B.SWITCH_POS[b];
       const d = document.createElement('div'); d.className = 'ovl swc';
       d.style.cssText = `left:${((p.x - X0) / VW * 100).toFixed(3)}%;top:${(p.y / VH * 100).toFixed(3)}%;width:${(p.w / VW * 100).toFixed(3)}%;height:${(p.h / VH * 100).toFixed(3)}%`;
-      d.innerHTML = `<button class="tog" data-b="${b}" aria-pressed="false" title="Switch ${b} on pin ${p.pin}: click to close or open"><span class="dot"></span>SW ${b}<span class="pn">${p.pin}</span></button><button class="mom" data-b="${b}" title="Pulse switch ${b} for 100 ms (Live mode)" aria-label="Pulse switch ${b}">${pulseIc}</button>`;
+      d.innerHTML = `<button class="tog" data-b="${b}" aria-pressed="false" title="Switch ${b} on pin ${p.pin}: click to close or open"><span class="dot"></span>SW ${b} <span class="pn">${p.pin}</span></button><button class="mom" data-b="${b}" title="Pulse switch ${b} for 100 ms (Live mode)" aria-label="Pulse switch ${b}">${pulseIc}</button>`;
       bwrap.appendChild(d);
     }
     bwrap.querySelectorAll('.tog').forEach(btn => btn.addEventListener('click', () => {
@@ -393,6 +407,12 @@
     bind('#lno', () => i.lidar.noise, v => { i.lidar.noise = v; if (app.live) app.live.sim.inputs.lidar.noise = v; });
     bind('#enc', () => i.enc, v => { i.enc = v; if (app.live) app.live.sim.setAnalog('ENC', v, 'user'); });
     bind('#chatter', () => i.chatter, v => { i.chatter = v; });
+    // motor spin: follows the system reduced-motion setting until the user picks
+    const spinPref = store.get('spinmot', null);
+    const spinOn = spinPref === null ? !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : !!spinPref;
+    document.documentElement.classList.toggle('nospin', !spinOn);
+    $('#spinmot').checked = spinOn;
+    $('#spinmot').addEventListener('change', e => { store.set('spinmot', e.target.checked); document.documentElement.classList.toggle('nospin', !e.target.checked); });
     syncInputs();
   }
   function syncInputs() {
@@ -436,15 +456,15 @@
     app.script.forEach((r, idx) => {
       const d = document.createElement('div'); d.className = 'srow';
       const when = r.ref === 'trigger'
-        ? `<select data-k="ref">${opt([['match', 'At match time'], ['power', 'After power on'], ['trigger', 'When output']], r.ref)}</select><select data-k="sig">${opt(SIG_OPTS, r.trigger.sig)}</select><select data-k="cond">${opt(condOpts(r.trigger.sig), r.trigger.cond)}</select><label>wait<input data-k="delay" type="number" min="0" step="10" value="${r.delay || 0}">ms</label>`
-        : `<select data-k="ref">${opt([['match', 'At match time'], ['power', 'After power on'], ['trigger', 'When output']], r.ref)}</select><label><input data-k="t" type="number" min="0" max="${r.ref === 'match' ? 40 : 600}" step="0.05" value="${r.t}">s</label>`;
+        ? `<select data-k="ref" aria-label="Timing reference">${opt([['match', 'At match time'], ['power', 'After power on'], ['trigger', 'When output']], r.ref)}</select><select data-k="sig" aria-label="Output to watch">${opt(SIG_OPTS, r.trigger.sig)}</select><select data-k="cond" aria-label="Output change">${opt(condOpts(r.trigger.sig), r.trigger.cond)}</select><label>wait<input data-k="delay" type="number" aria-label="Wait in milliseconds" min="0" step="10" value="${r.delay || 0}">ms</label>`
+        : `<select data-k="ref" aria-label="Timing reference">${opt([['match', 'At match time'], ['power', 'After power on'], ['trigger', 'When output']], r.ref)}</select><label><input data-k="t" type="number" aria-label="Time in seconds" min="0" max="${r.ref === 'match' ? 40 : 600}" step="0.05" value="${r.t}">s</label>`;
       const acts = actOpts(r.input);
       if (!acts.some(a => a[0] === r.action)) r.action = acts[0][0];
       let val = '';
       if (r.action === 'pulse' || r.action === 'chatter') val = `<label>for<input data-k="dur" type="number" min="1" step="5" value="${r.dur || (r.action === 'pulse' ? 50 : 20)}">ms</label>`;
       if (r.action === 'set') val = `<label><input data-k="value" type="number" step="1" value="${r.value ?? 0}">${unitOf(r.input)}</label>`;
       if (r.action === 'ramp') val = `<label><input data-k="value" type="number" step="1" value="${r.value ?? 0}">${unitOf(r.input)}</label><label>over<input data-k="dur" type="number" min="10" step="100" value="${r.dur || 1000}">ms</label>`;
-      d.innerHTML = `<div class="swhen">${when}</div><div class="swhat"><select data-k="input">${opt(IN_OPTS, r.input)}</select><select data-k="action">${opt(acts, r.action)}</select>${val}</div><button class="del" title="Remove row" aria-label="Remove row">×</button>`;
+      d.innerHTML = `<div class="swhen">${when}</div><div class="swhat"><select data-k="input" aria-label="Input">${opt(IN_OPTS, r.input)}</select><select data-k="action" aria-label="Action">${opt(acts, r.action)}</select>${val}</div><button class="del" title="Remove row" aria-label="Remove row">×</button>`;
       d.querySelectorAll('[data-k]').forEach(e => e.addEventListener('change', () => {
         const k = e.dataset.k, v = e.type === 'number' ? +e.value : e.value;
         if (k === 'ref') { r.ref = v; if (v === 'trigger') { r.trigger = r.trigger || { sig: 'M1', cond: 'fwd' }; r.delay = r.delay || 0; } else if (r.t === undefined) r.t = 1; }
@@ -938,9 +958,10 @@
     return `${r.label} ${hit.edge ? 'became' : 'is'} ${val} at ${(t / S).toFixed(3)} s${who ? ' · ' + who : ''}`;
   }
   let drag = null;
-  cv.addEventListener('mousedown', e => { drag = { x: e.offsetX, t0: app.view.t0, t1: app.view.t1, moved: false }; });
-  window.addEventListener('mouseup', e => {
-    if (!drag) return;
+  cv.addEventListener('pointerdown', e => { if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return; drag = { x: e.offsetX, t0: app.view.t0, t1: app.view.t1, moved: false, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
+  cv.addEventListener('pointercancel', () => { drag = null; });
+  cv.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
     if (d.moved || !app.sim) return;
     const t = xToT(e.offsetX !== undefined && e.target === cv ? e.offsetX : d.x);
@@ -955,12 +976,13 @@
     } else $('#tlinfo').textContent = `${(t / S).toFixed(3)} s`;
     draw();
   });
-  cv.addEventListener('mousemove', e => {
+  cv.addEventListener('pointermove', e => {
     if (drag) {
       const dx = e.offsetX - drag.x; if (Math.abs(dx) > 3) drag.moved = true;
       if (drag.moved) { const w = cv.clientWidth - LABEL_W - 8, dt = -dx / w * (drag.t1 - drag.t0); let a = drag.t0 + dt, b = drag.t1 + dt; if (a < 0) { b -= a; a = 0; } app.view = { t0: a, t1: b }; draw(); }
       return;
     }
+    if (e.pointerType !== 'mouse') return;
     app.hoverX = e.offsetX;
     const r = rowAt(e.offsetY);
     const t = xToT(e.offsetX);
@@ -972,10 +994,14 @@
     } else tip.style.display = 'none';
     drawTimeline();
   });
-  cv.addEventListener('mouseleave', () => { app.hoverX = 0; $('#tltip').style.display = 'none'; drawTimeline(); });
+  cv.addEventListener('pointerleave', () => { app.hoverX = 0; $('#tltip').style.display = 'none'; drawTimeline(); });
   cv.addEventListener('wheel', e => {
     if (!app.sim) return;
     e.preventDefault();
+    // sideways swipe or Shift + wheel scrolls through time; the plain wheel zooms around the pointer
+    const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+    if (dx) { tlPanBy(dx * (e.deltaMode === 1 ? 16 : 1) / Math.max(1, cv.clientWidth - LABEL_W - 8) * (app.view.t1 - app.view.t0)); return; }
+    if (!e.deltaY) return;
     const t = xToT(e.offsetX), f = e.deltaY > 0 ? 1.25 : 0.8;
     let a = t - (t - app.view.t0) * f, b = t + (app.view.t1 - t) * f;
     if (b - a < 5 * MS) return;
@@ -987,43 +1013,176 @@
   $('#zoomout').addEventListener('click', () => zoom(2));
   $('#zoomfit').addEventListener('click', () => { if (app.sim) { app.view = { t0: 0, t1: Math.max(app.sim.now, 5 * S) }; draw(); } });
   $('#zoommatch').addEventListener('click', () => { if (app.sim && app.sim.tl.matches.length) { const m = app.sim.tl.matches[app.sim.tl.matches.length - 1]; app.view = { t0: Math.max(0, m.start - 0.5 * S), t1: m.end + 1 * S }; draw(); } });
+  // ---- horizontal scrollbar under the timeline: thumb = visible window, track = the whole run
+  const tlTotal = () => Math.max(app.sim ? app.sim.now : 0, app.view.t1, 5 * S);
+  function tlPanTo(t0) { const w = app.view.t1 - app.view.t0, a = Math.max(0, Math.min(t0, tlTotal() - w)); app.view = { t0: a, t1: a + w }; draw(); }
+  function tlPanBy(dt) { tlPanTo(app.view.t0 + dt); }
+  const tlScroll = $('#tlscroll'), tlTrack = $('#tltrack'), tlThumb = $('#tlthumb');
+  function updScroll() {
+    tlScroll.hidden = !app.sim;
+    if (!app.sim) return;
+    const T = tlTotal(), W = tlTrack.clientWidth, w = app.view.t1 - app.view.t0;
+    const tw = Math.max(28, Math.min(W, w / T * W)), x = T > w ? app.view.t0 / (T - w) * (W - tw) : 0;
+    tlThumb.style.width = tw + 'px'; tlThumb.style.left = x + 'px';
+    const pct = T > w ? Math.round(app.view.t0 / (T - w) * 100) : 0;
+    tlThumb.setAttribute('aria-valuenow', String(pct));
+    tlThumb.setAttribute('aria-valuetext', `Showing ${(app.view.t0 / S).toFixed(1)} to ${(app.view.t1 / S).toFixed(1)} s of ${(T / S).toFixed(1)} s`);
+  }
+  window.SandboxLearn.drag(tlScroll, {
+    start: e => {
+      if (!app.sim) return null;
+      const T = tlTotal(), W = tlTrack.clientWidth, w = app.view.t1 - app.view.t0, tw = tlThumb.offsetWidth;
+      if (e.target !== tlThumb) { const r = tlTrack.getBoundingClientRect(); tlPanTo((e.clientX - r.left - tw / 2) / Math.max(1, W - tw) * (T - w)); }
+      tlThumb.classList.add('drag');
+      return { t0: app.view.t0, k: (T - w) / Math.max(1, W - tw) };
+    },
+    move: (dx, dy, c) => { if (c) tlPanTo(c.t0 + dx * c.k); },
+    end: () => tlThumb.classList.remove('drag'),
+  });
+  tlThumb.addEventListener('keydown', e => {
+    if (!app.sim) return;
+    const w = app.view.t1 - app.view.t0;
+    const m = { ArrowLeft: -0.1 * w, ArrowRight: 0.1 * w, PageUp: -w, PageDown: w }[e.key];
+    if (m !== undefined) tlPanBy(m); else if (e.key === 'Home') tlPanTo(0); else if (e.key === 'End') tlPanTo(Infinity); else return;
+    e.preventDefault();
+  });
   function zoom(f) { if (!app.sim) return; const c = app.cursor >= app.view.t0 && app.cursor <= app.view.t1 ? app.cursor : (app.view.t0 + app.view.t1) / 2; let a = c - (c - app.view.t0) * f, b = c + (app.view.t1 - c) * f; if (a < 0) { b -= a; a = 0; } app.view = { t0: a, t1: b }; draw(); }
   window.addEventListener('resize', () => draw());
 
   // ------------------------------------------------------------------ draw all
   let drawQueued = false;
+  // ------------------------------------------------------------------ timeline as text: event list, table view, keyboard cursor
+  function tlEvents(t0, t1, cap = 600) {
+    const sim = app.sim; if (!sim) return { list: [], more: 0 };
+    if (!rows.length) buildRows();
+    const out = [];
+    for (const r of rows) {
+      if (r.sep || r.kind === 'loops') continue;
+      if (r.kind === 'serial') { for (const L of sim.tl.serial) if (L[0] >= t0 && L[0] <= t1) out.push({ t: L[0], text: `Serial: "${L[1]}"`, line: L[2] }); continue; }
+      const ed = (sim.tl[r.src] || {})[r.id] || [];
+      for (const e of ed) if (e[0] >= t0 && e[0] <= t1 && e[4] !== 'bounce') out.push({ t: e[0], text: describeEdge(r, { edge: e }).replace(/ at [\d.]+ s/, ''), line: r.src === 'inp' ? 0 : e[2] });
+    }
+    out.sort((a, b) => a.t - b.t);
+    return { list: out.slice(0, cap), more: Math.max(0, out.length - cap) };
+  }
+  function matchTime(t) { const m = app.sim && app.sim.tl.matches.find(mm => t >= mm.start && t <= mm.end + 3 * S); return m ? ((t - m.start) / S).toFixed(3) + ' s' : ''; }
+  function renderTlTable() {
+    const box = $('#tltable'); if (box.hidden) return;
+    if (!app.sim) { box.textContent = 'Run a match to list events.'; return; }
+    const key = [app.sim.now, app.view.t0, app.view.t1, app.sim.tl.serial.length, rows.length].join(':');
+    if (box._key === key) { box.querySelectorAll('tbody tr').forEach(tr => tr.classList.toggle('at', Math.abs(+tr.dataset.t - app.cursor) < 500)); return; }
+    box._key = key;
+    const { list, more } = tlEvents(app.view.t0, app.view.t1);
+    const tbl = document.createElement('table');
+    tbl.innerHTML = `<caption>${list.length} changes from ${(app.view.t0 / S).toFixed(2)} s to ${(app.view.t1 / S).toFixed(2)} s after power on${more ? `, first ${list.length} shown. Zoom in to see the rest.` : '.'} Contact bounce edges are left out.</caption><thead><tr><th scope="col">Time</th><th scope="col">Match time</th><th scope="col">Change</th><th scope="col">Line</th></tr></thead>`;
+    const tb = document.createElement('tbody');
+    for (const ev of list) {
+      const tr = document.createElement('tr'); tr.dataset.t = ev.t; if (Math.abs(ev.t - app.cursor) < 500) tr.className = 'at';
+      tr.innerHTML = `<td class="t"><button type="button" title="Move the cursor here">${(ev.t / S).toFixed(3)} s</button></td><td>${matchTime(ev.t)}</td><td></td><td>${ev.line || ''}</td>`;
+      tr.children[2].textContent = ev.text.replace(/ · line \d+.*$/, '');
+      tr.querySelector('button').addEventListener('click', () => { app.cursor = ev.t; if (ev.line) selectLines([ev.line]); draw(); });
+      tb.append(tr);
+    }
+    tbl.append(tb); box.replaceChildren(tbl);
+  }
+  $('#tltablebtn').addEventListener('click', () => {
+    const on = $('#tltable').hidden; $('#tltable').hidden = !on; document.body.classList.toggle('tltable-on', on);
+    $('#tltablebtn').setAttribute('aria-pressed', on ? 'true' : 'false'); store.set('tltable', on); renderTlTable(); if (!on) draw();
+  });
+  if (store.get('tltable', false)) $('#tltablebtn').click();
+  function cursorText() {
+    if (!app.sim) return 'No run yet';
+    const t = app.cursor, at = tlEvents(t - 500, t + 500, 6).list.map(e => e.text.replace(/ · line \d+.*$/, ''));
+    return `${(t / S).toFixed(3)} s after power on${matchTime(t) ? ', match time ' + matchTime(t) : ''}${at.length ? '. ' + at.join('. ') : ''}`;
+  }
+  cv.addEventListener('keydown', e => {
+    if (!app.sim || app.live) return;
+    const all = tlEvents(0, app.sim.now, 100000).list, t = app.cursor; let n = null;
+    if (e.key === 'ArrowRight') { const ev = all.find(x => x.t > t + 500); n = ev ? ev.t : app.sim.now; }
+    else if (e.key === 'ArrowLeft') { const ev = [...all].reverse().find(x => x.t < t - 500); n = ev ? ev.t : 0; }
+    else if (e.key === 'PageUp') n = t - S; else if (e.key === 'PageDown') n = t + S;
+    else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = app.sim.now;
+    else return;
+    e.preventDefault();
+    app.cursor = Math.max(0, Math.min(app.sim.now, n));
+    if (app.cursor < app.view.t0 || app.cursor > app.view.t1) { const w = app.view.t1 - app.view.t0; app.view = { t0: Math.max(0, app.cursor - w / 2), t1: Math.max(0, app.cursor - w / 2) + w }; }
+    const ev = all.find(x => Math.abs(x.t - app.cursor) < 500); if (ev && ev.line) selectLines([ev.line], false);
+    $('#tlinfo').textContent = cursorText();
+    draw();
+  });
+  function updateA11y() {
+    cv.setAttribute('aria-valuemin', '0'); cv.setAttribute('aria-valuemax', String(app.sim ? Math.round(app.sim.now / 1000) : 0));
+    cv.setAttribute('aria-valuenow', String(Math.round((app.cursor || 0) / 1000)));
+    cv.setAttribute('aria-valuetext', cursorText());
+    const bs = app.sim ? boardState(app.cursor) : null, sr = $('#boardsr');
+    let txt = 'Board not running.';
+    if (bs) {
+      const mot = k => { const v = bs.motors[k]; return `${k === 'M1' ? 'Motor 1' : 'Motor 2'} ${C.fmtOut(k, v)}`; };
+      const ins = [2, 3, 4, 5, 6, 7, 8, 9].filter(b => bs.inputs['B' + b]).map(b => 'switch ' + b);
+      txt = `At ${(app.cursor / S).toFixed(2)} s: ${mot('M1')}, ${mot('M2')}. ` + [1, 2, 3, 4].map(d => `DO${d} ${bs.mos['D' + d] ? 'on' : 'off'}`).join(', ') + `. Track ${bs.inputs.B1 ? 'closed' : 'open'}. ${ins.length ? 'Closed: ' + ins.join(', ') + '.' : 'All switches open.'} Ultrasonic ${bs.vals.US}, LIDAR ${bs.vals.LIDAR}, pot ${bs.vals.POT}.` + (bs.states && bs.states.length ? ' State: ' + bs.states.map(x => x.join(' ')).join(', ') + '.' : '');
+    }
+    if (sr.textContent !== txt) sr.textContent = txt;
+  }
   function draw() {
     if (drawQueued) return; drawQueued = true;
     requestAnimationFrame(() => {
       drawQueued = false;
-      drawTimeline(); renderBoardAndWatch(); renderSerial(); markDiagram();
+      drawTimeline(); updScroll(); renderBoardAndWatch(); renderSerial(); markDiagram(); updateA11y(); renderTlTable();
       $('#play').disabled = !app.sim || !!app.live;
     });
   }
 
   // ------------------------------------------------------------------ help
-  $('#helpbtn').addEventListener('click', () => $('#help').classList.toggle('open'));
-  $('#helpclose').addEventListener('click', () => $('#help').classList.remove('open'));
+  const helpOpen = on => { $('#help').classList.toggle('open', on); if (on) { $('#help').querySelector('.card').setAttribute('tabindex', '-1'); $('#helpclose').focus(); } else $('#helpbtn').focus(); };
+  $('#helpbtn').addEventListener('click', () => helpOpen(!$('#help').classList.contains('open')));
+  $('#helpclose').addEventListener('click', () => helpOpen(false));
+  document.addEventListener('keydown', e => {
+    const hp = $('#help'); if (!hp.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); helpOpen(false); return; }
+    if (e.key === 'Tab') { const f = [...hp.querySelectorAll('button, a[href], input, select, [tabindex="0"]')]; if (!f.length) return; const a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } else if (!hp.contains(document.activeElement)) { e.preventDefault(); a.focus(); } }
+  });
 
 
   // ------------------------------------------------------------------ floating board window
   const bwin = $('#boardwin');
-  const BW = Object.assign({ w: 800, x: null, y: 64, open: true, min: false }, store.get('bwin', {}));
+  // phone-sized screens start with the board minimized to its title bar so it does not cover the work area
+  const BW = Object.assign({ w: 800, x: null, y: 64, open: true, min: window.innerWidth < 760 }, store.get('bwin', {}));
   const bwAspect = B.STAGE[3] / B.STAGE[2];
   function bwPlace() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const maxW = Math.max(520, vw - 16);
-    BW.w = Math.min(Math.max(520, BW.w), maxW, Math.max(520, (vh - 110) / bwAspect));
+    const minW = Math.min(520, vw - 16), maxW = Math.max(minW, vw - 16);
+    BW.w = Math.min(Math.max(minW, BW.w), maxW, Math.max(minW, (vh - 110) / bwAspect));
+    if (vw < 760) { BW.w = vw - 16; BW.x = 8; }
     if (BW.x === null) BW.x = vw - BW.w - 16;
     const wNow = BW.min ? bwin.offsetWidth || 300 : BW.w;
     BW.x = Math.min(Math.max(8 - wNow + 120, BW.x), vw - 120);
     BW.y = Math.min(Math.max(0, BW.y), vh - 40);
     bwin.style.width = BW.w + 'px'; bwin.style.left = BW.x + 'px'; bwin.style.top = BW.y + 'px';
+    // small screens: the minimized title bar docks at the bottom, clear of the wrapped top bar
+    if (vw < 760 && BW.min && BW.open) { bwin.style.top = 'auto'; bwin.style.bottom = '8px'; } else bwin.style.bottom = '';
     bwin.classList.toggle('hidden', !BW.open); bwin.classList.toggle('min', !!BW.min);
     $('#boardbtn').setAttribute('aria-pressed', BW.open ? 'true' : 'false');
     $('#bwmin').setAttribute('aria-label', BW.min ? 'Restore the board' : 'Minimize the board');
-    bwin.querySelectorAll('.swc').forEach(c => c.classList.toggle('narrow', BW.w < 640));
     bwin.classList.toggle('compact', BW.w < 700);
+    bwLayout(BW.w < 700, BW.w < 600);
+    bwin.querySelectorAll('.swc').forEach(c => c.classList.toggle('narrow', BW.w < 640 && BW.w >= 700));
+    // keep the window inside the screen: the body scrolls when the controls panel makes it tall
+    bwin.style.maxHeight = Math.max(160, vh - BW.y - 8) + 'px';
+  }
+  // Compact layout: below 700 px the switch and sensor controls leave the board and stack in a panel
+  // under it, and the board graphic crops its side margins so the board itself fills the width.
+  // Below 600 px the smallest pin and LED labels (under about 9 px tall) hide as well.
+  let bwSmall = null;
+  function bwLayout(small, tiny) {
+    bwin.classList.toggle('btiny', tiny);
+    if (small === bwSmall) return; bwSmall = small;
+    bwin.classList.toggle('bsmall', small);
+    const stage = $('#bstage'), sw = $('#btns'), ana = [...document.querySelectorAll('#bstage .ana2, #bctlana .ana2')], tc = $('#trackchip');
+    if (small) { $('#bctlsw').append(sw); $('#bctlana').append(...ana, tc); }
+    else { stage.append(sw, ...ana, tc); }
+    $('#bctl').hidden = !small;
+    $('#board').setAttribute('viewBox', small ? '0 0 680 520' : B.STAGE.join(' '));
   }
   function bwSave() { store.set('bwin', { w: BW.w, x: BW.x, y: BW.y, open: BW.open, min: BW.min }); }
   function showBoard(on) { BW.open = on; if (on) BW.min = false; bwPlace(); bwSave(); }
@@ -1031,36 +1190,55 @@
   $('#bwclose').addEventListener('click', () => showBoard(false));
   $('#bwmin').addEventListener('click', () => { BW.min = !BW.min; bwPlace(); bwSave(); });
   $('#bwhead').addEventListener('dblclick', e => { if (e.target.closest('button,.menu')) return; BW.min = !BW.min; bwPlace(); bwSave(); });
-  $('#bwhead').addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('button,.menu,select,input')) return;
-    const sx = e.clientX, sy = e.clientY, ox = BW.x, oy = BW.y;
-    bwin.classList.add('drag'); $('#bwhead').setPointerCapture(e.pointerId);
-    const mv = ev => { BW.x = ox + ev.clientX - sx; BW.y = oy + ev.clientY - sy; bwPlace(); };
-    const up = () => { bwin.classList.remove('drag'); $('#bwhead').removeEventListener('pointermove', mv); $('#bwhead').removeEventListener('pointerup', up); bwSave(); };
-    $('#bwhead').addEventListener('pointermove', mv); $('#bwhead').addEventListener('pointerup', up);
+  const LD = window.SandboxLearn.drag;
+  LD($('#bwhead'), {
+    threshold: 4, skip: e => !!e.target.closest('button,.menu,select,input,label'),
+    start: () => { bwin.classList.add('drag'); return { ox: BW.x, oy: BW.y }; },
+    move: (dx, dy, c) => { BW.x = c.ox + dx; BW.y = c.oy + dy; bwPlace(); },
+    end: () => { bwin.classList.remove('drag'); bwSave(); },
   });
-  $('#bwgrip').addEventListener('pointerdown', e => {
-    e.preventDefault(); const g = $('#bwgrip');
-    const sx = e.clientX, sy = e.clientY, ow = BW.w;
-    bwin.classList.add('resize'); g.setPointerCapture(e.pointerId);
-    const mv = ev => { const dx = ev.clientX - sx, dy = (ev.clientY - sy) / bwAspect; BW.w = ow + (Math.abs(dx) >= Math.abs(dy) ? dx : dy); bwPlace(); };
-    const up = () => { bwin.classList.remove('resize'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); bwSave(); };
-    g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
+  LD($('#bwgrip'), {
+    start: () => { bwin.classList.add('resize'); return { ow: BW.w }; },
+    move: (dx, dy, c) => { const ddy = dy / bwAspect; BW.w = c.ow + (Math.abs(dx) >= Math.abs(ddy) ? dx : ddy); bwPlace(); },
+    end: () => { bwin.classList.remove('resize'); bwSave(); },
   });
   window.addEventListener('resize', () => bwPlace());
+  // keyboard: the title moves the window (arrow keys) and resizes it (Shift + arrow keys)
+  (() => {
+    const t = $('#bwhead .bwtitle'); t.tabIndex = 0; t.setAttribute('role', 'button');
+    t.setAttribute('aria-label', 'Driver board window. Arrow keys move it, Shift plus arrow keys resize it.');
+    t.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+      e.preventDefault();
+      if (e.shiftKey) BW.w += (d[0] || -d[1]) * 40; else { BW.x += d[0] * 40; BW.y += d[1] * 40; }
+      bwPlace(); bwSave();
+    });
+  })();
   $('#livebtn').addEventListener('click', () => { if (app.live && (!BW.open || BW.min)) showBoard(true); });
   bwPlace();
 
   // ------------------------------------------------------------------ dock, sub-tabs, menus
   function setDock(name) {
     app.dock = name; store.set('dock', name);
-    document.querySelectorAll('.dtab').forEach(b => b.classList.toggle('on', b.dataset.dock === name));
+    document.querySelectorAll('.dtab').forEach(b => { const on = b.dataset.dock === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
     document.querySelectorAll('.dpane').forEach(p => p.classList.toggle('on', p.id === 'dp-' + name));
     document.body.className = document.body.className.replace(/\bdock-(?!min\b)\w+/g, '').trim() + ' dock-' + name;
     if (name === 'timeline') requestAnimationFrame(() => draw());
   }
   function setDockMin(on) { document.body.classList.toggle('dock-min', on); store.set('dockMin', on); $('#dockmin').setAttribute('aria-label', on ? 'Expand results panel' : 'Collapse results panel'); requestAnimationFrame(() => { draw(); window.dispatchEvent(new Event('resize')); }); }
-  document.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => { setDock(b.dataset.dock); if (document.body.classList.contains('dock-min')) setDockMin(false); }));
+  document.querySelectorAll('.dtab').forEach(b => {
+    b.id = 'dtab-' + b.dataset.dock; b.setAttribute('aria-controls', 'dp-' + b.dataset.dock);
+    const p = $('#dp-' + b.dataset.dock); if (p) { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', b.id); }
+    b.addEventListener('click', () => { setDock(b.dataset.dock); if (document.body.classList.contains('dock-min')) setDockMin(false); });
+  });
+  // arrow keys move between tabs in a tab list (code/builder views and the results panel)
+  document.querySelectorAll('[role=tablist]').forEach(tl => tl.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const tabs = [...tl.querySelectorAll('[role=tab]')].filter(t => t.offsetParent !== null), i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    e.preventDefault();
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[j].focus(); tabs[j].click();
+  }));
   $('#dockmin').addEventListener('click', () => setDockMin(!document.body.classList.contains('dock-min')));
   function setSub(name) { document.querySelectorAll('.stab').forEach(b => b.classList.toggle('on', b.dataset.sub === name)); document.querySelectorAll('.sub').forEach(p => p.classList.toggle('on', p.id === 'sub-' + name)); store.set('sub', name); }
   document.querySelectorAll('.stab').forEach(b => b.addEventListener('click', () => setSub(b.dataset.sub)));
@@ -1077,24 +1255,41 @@
   (() => {
     const grip = $('#dockgrip'); let y0 = 0, h0 = 0;
     const h = store.get('dockH', 0); if (h) document.documentElement.style.setProperty('--dock-h', h + 'px');
-    grip.addEventListener('pointerdown', e => { y0 = e.clientY; h0 = $('#dock').getBoundingClientRect().height; grip.setPointerCapture(e.pointerId); grip.classList.add('drag'); });
-    grip.addEventListener('pointermove', e => {
-      if (!grip.classList.contains('drag')) return;
-      const nh = Math.max(140, Math.min(window.innerHeight - 260, h0 + (y0 - e.clientY)));
-      document.documentElement.style.setProperty('--dock-h', nh + 'px'); draw();
+    window.SandboxLearn.drag(grip, {
+      start: () => { grip.classList.add('drag'); return $('#dock').getBoundingClientRect().height; },
+      move: (dx, dy, h0) => { const nh = Math.max(140, Math.min(window.innerHeight - 260, h0 - dy)); document.documentElement.style.setProperty('--dock-h', nh + 'px'); draw(); },
+      end: () => { grip.classList.remove('drag'); store.set('dockH', Math.round($('#dock').getBoundingClientRect().height)); setGripVal(); draw(); },
     });
-    grip.addEventListener('pointerup', () => { grip.classList.remove('drag'); store.set('dockH', Math.round($('#dock').getBoundingClientRect().height)); draw(); });
+    // keyboard: the grip is a focusable separator; arrow keys resize the panel
+    grip.tabIndex = 0; grip.setAttribute('aria-label', 'Resize the results panel'); grip.setAttribute('aria-valuemin', '120'); grip.setAttribute('aria-valuemax', '1000');
+    function setGripVal() { grip.setAttribute('aria-valuenow', String(Math.round($('#dock').getBoundingClientRect().height))); }
+    setGripVal();
+    grip.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowUp' ? 24 : e.key === 'ArrowDown' ? -24 : 0; if (!d) return;
+      e.preventDefault();
+      const nh = Math.max(120, Math.min(window.innerHeight - 200, $('#dock').getBoundingClientRect().height + d));
+      document.documentElement.style.setProperty('--dock-h', nh + 'px'); store.set('dockH', Math.round(nh)); setGripVal(); draw();
+    });
   })();
   // drop-down menus ([data-menu] buttons)
-  document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', e => {
-    e.stopPropagation();
-    const m = $('#' + b.dataset.menu), open = !m.classList.contains('open');
-    document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open'));
-    m.classList.toggle('open', open);
-  }));
-  document.addEventListener('click', e => { if (!e.target.closest('.menu')) document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); });
-  document.querySelectorAll('.menu .mitem').forEach(i => i.addEventListener('click', () => setTimeout(() => i.closest('.menu').classList.remove('open'), 0)));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); });
+  const closeMenus = (refocus) => document.querySelectorAll('.menu.open').forEach(x => {
+    x.classList.remove('open'); const b = document.querySelector(`[data-menu="${x.id}"]`);
+    if (b) { b.setAttribute('aria-expanded', 'false'); if (refocus && x.contains(document.activeElement)) b.focus(); }
+  });
+  document.querySelectorAll('[data-menu]').forEach(b => {
+    b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', b.dataset.menu);
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      const m = $('#' + b.dataset.menu), open = !m.classList.contains('open');
+      closeMenus(false);
+      m.classList.toggle('open', open); b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && e.detail === 0) { const f = m.querySelector('button, input, select, label.filebtn'); if (f) (f.tagName === 'LABEL' ? f.querySelector('input') || f : f).focus(); }
+    });
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenus(false); });
+  document.querySelectorAll('.menu .mitem').forEach(i => i.addEventListener('click', () => setTimeout(() => closeMenus(false), 0)));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.menu.open')) closeMenus(true); });
+  document.addEventListener('focusin', e => { document.querySelectorAll('.menu.open').forEach(m => { const b = document.querySelector(`[data-menu="${m.id}"]`); if (!m.contains(e.target) && e.target !== b) { m.classList.remove('open'); if (b) b.setAttribute('aria-expanded', 'false'); } }); });
 
   // ------------------------------------------------------------------ State Builder
   // Both tabs share one set of simulation panels. They move into the open tab, and each tab
@@ -1166,6 +1361,22 @@
     onChange: () => { if (isB()) { app.dirty = true; SB.markRun(null); } else tabState.builder.dirty = true; },
     onReplace: () => { if (isB()) { app.script = SB.scriptRef(); renderScript(); app.dirty = true; } else tabState.builder.script = SB.scriptRef(); },
   });
+
+  // ------------------------------------------------------------------ Learn window
+  window.SandboxLearn.mount({
+    store, highlight, G: SG,
+    openSketch(src, script, title) {
+      setTab('code');
+      if (ta.value.trim() && ta.value !== src) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
+      loadSketch(src, script || []);
+      setStatus(`Loaded the example for ${title} into the Code tab. Press Quick Match. Restore previous sketch brings back the code that was replaced.`, 'good');
+    },
+    openDiagram(p) {
+      setTab('builder');
+      SB.open(p, `Opened "${p.name}". ${p.desc || ''} Restore previous diagram brings back the one that was replaced.`);
+    },
+  });
+  $('#learnbtn').addEventListener('click', () => window.SandboxLearn.toggle());
 
   // ------------------------------------------------------------------ init
   const saved = store.get('src', null);

@@ -1,41 +1,57 @@
-# ME2110 Logic Sandbox v0.2
+# ME2110 Logic Sandbox
 
-Released November 25, 2026. Browser tool that runs ME2110 Arduino/Teensy sketches on a virtual driver board
-(me2110 library v1.1.0 behavior) to separate code-logic problems from hardware problems. v0.2 adds the
-State Builder, a state-diagram editor that generates plain C++ for the same simulator.
+A browser tool that runs ME2110 Teensy 4.1 sketches on a virtual driver board. It models the [me2110 library](https://github.com/jacobsoninstruments-sketch/me2110) v1.1.0, so code logic can be tested and fixed before anything is wired. When the code passes here and the robot still misbehaves, the problem is in the hardware.
 
-## Build
-    node build.js        # writes dist/logic-sandbox.html (single self-contained file)
-    node test_builder.js # generates, compiles and simulates every State Builder example
+Current version: **v0.3 preview**. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
-## Layout
-- src/compiler.js      C++ subset to JavaScript (generators with virtual-time hooks), diagnostics, did-you-mean
-- src/runtime.js       Virtual clock, Arduino/Teensy API, me2110 v1.1.0 model, noise, contact bounce, input scripts
-- src/checks.js        Static checks, runtime findings, stress tests
-- src/board.js         Driver board drawing and the stage layout for on-board input controls
-- src/autocomplete.js  Autocomplete, parameter hints, auto-indent
-- src/buildergen.js    State Builder model, validation, examples and C++ code generation
-- src/builder.js       State Builder diagram editor
-- src/app.js           UI: tabs, editor, floating board window, timeline, dock, Live mode
-- src/template.html    Page, styles (Roboto Flex, GT colors), help text
-- examples/            Demo sketches; examples/kit/ holds the ME2110 kit test sketches
+## Use it
 
-## v0.2 contents
-- State Builder tab: parallel state machines in lanes, ANY_STATE arrows, timed and held conditions,
-  sensor smoothing, variables, one-click conditions and actions in a pop-up editor
-- Generated code is plain C++ (enum, switch/case, millis()) and always visible in the Generated code tab
-- The diagram travels inside the sketch as a comment block; diagrams also save and open as .json files
-- Run marks on the diagram: active state and time in state, states never entered, lines that never ran
-- Both tabs share Quick Match, stress tests and Live mode, with separate results, findings and scripts per tab
-- App layout: one-screen workspace with a resizable, collapsible results dock and a status bar
-- Floating driver board window: move, resize, minimize; switches, sensors and track controls sit at their connectors
-- STATE readout on the board during Live mode (up to five machines)
-- Five State Builder examples, ending with a four-machine competition-style robot
+1. Download [dist/logic-sandbox.html](dist/logic-sandbox.html) (open the file, then the download button).
+2. Open it in a current web browser. It is one self-contained file and runs offline.
 
-## Known limits
-- Tests code logic only; wiring, power and sensor faults are not simulated
-- Simulator resolution: one loop() pass takes at least 1 ms
-- Not supported: pointers, references, structs/classes, libraries other than me2110
-- The State Builder does not convert hand-written code into diagrams
-- Bench checks still pending: LIDAR out-of-range value (8190), setup() start delay (~0.3 s),
-  Teensyduino compile of library v1.1.0
+The **?** button in the top bar explains every part of the screen. The **Learn** button opens the library reference and the mechatronics concepts, each with a live demo.
+
+## What it does
+
+- **Code tab:** paste a sketch, then run **Quick Match** to simulate a full 40 s match in under a second. The timeline shows every input, output and state change, and clicking any change highlights the line of code that caused it.
+- **Findings:** compile errors with suggestions, common logic mistakes, lines that never ran, and code the Arduino IDE will refuse to compile.
+- **Stress tests:** the same sketch under bad conditions, such as contact bounce, a track dropout, an unplugged range sensor and a second match without a reset.
+- **Live mode:** run in real time and flip switches, move sliders and open the track by hand.
+- **State Builder tab:** draw parallel state machines and get plain C++ (enum, switch/case, millis()) for the Arduino IDE. The diagram travels inside the sketch, so pasting the sketch back reopens it.
+- **Accessibility:** built to WCAG 2.1 AA with full keyboard use, screen reader labels and a text table of the timeline. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+
+## Limits
+
+- Tests code logic only. Wiring, power and sensor faults are not simulated.
+- One pass through loop() takes at least 1 ms in the simulator.
+- Not supported: pointers, references, structs and classes, and libraries other than me2110.
+- The State Builder does not convert hand-written code into diagrams.
+
+## Build from source
+
+Requires Node.js 18 or later. No packages to install.
+
+```
+node build.js     # writes dist/logic-sandbox.html
+npm test          # compiler, State Builder, Learn and Arduino IDE checks
+npm run report    # findings and stress results for every example sketch
+```
+
+| Path | Contents |
+|---|---|
+| `src/compiler.js` | C++ subset to JavaScript, diagnostics, did-you-mean |
+| `src/runtime.js` | Virtual clock, Arduino and Teensy API, me2110 v1.1.0 model, noise, contact bounce, input scripts |
+| `src/checks.js` | Static checks, runtime findings, stress tests, Arduino IDE prototype check |
+| `src/board.js` | Driver board drawing |
+| `src/autocomplete.js` | Autocomplete, parameter hints, auto-indent |
+| `src/buildergen.js` | State Builder model, validation, examples and C++ generation |
+| `src/builder.js` | State Builder diagram editor |
+| `src/learn.js`, `src/learn_lib.js`, `src/learn_concepts.js` | Learn window, library reference, mechatronics concepts |
+| `src/app.js` | Tabs, editor, board window, timeline, results dock, Live mode |
+| `src/template.html` | Page, styles and help text |
+| `examples/` | Demo sketches. `examples/kit/` holds the ME2110 kit test sketches |
+| `tests/` | Headless tests run by `npm test` |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

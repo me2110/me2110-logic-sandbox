@@ -1,10 +1,10 @@
 // Headless tests for the State Builder code generator: node test_builder.js
 const fs = require('fs');
-require('./src/buildergen.js');
+require('../src/buildergen.js');
 const G = globalThis.SandboxBuilderGen;
-const { compile } = require('./src/compiler.js');
-const { Sim, S } = require('./src/runtime.js');
-const C = require('./src/checks.js');
+const { compile } = require('../src/compiler.js');
+const { Sim, S } = require('../src/runtime.js');
+const C = require('../src/checks.js');
 
 const projects = [...G.EXAMPLES];
 let fail = 0;

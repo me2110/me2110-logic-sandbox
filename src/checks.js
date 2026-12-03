@@ -76,11 +76,59 @@ function describeDiv(d, labelA, labelB) {
   return `${nm}: ${labelA} → ${pa}; ${labelB} → ${pb}.`;
 }
 
+// ------------------------------------------------------------ Arduino IDE prototype placement
+// The Arduino IDE adds a prototype for every function that lacks one and puts them all just above the
+// first function in the sketch. A function whose parameters or return type use an enum, struct or class
+// declared below that point then fails to compile in the IDE ("'X' was not declared in this scope"),
+// even though the code is valid C++. This scan reproduces that placement.
+function prototypeCheck(src) {
+  // blank out comments, strings and char literals, keeping line breaks so line numbers stay right
+  const clean = src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, m => m.replace(/[^\n]/g, ' '));
+  // top level text only: drop everything inside braces (keep the braces themselves)
+  let top = '', depth = 0;
+  for (const ch of clean) {
+    if (ch === '{') { top += depth === 0 ? ch : ' '; depth++; continue; }
+    if (ch === '}') { depth = Math.max(0, depth - 1); top += depth === 0 ? ch : ' '; continue; }
+    top += depth === 0 || ch === '\n' ? ch : ' ';
+  }
+  const lineAt = i => top.slice(0, i).split('\n').length;
+  const types = new Map();
+  for (const m of top.matchAll(/\b(?:enum(?:\s+class|\s+struct)?|struct|class|union)\s+([A-Za-z_]\w*)\s*(?::[^{;]*)?\{/g)) if (!types.has(m[1])) types.set(m[1], lineAt(m.index));
+  for (const m of top.matchAll(/\btypedef\b[^;]*?\b([A-Za-z_]\w*)\s*;/g)) if (!types.has(m[1])) types.set(m[1], lineAt(m.index + m[0].length - 1));
+  if (!types.size) return [];
+  const KW = new Set(['if', 'for', 'while', 'switch', 'return', 'sizeof', 'else']);
+  const defs = [], protos = new Set();
+  for (const m of top.matchAll(/(^|[;}\n])\s*((?:[A-Za-z_][\w:<>,*&\s]*?[\s*&]))([A-Za-z_]\w*)\s*\(([^()]*)\)\s*(?:const\s*)?([{;])/g)) {
+    const ret = m[2].trim(), name = m[3];
+    if (!ret || KW.has(name) || /\b(?:enum|struct|class|union|typedef|return|else)\s*$/.test(ret) || /=/.test(m[4])) continue;
+    if (m[5] === ';') protos.add(name);
+    else defs.push({ name, ret, params: m[4], line: lineAt(m.index + m[0].length - m[0].slice(m[1].length).trimStart().length) });
+  }
+  if (!defs.length) return [];
+  const first = Math.min(...defs.map(d => d.line)), firstFn = defs.find(x => x.line === first).name, bad = [];
+  for (const d of defs) {
+    if (protos.has(d.name)) continue;
+    // "enum State x" names the type itself, so it compiles wherever the prototype lands
+    const words = (d.ret + ' ' + d.params).replace(/\b(?:enum|struct|class|union)\s+[A-Za-z_]\w*/g, ' ').match(/[A-Za-z_]\w*/g) || [];
+    const late = [...new Set(words)].filter(w => types.has(w) && types.get(w) > first);
+    if (late.length) bad.push({ d, t: late[0] });
+  }
+  if (!bad.length) return [];
+  const { d, t } = bad[0], proto = x => `${x.d.ret} ${x.d.name}(${x.d.params.trim().replace(/\s+/g, ' ')});`;
+  const fns = bad.map(x => x.d.name + '()'), tps = [...new Set(bad.map(x => x.t))];
+  const listOf = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const out = [{ sev: 'error', id: 'proto', lines: [...new Set([...bad.map(x => x.d.line), ...tps.map(x => types.get(x)), first])].sort((a, b) => a - b),
+    title: `The Arduino IDE will not compile ${bad.length > 1 ? fns.length + ' functions' : fns[0]}: ${listOf(tps)} ${tps.length > 1 ? 'are' : 'is'} declared after the first function`,
+    msg: `The sandbox runs this sketch, but the Arduino IDE stops with "'${t}' was not declared in this scope". The IDE writes a prototype for each function and places them all just above the first function in the sketch, ${firstFn}() on line ${first}. ${listOf(tps)} ${tps.length > 1 ? 'are' : 'is'} declared lower (line${tps.length > 1 ? "s" : ""} ${listOf(tps.map(x => types.get(x)))}), so the prototype${bad.length > 1 ? 's' : ''} for ${listOf(fns)} use${bad.length > 1 ? '' : 's'} a type that does not exist yet. Fix: move the declaration${tps.length > 1 ? 's' : ''} of ${listOf(tps)} above line ${first}, or write ${bad.length > 1 ? 'each prototype' : 'the prototype'} yourself just below the declaration: ${bad.map(proto).join(' ')}` }];
+  return out;
+}
+
 // ------------------------------------------------------------ static checks
 function staticChecks(src, compiled) {
   const info = compiled.info, F = [];
   for (const w of info.warnings || []) F.push({ sev: 'warn', id: 'code-' + w.id, title: w.title, lines: [w.line], msg: w.msg });
   const lines = src.split('\n');
+  F.push(...prototypeCheck(src));
   // call graph from loop and ISRs
   const reach = (root) => { const seen = new Set([root]), st = [root]; while (st.length) { const f = st.pop(); for (const c of info.calls) if (c.from === f && !seen.has(c.to)) { seen.add(c.to); st.push(c.to); } } return seen; };
   const fromLoop = reach('loop');
@@ -346,6 +394,6 @@ function stressTests(compiled, script, inputs) {
   return results;
 }
 
-const api = { runScenario, standardMatch, staticChecks, runtimeFindings, stressTests, enumName, stmtLines, OUT_IDS, OUT_NAME, fmtOut, sec, MATCH_LEN };
+const api = { prototypeCheck, runScenario, standardMatch, staticChecks, runtimeFindings, stressTests, enumName, stmtLines, OUT_IDS, OUT_NAME, fmtOut, sec, MATCH_LEN };
 if (typeof module !== 'undefined') module.exports = api;
 if (typeof window !== 'undefined') window.SandboxChecks = api;
