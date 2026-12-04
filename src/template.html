@@ -1058,7 +1058,8 @@ body.touring #tourbtn { background: var(--accent-weak); color: var(--accent); }
 .hwwatch { padding: 0 14px 8px; }
 .hwwatch table { border-collapse: collapse; width: 100%; max-width: 900px; font-size: 13px; }
 .hwwatch th { text-align: left; font: 650 11px var(--sans); letter-spacing: .4px; text-transform: uppercase; color: var(--text3); padding: 6px 8px; border-bottom: 1px solid var(--line); }
-.hwwatch td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.hwwatch tbody th { text-transform: none; letter-spacing: 0; font: 600 13px var(--mono); color: var(--text); padding: 5px 8px; vertical-align: middle; }
+.hwwatch td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .hwwatch td.v { font: 600 13px var(--mono); color: var(--accent); }
 .hwnames { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 6px 0; max-width: 420px; }
 .hwnames input { height: 28px; padding: 0 8px; border: 1px solid #868d97; border-radius: 6px; font: 13px var(--mono); }
@@ -1071,6 +1072,10 @@ body.touring #tourbtn { background: var(--accent-weak); color: var(--accent); }
 .hwdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: transparent; vertical-align: 1px; margin-left: 4px; }
 .hwdot.on { background: #1e7b44; } .hwdot.wait { background: #c98a00; } .hwdot.off { background: #9aa1ab; }
 .hwchip .hwdot { margin: 0 2px 0 0; }
+.bwhw { display: none; align-items: center; gap: 10px; flex: 1; min-width: 0; font-size: 12.5px; color: var(--text2); }
+body.ishw .bwfoot > :not(.bwhw) { display: none !important; }
+body.ishw .bwhw { display: flex; }
+body.ishw #boardwin .swc button:disabled, body.ishw #boardwin .ana2 input:disabled, body.ishw #trackchip:disabled { cursor: default; opacity: 1; }
 body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-weight: 650; }
 @media (max-width: 1600px) and (min-width: 761px) { #hwchip { font-size: 0; gap: 0; padding: 0 10px; } #hwchip .hwdot { width: 10px; height: 10px; } }
 /* board window: compact layout when the window is too narrow for controls beside the connectors */
@@ -1143,7 +1148,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
         <button id="bcodebtn" class="tbtn" aria-pressed="true" aria-controls="bside" title="Show or hide the generated code beside the diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6z"/></svg>Code</button>
         <select id="bexamples" class="sel" aria-label="Load an example diagram"><option value="">Examples…</option></select>
         <button id="bcopy" class="tbtn accent" title="Copy the generated sketch, including the saved diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v11h-2V5H9zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>Copy for Arduino IDE</button>
-        <div class="menuwrap"><button class="tbtn icon" data-menu="bsetmenu" title="Project settings" aria-label="Project settings"><svg class="ic" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+        <div class="menuwrap"><button class="tbtn icon" data-menu="bsetmenu" title="Project settings" aria-label="Project settings"><svg class="ic" viewBox="0 0 24 24"><path d="M18.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L14 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
           <div id="bsetmenu" class="menu" role="group" aria-label="Project settings"><div class="mtitle">Project settings</div><div id="bsettings" class="bsettings"></div></div></div>
         <div class="menuwrap"><button class="tbtn icon" data-menu="bkeymenu" title="Reading the diagram" aria-label="Reading the diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h10v2H4zm0 6h16v2H4zm13-7l4 2-4 2z"/></svg></button>
           <div id="bkeymenu" class="menu wide" role="dialog"><div class="mtitle">Reading the diagram</div><div id="bkey" class="bkeygrid"></div>
@@ -1228,7 +1233,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <span id="gatestate" class="gate"></span>
     <span id="looprate" class="lr"></span>
     <span class="grow"></span>
-    <div class="menuwrap"><button class="tbtn icon" data-menu="bwopts" title="Board options" aria-label="Board options"><svg class="ic" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+    <div class="menuwrap"><button class="tbtn icon" data-menu="bwopts" title="Board options" aria-label="Board options"><svg class="ic" viewBox="0 0 24 24"><path d="M18.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L14 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
       <div id="bwopts" class="menu" role="dialog">
         <div class="mtitle">Contacts</div>
         <label class="mcheck"><input id="chatter" type="checkbox">Contact bounce on the track and all switches (track 20 ms, switches 3 to 8 ms)</label>
@@ -1265,6 +1270,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button id="tracktog" class="btn small" style="display:none">Toggle track</button>
     <span class="grow"></span>
     <span id="inputnote" class="snote"></span>
+    <div class="bwhw"><span>Showing the Teensy. Inputs come from the robot. Power cycle the Teensy to reset it.</span><span class="grow"></span><button id="bwsim" class="btn small" title="Run a Quick Match on the simulator. The Teensy stays connected: Show live data on the Hardware tab returns to it.">Back to simulator</button></div>
   </div>
   </div>
   <div class="bwgrip" id="bwgrip" title="Drag to resize" aria-hidden="true"></div>

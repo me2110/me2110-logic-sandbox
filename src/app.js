@@ -442,6 +442,26 @@
     $('#spinmot').addEventListener('change', e => { store.set('spinmot', e.target.checked); document.documentElement.classList.toggle('nospin', !e.target.checked); });
     syncInputs();
   }
+  // Teensy mode: the board's controls show what the sketch read, and cannot be changed
+  function hwBoardInputs(t) {
+    const sim = app.sim, inp = sim.tl.inp, at = (rows, d) => lastEdge(rows || [], t) || d;
+    document.querySelectorAll('#btns .tog').forEach(btn => {
+      const e = at(inp['B' + btn.dataset.b]), on = !!(e && e[1]);
+      btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const pot = at(inp.POT); $('#pot').value = pot ? pot[1] : 0; $('#potv').textContent = pot ? Math.round(pot[1]) : 'not read';
+    const us = at(sim.tl.reads.US); $('#uscm').value = us && us[1] >= 0 ? us[1] : 0;
+    $('#uscmv').textContent = !us ? 'not read' : us[1] < 0 ? 'no echo' : Math.round(us[1]) + ' cm';
+    const li = at(sim.tl.reads.LIDAR); $('#lmm').value = li && li[1] >= 0 ? li[1] : 0;
+    $('#lmmv').textContent = !li ? 'not read' : li[1] < 0 ? 'no reading' : Math.round(li[1]) + ' mm';
+    const enc = at(inp.ENC); $('#enc').value = enc ? enc[1] : 0; $('#encv').textContent = enc ? (enc[1] > 0 ? '+' : '') + Math.round(enc[1]) + ' /s' : '0 /s';
+    $('#uscm').closest('.ana2').classList.toggle('off', !!us && us[1] < 0);
+    $('#lmm').closest('.ana2').classList.toggle('off', !!li && li[1] < 0);
+  }
+  function boardReadOnly(on) {
+    document.querySelectorAll('#btns button, #boardwin .ana2 input, #trackchip').forEach(e => { e.disabled = on; });
+    if (!on) syncInputs();
+  }
   function syncInputs() {
     const i = app.inputs;
     const live = app.live && app.live.sim;
@@ -586,6 +606,7 @@
     if (!app.live) { setStatus('The track toggle works in Live mode. Quick Match closes it automatically from 2 s to 42 s.', 'warn'); return; }
     const sim = app.live.sim; sim.setTrack(!sim.buttons[1], 'user');
   });
+  $('#bwsim').addEventListener('click', () => { runMatch(); });
   $('#resetbtn').addEventListener('click', () => { if (app.live) startLive(); else runMatch(); });
   $('#speed').addEventListener('change', e => { app.speed = +e.target.value; });
   $('#speed').title = 'Playback and Live mode speed';
@@ -636,6 +657,14 @@
     const lm = valAt(inp.LIDAR, t, app.inputs.lidar.mm), lU = valAt(inp['LIDAR:unplugged'], t, app.inputs.lidar.unplugged ? 1 : 0), lN = valAt(inp['LIDAR:noTarget'], t, app.inputs.lidar.noTarget ? 1 : 0);
     s.vals.LIDAR = lU ? 'unplugged' : lN ? 'no target' : Math.round(lm) + ' mm';
     s.vals.POT = '' + Math.round(valAt(inp.POT, t, app.inputs.pot));
+    if (sim.hw) {
+      // a Teensy: only what the sketch read, never the simulator's settings
+      const rd = id => lastEdge(sim.tl.reads[id] || [], t);
+      const us = rd('US'), li = rd('LIDAR'), pot = lastEdge(inp.POT || [], t);
+      s.vals.US = !us ? 'not read' : us[1] < 0 ? 'no echo' : Math.round(us[1]) + ' cm';
+      s.vals.LIDAR = !li ? 'not read' : li[1] < 0 ? 'no reading' : Math.round(li[1]) + ' mm';
+      s.vals.POT = pot ? '' + Math.round(pot[1]) : 'not read';
+    }
     const enc = valAt(inp.ENC, t, 0);
     s.vals.ENC = enc ? (enc > 0 ? '+' : '') + Math.round(enc) + '/s' : '';
     s.states = boardStates(t);
@@ -669,6 +698,16 @@
     $('#gatestate').className = 'gate ' + (!sim ? '' : sim.tl.gate.length ? (gate && gate[1] ? 'open' : 'closed') : 'off');
     // loop rate at cursor
     let lr = '';
+    if (sim && sim.hw) {
+      // Telemetry does not count loop() passes; the gap between library calls is the nearest measure
+      const g = sim.health ? sim.health.gap : 0, quiet = sim.health ? (performance.now() - sim.health.lastFrameAt) / 1000 : 0;
+      const blocked = hw.status === 'streaming' && quiet > 1;
+      $('#looprate').textContent = blocked ? 'calls blocked' : g ? `calls ${g} ms apart` : '';
+      $('#looprate').className = 'lr ' + (blocked ? 'bad' : g > 50 ? 'warn' : 'good');
+      $('#looprate').title = 'Time between me2110 library calls on the Teensy. Telemetry has no loop() count, and every pass through loop() makes library calls.';
+      hwBoardInputs(t); updateWatch(t); return;
+    }
+    $('#looprate').title = '';
     if (sim) {
       const bi = Math.floor(t / 100000) - (app.live ? 1 : 0);
       let b = sim.tl.loops.find(x => x.b === bi);
@@ -1412,6 +1451,11 @@
       const n = k => f.filter(x => x.sev === k).length, err = n('error'), warn = n('warn'), info = n('info');
       const flags = sr.filter(r => r.status === 'flag' || r.status === 'error').length, pass = sr.filter(r => r.status === 'pass').length;
       const parts = [];
+      if (st.sim && st.sim.hw) {
+        box.innerHTML = '<div class="fshead"><b>Showing the Teensy</b> <span>Live data over USB. Quick Match runs the simulator again.</span><span class="grow"></span><button class="btn small fsopen">Open Analysis</button></div>';
+        box.querySelector('.fsopen').addEventListener('click', () => { setPage('sim'); setDock('hw'); });
+        continue;
+      }
       if (st.sim && !err) parts.push(st.viewing ? `<b>Viewing a stress test run</b>` : st.mode === 'live' || st.fromLive ? '<b>Live run</b>' : '<b>Match complete</b>');
       parts.push(err ? `<span class="sev error">${err} error${err > 1 ? 's' : ''}</span>` : '', warn ? `<span class="sev warn">${warn} to check</span>` : '', info ? `<span class="sev info">${info} note${info > 1 ? 's' : ''}</span>` : '');
       if (!err && !warn && st.sim) parts.push('No problems found');
@@ -1525,6 +1569,7 @@
       if (!hw.raf) hw.raf = requestAnimationFrame(hwFrame);
     }
     document.body.classList.toggle('ishw', on && !!hw.session);
+    boardReadOnly(on && !!hw.session);
     hwRender();
   }
   function hwFrame(ts) {

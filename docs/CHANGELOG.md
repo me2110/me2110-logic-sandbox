@@ -8,6 +8,7 @@
 - Connection health: build time of the running sketch, frames per second, dropped frames and a warning when loop() is blocked.
 - State Builder setting **Telemetry** adds the telemetry and watch lines to the generated code.
 - Learn entries for `telemetry()` and `watch()`.
+- With a Teensy connected, the board is read-only: switches and sliders show what the sketch read, sensors the sketch never reads say not read, and the board header shows the time between library calls instead of a loop rate. Back to simulator runs a Quick Match; Show live data returns to the Teensy.
 
 ### Analysis page
 - The Simulation page is now **Analysis**. Findings and Stress tests sit under the timeline instead of on their own tabs.
@@ -22,6 +23,7 @@
 - The first click after typing a state name in the State Builder no longer gets lost.
 - A state's screen reader name no longer goes stale when its timer label clears.
 - After Live mode stops, the run summary reads Live run, not Match complete.
+- The settings gear icon is centered.
 
 ## v0.4 preview (December 2026)
 - State Builder is the first page. Pages: State Builder, Code and Simulation, with a switch that picks which program runs.
