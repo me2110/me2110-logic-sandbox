@@ -53,10 +53,18 @@
     });
     i.addEventListener('change', () => {
       if (attrs.clean) { const f = (attrs.clean === 'var' ? cleanVar(i.value) : G.cleanName(i.value, true)) || value; if (f !== i.value) i.value = f; }
-      onchange(i.value, true);
+      const v = i.value;
+      // Leaving the field by clicking a button in the same editor: the commit redraws the editor, so it
+      // waits until that click has landed. Otherwise the first click after typing a name is lost.
+      if (ptrDown) { let ran = false; const run = () => { if (!ran) { ran = true; onchange(v, true); } }; document.addEventListener('click', () => setTimeout(run, 0), { once: true }); setTimeout(run, 600); }
+      else onchange(v, true);
     });
     return i;
   }
+  let ptrDown = false;
+  document.addEventListener('pointerdown', () => { ptrDown = true; }, true);
+  document.addEventListener('pointerup', () => setTimeout(() => { ptrDown = false; }, 0), true);
+  document.addEventListener('pointercancel', () => { ptrDown = false; }, true);
   // C++ variable names: letters, digits and _, not starting with a digit
   const cleanVar = v => String(v || '').replace(/[^A-Za-z0-9_]+/g, '_').replace(/^[0-9]+/, '').slice(0, 30);
   // State and machine names get one look everywhere: states purple bold caps, machines navy bold caps.
@@ -334,6 +342,7 @@
       g.setAttribute('aria-pressed', selKey === key ? 'true' : 'false');
       g.dataset.nav = key;
       // name = the visible text (so speech commands match what is on screen), description = the full reading
+      if (g.tagName.toLowerCase() !== 'text') g.querySelectorAll('text[id]').forEach(t => t.removeAttribute('id'));   // a timer that went blank keeps no stale id
       const texts = g.tagName.toLowerCase() === 'text' ? [g] : [...g.querySelectorAll('text')].filter(t => t.textContent.trim());
       texts.forEach((t, i) => { t.id = `${uid}t${i}`; if (!/\s$/.test(t.textContent)) t.appendChild(document.createTextNode(' ')); });
       if (g.tagName.toLowerCase() === 'text') g.removeAttribute('aria-labelledby'); else g.setAttribute('aria-labelledby', texts.map(t => t.id).join(' '));
@@ -714,6 +723,7 @@
     box.append(
       chk(st.compMode, v => st.compMode = v, 'Competition mode', 'Outputs run only while the track circuit is closed (robot.competitionMode)'),
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
+      chk(st.telemetry, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables to the Hardware view over USB (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
       el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 10; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
         st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null));
     const vb = $('#bvars'); vb.textContent = '';
@@ -910,7 +920,7 @@
     applyRun();
     const g = keys.size && svg.querySelector('g.hit');
     if (g) { const r = g.getBoundingClientRect(), c = canvas.getBoundingClientRect(); if (r.top < c.top || r.bottom > c.bottom) g.scrollIntoView({ block: 'nearest' }); }
-    if (!keys.size && lines.length) hooks.status(`Line ${lines[0]} is setup or input code, not a state or arrow. It is highlighted in the generated code below.`);
+    if (!keys.size && lines.length) hooks.status(`Line ${lines[0]} is setup or input code, not a state or arrow. It is highlighted in the generated code.`);
   }
   function ownedLines(key) {
     if (!gen) return [];
@@ -973,7 +983,7 @@
     pop.addEventListener('focusin', e => { lastPopFocus = e.target; });
     svg.addEventListener('focusin', e => { const g = e.target.closest && e.target.closest('[data-nav]'); if (g && g.dataset.nav !== navKey) { navKey = g.dataset.nav; svg.querySelectorAll('[data-nav]').forEach(x => x.setAttribute('tabindex', x === g ? '0' : '-1')); } });
     document.addEventListener('keydown', e => {
-      if (!document.body.classList.contains('tab-builder')) return;
+      if (!document.body.classList.contains('page-builder')) return;
       if (e.key === 'Escape' && pop.classList.contains('show')) { pick('p'); return; }
       if (e.target.closest('input, textarea, select')) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(e.shiftKey ? 1 : -1); }
@@ -1012,7 +1022,7 @@
     });
     // paste a diagram file's text or a Builder sketch anywhere outside a text field
     document.addEventListener('paste', e => {
-      if (!document.body.classList.contains('tab-builder') || e.target.closest('input, textarea, select')) return;
+      if (!document.body.classList.contains('page-builder') || e.target.closest('input, textarea, select')) return;
       const text = e.clipboardData && e.clipboardData.getData('text'); if (!text) return;
       if (openText(text, 'the pasted text')) e.preventDefault();
     });
@@ -1070,11 +1080,14 @@
   B.mount = mount;
   B.open = (p, msg) => { app.prev = G.clone(P); $('#brestore').style.display = ''; setProject(p, msg); };
   B.project = () => P;
+  // change the open diagram from outside (the tour's "Do it for me"): one undo step
+  B.mutate = fn => mut(() => fn(P), { insp: true });
   B.setProject = setProject;
   B.generated = () => { if (!gen) gen = G.generate(P); return gen; };
   B.fresh = () => { gen = G.generate(P); problems = G.validate(P); return gen; };
   B.problems = () => problems;
   B.select = key => pick(key);
+  B.selected = () => (pop && pop.classList.contains('show') ? selKey : null);
   B.show = () => { drawCanvas(); renderCode(); };
   B.markRun = markRun;
   B.showLines = showLines;

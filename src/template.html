@@ -289,9 +289,7 @@ input[type=checkbox] { accent-color: var(--md-primary); width: 16px; height: 16p
 .tab.on { color: var(--md-primary); }
 .tab.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--md-primary); }
 .tab .newchip { font-size: 10px; line-height: 16px; font-weight: 700; letter-spacing: .5px; border-radius: 8px; padding: 0 6px; background: var(--buzz); color: #241a00; }
-#builder { display: none; }
-body.tab-builder #builder { display: block; }
-body.tab-builder #codeview { display: none; }
+
 .slot { display: contents; }
 .simbar { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .brow1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 480px); gap: 16px; align-items: start; }
@@ -357,8 +355,8 @@ body.tab-builder #codeview { display: none; }
 .nevertag { font: 500 10.5px var(--sans); fill: #8a5a00; text-anchor: end; }
 .st.hit .stbox, .trl.hit rect { stroke: #e8590c; stroke-width: 3; }
 .tr.hit .trline { stroke: #e8590c; stroke-width: 3; }
-.bl.never .bt { opacity: .45; }
-.bl.never .bn { color: #a3542a; }
+.bl.never { background: rgba(229,83,75,.12); }
+.bl.never .bn { color: #f0a37a; }
 .trline.stub { pointer-events: none; }
 .trline.stub.sel { stroke: #b88600; stroke-width: 2.6; }
 .stbox.anybox { fill: #faf8fc; stroke: var(--st); stroke-dasharray: 6 4; filter: none; }
@@ -470,6 +468,7 @@ body.tab-builder #codeview { display: none; }
 .bl.sel { background: rgba(234,170,0,.18); box-shadow: inset 3px 0 0 var(--buzz); }
 .bn { flex: none; width: 40px; padding-right: 10px; text-align: right; color: #9a9a9a; user-select: none; }
 .bl.sel .bn { color: #fff; }
+.bl.sel .bt, .bl.sel .bt * { color: #fffbeb !important; }
 .bt { white-space: pre; }
 .bcode .c { color: #95a1a2; } .bcode .t { color: #0ca1a6; } .bcode .f { color: #F39C12; } .bcode .s { color: #7fcbcd; } .bcode .k { color: #C586C0; } .bcode .m { color: #569CD6; }
 /* simulator side: linked-code banner and diagram panel */
@@ -551,8 +550,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
 .srcpane { border-right: 1px solid var(--line); }
 .srcview { display: none; flex-direction: column; flex: 1; min-height: 0; }
-body:not(.tab-builder) #codeview { display: flex; }
-body.tab-builder #builder { display: flex; }
+body.page-code #codeview, body.page-builder #builder { display: flex; }
 .phead { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 46px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
 .ptitle { font-weight: 650; font-size: 13px; color: var(--text); padding: 0 6px 0 4px; }
 /* code editor fills its pane */
@@ -631,20 +629,20 @@ body.tab-builder #builder { display: flex; }
 .cnt.bad { background: #fde7e6; color: #b3261e; } .cnt.warn { background: #fdf0d0; color: #7a5200; } .cnt.good { background: #e2f3e7; color: #1e6b3a; }
 .dtools { display: none; align-items: center; gap: 4px; }
 body.dock-timeline .dtools[data-for=timeline] { display: flex; }
-.btonly { display: none !important; } body.tab-builder .btonly { display: inline-flex !important; }
 .dockbody { position: relative; flex: 1; min-height: 0; }
 .dpane { display: none; position: absolute; inset: 0; overflow: auto; }
 .dpane.on { display: block; }
 #timeline { width: 100%; margin: 0; border-radius: 0; background: #fff; }
 .tlbar { padding: 6px 14px 10px; }
 #tlinfo { font-size: 12.5px; color: var(--text2); }
-#findings, #stresslist { max-height: none; overflow: visible; padding: 10px 12px; gap: 6px; }
+#findings, #stresslist { max-height: none; overflow: visible; padding: 4px 12px 10px; gap: 6px; }
+.dsec { border-top: 1px solid var(--line); }
+.dsech { margin: 0; padding: 12px 14px 4px; font: 650 14px var(--sans); color: var(--text); display: flex; align-items: center; gap: 8px; }
 .fitem, .sitem { border-radius: 8px; border-color: var(--line); padding: 8px 12px; }
 .fitem.error { background: #fdf0ef; border-color: #f4c7c3; }
 .sev, .badge { border-radius: 5px; font-size: 10.5px; font-weight: 650; letter-spacing: .5px; }
 #serial { height: auto; min-height: 100%; margin: 0; border-radius: 0; }
 #watch { max-height: none; margin: 0; border-radius: 0; background: #fff; }
-#dp-code .bcode { height: 100%; margin: 0; border-radius: 0; }
 /* status bar */
 .statusbar { display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--surface); border-top: 1px solid var(--line); font-size: 12px; color: var(--text2); min-width: 0; }
 .statusbar .status { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border-radius: 0; background: transparent !important; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
@@ -677,10 +675,6 @@ footer.statusbar { text-align: left; }
 .livebar label { font-size: 0; gap: 0; }
 .livebar label select { font-size: 12.5px; }
 .boardbar .clock { font-size: 18px; min-width: 88px; }
-body.dock-min #app { grid-template-rows: 52px minmax(0, 1fr) 40px 28px; }
-body.dock-min .dockbody, body.dock-min .dockgrip { display: none; }
-body.dock-min #dockmin svg { transform: rotate(180deg); }
-body.dock-min .dtab.on::after { display: none; }
 
 .robotpane { overflow-y: auto; overflow-x: hidden; }
 .robotpane .subbody { flex: none; overflow: visible; min-height: 0; }
@@ -918,12 +912,167 @@ body.tltable-on #timeline, body.tltable-on #tlscroll, body.tltable-on #tltip, bo
 .edwrap:focus-within .edhint { opacity: 1; }
 
 /* touch: drags on the window title bars, grips and timeline belong to the app, not page scrolling */
-.bwhead, .bwgrip, #dockgrip { touch-action: none; }
+.bwhead, .bwgrip { touch-action: none; }
 #timeline { touch-action: pan-y; }
 button, .btn, .tbtn, .lseg button, .lni, select, label { touch-action: manipulation; }
 .bwhead .tbtn.icon { min-width: 36px; min-height: 36px; }
 @media (pointer: coarse) { .bwgrip { width: 28px; height: 28px; } }
 
+
+/* v0.4 pages: State Builder, Code and Analysis share one work area; the source toggle picks what runs */
+#app { grid-template-rows: 52px minmax(0, 1fr) 28px; }
+#main, #dock { grid-row: 2; }
+body:not(.page-sim) #dock { display: none; }
+body.page-sim #main { display: none; }
+.dock { border-top: 0; }
+.srctog { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px; border-radius: 9px; border: 1px solid var(--line2); background: #fff; }
+.srclbl { font: 650 11px var(--sans); letter-spacing: .5px; text-transform: uppercase; color: var(--text3); margin-right: 6px; }
+.srcb { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text2); font: 550 12.5px var(--sans); cursor: pointer; white-space: nowrap; }
+.srcb:hover { color: var(--text); background: var(--hover); }
+.srcb.on { background: var(--accent); color: #fff; }
+.docktabs .srctog { margin: 0 10px 0 6px; flex: none; }
+@media (max-width: 1060px) and (min-width: 761px) { #stressbtn, #livebtn { font-size: 0; gap: 0; padding: 0 11px; } #stressbtn .ic, #livebtn .ic { margin: 0; } }
+.srctog.sm { padding: 2px; margin-left: 10px; }
+.srctog.sm .srcb { height: 22px; padding: 0 8px; font-size: 11.5px; }
+@media (max-width: 760px) { .docktabs .srclbl { display: none; } .docktabs .srctog { padding-left: 3px; } }
+body:not(.page-sim):not(.islive) #livebtn { display: none; }
+/* State Builder: diagram beside its generated code */
+.bmain { flex: 1; min-height: 0; display: flex; }
+.bleft { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.bside { width: clamp(320px, 36%, 600px); display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: #1f272a; }
+.bside[hidden] { display: none; }
+.bsidehead { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+.bsidehead span:first-child { font-weight: 650; font-size: 13px; }
+.bsidesub { font-size: 11.5px; color: var(--text3); }
+.bside .bcode { flex: 1; min-height: 0; height: auto; margin: 0; border-radius: 0; }
+#bcodebtn[aria-pressed=true] { background: var(--accent-weak); color: var(--accent); }
+/* run summary under each editor */
+.fsum { flex: none; border-top: 1px solid var(--line); background: var(--surface); padding: 6px 10px 8px; max-height: 150px; overflow: auto; }
+.fsum[hidden] { display: none; }
+.fshead { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; color: var(--text2); min-height: 28px; }
+.fshead b { color: var(--text); font-weight: 650; }
+.fshead .grow { flex: 1; }
+.fsrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; padding: 2px 6px; border: 0; border-radius: 6px; background: transparent; text-align: left; font: 13px var(--sans); color: var(--text); cursor: pointer; }
+.fsrow:hover { background: var(--hover); }
+.fsrow .sev, .fsrow .badge { flex: none; }
+.fsrow span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tlgo { margin-left: 8px; }
+@media (max-width: 1100px), (max-height: 640px) {
+  #app { min-height: 100vh; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .dock { height: auto; min-height: 80vh; }
+  .dockbody { min-height: 70vh; }
+}
+@media (max-width: 900px) {
+  .bmain { flex-direction: column; }
+  .bside { width: auto; height: 340px; flex: none; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+
+/* v0.4 top bar: keep every control on one line */
+#main { padding: 0; gap: 0; }
+header.appbar { gap: 10px; }
+header.appbar .btn, .segb, .srcb, header.appbar .tbtn { white-space: nowrap; }
+.seg { margin-left: 2px; }
+.runbar { margin-left: 2px; }
+@media (max-width: 1600px) { .libver { display: none; } }
+@media (max-width: 1440px) { .brand .ver { display: none; } }
+@media (max-width: 1520px) and (min-width: 761px) { .brand h1 { font-size: 0; } .brand h1::after { content: 'ME2110'; font-size: 15px; } }
+@media (max-width: 1360px) and (min-width: 761px) { #learnbtn, #boardbtn, #tourbtn { font-size: 0; gap: 0; padding: 0 7px; } }
+
+/* v0.4 guided tour */
+.tourring { position: fixed; z-index: 70; display: none; border-radius: 8px; box-shadow: 0 0 0 2.5px #EAAA00, 0 0 0 9999px rgba(16,24,40,.10); pointer-events: none; transition: left .15s, top .15s, width .15s, height .15s; }
+.tourcard { position: fixed; z-index: 71; display: none; max-height: calc(100vh - 16px); overflow: auto; background: #fff; border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 18px 48px rgba(16,24,40,.25), 0 3px 10px rgba(16,24,40,.1); padding: 12px 16px 14px; font-size: 13.5px; line-height: 20px; color: var(--text); }
+.tourcard.show { display: block; }
+.tourcard.show:not(.dragged) { transition: top .2s ease, left .2s ease; }
+@media (prefers-reduced-motion: reduce) { .tourcard.show { transition: none; } }
+.tchead { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; cursor: grab; touch-action: none; }
+.tcount { font: 650 11px var(--sans); letter-spacing: .5px; text-transform: uppercase; color: var(--text3); white-space: nowrap; }
+.tbar { flex: 1; height: 4px; border-radius: 2px; background: #eceef1; overflow: hidden; }
+.tbar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.trestart { height: 26px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 13px; background: #fff; color: var(--text2); font: 550 12px var(--sans); cursor: pointer; white-space: nowrap; }
+.trestart:hover { color: var(--accent); border-color: var(--accent); }
+.tclose { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--text2); font-size: 20px; line-height: 1; cursor: pointer; }
+.tclose:hover { background: var(--hover); color: var(--text); }
+.tourcard h2 { margin: 2px 0 6px; font: 650 17px/24px var(--sans); color: var(--accent); outline: none; }
+.tbody p { margin: 0 0 8px; } .tbody ul, .tbody ol { margin: 0 0 8px; padding-left: 20px; } .tbody li { margin: 2px 0; }
+.tbody code { font: 12.5px var(--mono); background: #f1f3f5; padding: 0 4px; border-radius: 4px; }
+/* card docked under the state chart: wide, with the animation in its own column */
+.tourcard.show.wide.hasanim { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 20px; align-items: start; }
+.tourcard.wide.hasanim > * { grid-column: 1; }
+.tourcard.wide.hasanim > .tchead, .tourcard.wide.hasanim > .tdock { grid-column: 1 / -1; }
+.tourcard.wide.hasanim > .tanim { grid-column: 2; grid-row: 2 / span 4; margin-top: 4px; }
+.tanim { margin: 4px 0 8px; padding: 8px 8px 6px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfd; }
+.tanim canvas { display: block; width: 100%; }
+.tanim figcaption { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; font-size: 12px; line-height: 17px; color: var(--text2); }
+.tanim figcaption span { flex: 1; }
+.tanim .tplay { flex: none; }
+.ttask { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 8px; padding: 8px 10px; border-radius: 9px; background: #fff8e1; border: 1px solid #f0d78a; }
+.ttask.ok { background: #e7f4ea; border-color: #a9d5b4; }
+.tmark { font-weight: 700; color: #7a5200; } .ttask.ok .tmark { color: #1e6b3a; }
+.tlearns { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.tlearn { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 14px; background: var(--accent-weak); color: var(--accent); font: 550 12.5px var(--sans); cursor: pointer; }
+.tlearn .ic { width: 15px; height: 15px; }
+.tlearn:hover { border-color: var(--accent); }
+.tfoot { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.tfoot .grow { flex: 1; }
+.tnext.pulse { animation: tpulse 1.2s ease-in-out 3; }
+.ttask { position: relative; overflow: hidden; }
+/* short windows: the card shrinks to the free space; the header, task and buttons stay in view while the text scrolls */
+.tourcard.fit { padding-top: 0; padding-bottom: 0; }
+.tourcard.fit > .tchead { position: sticky; top: 0; z-index: 1; background: #fff; padding-top: 12px; }
+.tourcard.fit > .tdock { position: sticky; bottom: 0; z-index: 1; background: #fff; padding-bottom: 14px; box-shadow: 0 -8px 10px -8px rgba(16,24,40,.18); }
+.tourcard.fit > .tdock .ttask { margin-top: 0; }
+.tdock { padding-top: 2px; }
+/* gold pointers: the control the step needs next */
+.tourpt { position: fixed; z-index: 70; width: 34px; height: 22px; pointer-events: none; display: none; filter: drop-shadow(0 1px 1.5px rgba(16,24,40,.45)); }
+.tourpt svg { width: 34px; height: 22px; display: block; animation: tptnudge .9s ease-in-out infinite; }
+.tourpt path { fill: #EAAA00; stroke: #6b4a00; stroke-width: 1.2; stroke-linejoin: round; }
+@keyframes tptnudge { 50% { transform: translateX(-6px); } }
+.tourx { position: fixed; z-index: 70; width: 26px; height: 26px; pointer-events: none; display: none; }
+.tourx svg { width: 26px; height: 26px; display: block; }
+.tourx path { fill: none; stroke: #EAAA00; stroke-width: 4.5; stroke-linecap: round; }
+.tourx path.o { stroke: #fff; stroke-width: 8; }
+@keyframes tourblink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .tourpt svg { animation: none; } }
+.tcover { margin: 4px 0 8px; padding: 7px 10px; border-radius: 9px; background: #eef1f5; border: 1px solid var(--line2); font-size: 13px; }
+.ttrackrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
+.ttrackst { font-size: 12.5px; color: var(--muted, #5b6472); font-weight: 600; }
+.ttrack.pulse { animation: tpulse 1.2s ease-in-out 3; }
+.tautobar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--good, #1f7a3a); display: none; }
+.tourcard.tauto .tautobar { display: block; animation: tautofill 1.4s linear forwards; }
+@keyframes tautofill { to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .tourcard.tauto .tautobar { animation: none; width: 100%; } }
+@keyframes tpulse { 50% { box-shadow: 0 0 0 5px rgba(234,170,0,.45); } }
+#tourbtn .ic { width: 18px; height: 18px; }
+body.touring #tourbtn { background: var(--accent-weak); color: var(--accent); }
+@media (max-width: 760px) { .tourring { box-shadow: 0 0 0 3px #EAAA00; } }
+/* v0.5 hardware view (telemetry) */
+.hwbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px 6px; }
+.hwstatus { font-size: 13px; color: var(--text2); }
+.hwnotice { margin: 4px 14px 6px; padding: 8px 12px; border-radius: 8px; background: #fff8e1; border: 1px solid #f0d78a; font-size: 13px; line-height: 19px; }
+.hwnotice.bad { background: #fdecea; border-color: #f2b8b5; }
+.hwnotice p { margin: 0 0 4px; } .hwnotice p:last-child { margin: 0; }
+.hwhealth { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 4px 14px 8px; font-size: 12.5px; color: var(--text2); }
+.hwhealth b { color: var(--text); font-weight: 650; }
+.hwhealth .bad { color: #b3261e; } .hwhealth .bad b { color: #b3261e; }
+.hwwatch { padding: 0 14px 8px; }
+.hwwatch table { border-collapse: collapse; width: 100%; max-width: 900px; font-size: 13px; }
+.hwwatch th { text-align: left; font: 650 11px var(--sans); letter-spacing: .4px; text-transform: uppercase; color: var(--text3); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.hwwatch td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.hwwatch td.v { font: 600 13px var(--mono); color: var(--accent); }
+.hwnames { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 6px 0; max-width: 420px; }
+.hwnames input { height: 28px; padding: 0 8px; border: 1px solid #868d97; border-radius: 6px; font: 13px var(--mono); }
+.hwnames input:disabled { background: #f4f5f7; color: var(--text2); }
+.hwpaste { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; }
+.hwpaste textarea { flex: 1; min-height: 44px; max-width: 420px; padding: 6px 8px; border: 1px solid #868d97; border-radius: 6px; font: 12.5px var(--mono); }
+.hwhow { margin: 4px 14px 14px; font-size: 13px; line-height: 20px; max-width: 900px; }
+.hwhow summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.hwhow code { font: 12.5px var(--mono); background: #f1f3f5; padding: 0 4px; border-radius: 4px; }
+.hwdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: transparent; vertical-align: 1px; margin-left: 4px; }
+.hwdot.on { background: #1e7b44; } .hwdot.wait { background: #c98a00; } .hwdot.off { background: #9aa1ab; }
+.hwchip .hwdot { margin: 0 2px 0 0; }
+body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-weight: 650; }
+@media (max-width: 1600px) and (min-width: 761px) { #hwchip { font-size: 0; gap: 0; padding: 0 10px; } #hwchip .hwdot { width: 10px; height: 10px; } }
 /* board window: compact layout when the window is too narrow for controls beside the connectors */
 .bwin { max-height: calc(100vh - 16px); }
 .bwbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; border-radius: 0 0 12px 12px; }
@@ -948,29 +1097,33 @@ button, .btn, .tbtn, .lseg button, .lni, select, label { touch-action: manipulat
 <div id="app">
 <header class="appbar">
   <svg class="logo" viewBox="82 134 448 389" role="img" aria-label="ME2110 logo"><polygon fill="#fff" points="414.98 137.92 197.14 137.92 88.22 326.58 197.14 515.24 414.98 515.24 523.91 326.58 414.98 137.92"/><path fill="#231f20" d="M414.98,519.24h-217.85c-1.43,0-2.75-.76-3.46-2l-108.92-188.66c-.71-1.24-.71-2.76,0-4l108.92-188.66c.71-1.24,2.03-2,3.46-2h217.85c1.43,0,2.75.76,3.46,2l108.92,188.66c.71,1.24.71,2.76,0,4l-108.92,188.66c-.71,1.24-2.04,2-3.46,2ZM199.45,511.24h213.23l106.61-184.66-106.61-184.66h-213.23l-106.61,184.66,106.61,184.66Z"/><polygon fill="#3e57a7" points="306.06 326.58 306.06 198.28 267.79 236.55 216.03 184.79 164.28 236.55 216.03 288.31 177.76 326.58 306.06 326.58"/><path fill="#231f20" d="M306.06,329.58h-128.3c-1.21,0-2.31-.73-2.77-1.85s-.21-2.41.65-3.27l36.15-36.15-49.64-49.64c-1.17-1.17-1.17-3.07,0-4.24l51.76-51.76c1.17-1.17,3.07-1.17,4.24,0l49.64,49.64,36.15-36.15c.86-.86,2.15-1.12,3.27-.65,1.12.46,1.85,1.56,1.85,2.77v128.3c0,1.66-1.34,3-3,3ZM185,323.58h118.06v-118.06l-33.15,33.15c-1.13,1.13-3.12,1.13-4.24,0l-49.64-49.64-47.51,47.51,49.64,49.64c1.17,1.17,1.17,3.07,0,4.24l-33.15,33.15Z"/><polygon fill="#fff" points="306.06 326.58 177.76 326.58 216.03 364.85 164.28 416.61 216.03 468.36 267.79 416.61 306.06 454.88 306.06 326.58"/><path fill="#231f20" d="M216.03,471.36c-.77,0-1.54-.29-2.12-.88l-51.76-51.76c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-36.15-36.15c-.86-.86-1.11-2.15-.65-3.27s1.56-1.85,2.77-1.85h128.3c1.66,0,3,1.34,3,3v128.3c0,1.21-.73,2.31-1.85,2.77-1.12.47-2.41.21-3.27-.65l-36.15-36.15-49.64,49.64c-.59.59-1.35.88-2.12.88ZM168.52,416.61l47.51,47.52,49.64-49.64c1.17-1.17,3.07-1.17,4.24,0l33.15,33.15v-118.06h-118.06l33.15,33.15c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64Z"/><polygon fill="#cec46e" points="306.06 326.58 306.06 454.88 344.33 416.61 396.09 468.36 447.85 416.61 396.09 364.85 434.36 326.58 306.06 326.58"/><path fill="#231f20" d="M396.09,471.36c-.8,0-1.56-.32-2.12-.88l-49.64-49.64-36.15,36.15c-.86.86-2.15,1.12-3.27.65-1.12-.46-1.85-1.56-1.85-2.77v-128.3c0-1.66,1.34-3,3-3h128.3c1.21,0,2.31.73,2.77,1.85.46,1.12.21,2.41-.65,3.27l-36.15,36.15,49.64,49.64c.56.56.88,1.33.88,2.12s-.32,1.56-.88,2.12l-51.76,51.76c-.56.56-1.33.88-2.12.88ZM344.33,413.61c.77,0,1.54.29,2.12.88l49.64,49.64,47.52-47.52-49.64-49.64c-.56-.56-.88-1.33-.88-2.12s.32-1.56.88-2.12l33.15-33.15h-118.06v118.06l33.15-33.15c.59-.59,1.35-.88,2.12-.88Z"/><polygon fill="#231f20" points="306.06 326.58 434.36 326.58 396.09 288.31 447.85 236.55 396.09 184.79 344.33 236.55 306.06 198.28 306.06 326.58"/><path fill="#231f20" d="M434.36,329.58h-128.3c-1.66,0-3-1.34-3-3v-128.3c0-1.21.73-2.31,1.85-2.77,1.12-.47,2.41-.21,3.27.65l36.15,36.15,49.64-49.64c1.12-1.13,3.12-1.13,4.24,0l51.76,51.76c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64,36.15,36.15c.86.86,1.12,2.15.65,3.27-.46,1.12-1.56,1.85-2.77,1.85ZM309.06,323.58h118.06l-33.15-33.15c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-47.51-47.51-49.64,49.64c-1.17,1.17-3.07,1.17-4.24,0l-33.15-33.15v118.06Z"/></svg>
-  <div class="brand"><h1>ME2110 Logic Sandbox</h1><span class="ver">v0.3 preview</span></div>
-  <nav class="seg" role="tablist" aria-label="Views">
-    <button class="segb on" id="tab-code" role="tab" aria-selected="true">Code</button>
-    <button class="segb" id="tab-builder" role="tab" aria-selected="false">State Builder</button>
+  <div class="brand"><h1>ME2110 Logic Sandbox</h1><span class="ver">v0.5 preview</span></div>
+  <nav class="seg" role="tablist" aria-label="Pages">
+    <button class="segb on" id="tab-builder" role="tab" aria-selected="true" aria-controls="builder">State Builder</button>
+    <button class="segb" id="tab-code" role="tab" aria-selected="false" aria-controls="codeview" tabindex="-1">Code</button>
+    <button class="segb" id="tab-sim" role="tab" aria-selected="false" aria-controls="dock" tabindex="-1">Analysis</button>
   </nav>
   <div class="runbar" id="simbar">
     <button id="run" class="btn primary" title="Ctrl+Enter"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Quick Match</button>
-    <button id="stressbtn" class="btn gold"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6v2h-1v4.6l5.2 8.9A1.7 1.7 0 0 1 17.7 21H6.3a1.7 1.7 0 0 1-1.5-2.5L10 9.6V5H9zm3 7.4L9.4 15h5.2z"/></svg>Run stress tests</button>
-    <button id="livebtn" class="btn"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg><span>Live mode</span></button>
+    <button id="stressbtn" class="btn gold" title="Stress tests: rerun the program under rough competition conditions"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6v2h-1v4.6l5.2 8.9A1.7 1.7 0 0 1 17.7 21H6.3a1.7 1.7 0 0 1-1.5-2.5L10 9.6V5H9zm3 7.4L9.4 15h5.2z"/></svg>Stress tests</button>
+    <button id="hwchip" class="btn hwchip" hidden title="Live data from the Teensy: open Analysis, Hardware"><span class="hwdot on" aria-hidden="true"></span><span id="hwchiptxt">Hardware</span></button>
+    <button id="livebtn" class="btn" title="Live mode: run the program continuously and change inputs by hand"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg><span>Live mode</span></button>
   </div>
   <div class="grow"></div>
+  <button id="tourbtn" class="tbtn" title="Guided tour: build a small robot program step by step"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>Tour</button>
   <button id="learnbtn" class="tbtn" title="Library reference and concepts with live demos" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5a.5.5 0 0 0 0 1H20v3H7.5A2.5 2.5 0 0 1 5 19.5zm2 0v12.55A2.5 2.5 0 0 1 7.5 17H18V4H7.5a.5.5 0 0 0-.5.5zM9 7h7v2H9z"/></svg>Learn</button>
   <button id="boardbtn" class="tbtn" title="Show or hide the driver board window" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zm2 2h4v6H7zm6 0h4v2h-4zm0 4h4v2h-4z"/></svg>Board</button>
-  <span class="libver" title="Simulated library and controller">me2110 v1.1.0 · Teensy 4.1</span>
+  <span class="libver" title="Simulated library and controller">me2110 v1.2.0 · Teensy 4.1</span>
   <button id="helpbtn" class="iconbtn" title="How it works" aria-label="How it works"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.8-.9.9c-.7.7-1.2 1.3-1.2 2.9h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3c.4-.4.6-.9.6-1.4a2 2 0 0 0-4 0H8a4 4 0 0 1 8 0c0 .9-.4 1.7-.9 2.2z"/></svg></button>
 </header>
 <main class="work" id="main">
   <section class="pane srcpane">
-    <div id="codeview" class="srcview" aria-label="Sketch">
+    <div id="codeview" class="srcview" role="tabpanel" aria-labelledby="tab-code">
       <div class="phead">
         <span class="ptitle">Sketch</span>
         <select id="examples" class="sel" aria-label="Load an example"><option value="">Examples…</option></select>
         <label class="tbtn filebtn" title="Open an .ino sketch or a saved scenario">Open<input id="fileinput" type="file" accept=".ino,.cpp,.txt,.json"></label>
+        <button id="ccopy" class="tbtn accent" title="Copy the sketch to paste into the Arduino IDE"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v11h-2V5H9zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>Copy for Arduino IDE</button>
         <button id="savescen" class="tbtn" title="Copy the sketch, input script and starting conditions as one block of text">Copy scenario</button>
         <button id="restore" class="tbtn" style="display:none" title="Bring back the sketch that was replaced">Restore previous</button>
         <div class="grow"></div>
@@ -978,14 +1131,16 @@ button, .btn, .tbtn, .lseg button, .lni, select, label { touch-action: manipulat
       </div>
       <div id="importbanner" class="genbanner"><span>This sketch contains a State Builder diagram.</span><button id="imp-open" class="btn small">Open in Builder</button></div>
       <div class="ed"><div class="gw"><div id="gutter"></div></div><div class="edwrap"><div id="hl"></div><pre id="codehl" aria-hidden="true"></pre><div id="ltags" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Sketch code" aria-describedby="edhelp"></textarea><span id="edhelp" class="edhint">Tab indents · Esc then Tab leaves the editor</span></div></div>
+      <div id="fsum-code" class="fsum" role="region" aria-label="Run results" hidden></div>
     </div>
-    <div id="builder" class="srcview" aria-label="State Builder">
+    <div id="builder" class="srcview" role="tabpanel" aria-labelledby="tab-builder">
       <div class="phead">
         <input id="bpname" class="bpname" type="text" maxlength="60" aria-label="Diagram: project name" title="Project name: appears at the top of the generated code">
         <span class="vsep"></span>
         <button id="baddm" class="tbtn">+ Machine</button><button id="badds" class="tbtn">+ State</button><button id="baddv" class="tbtn">+ Variable</button>
         <button id="bundo" class="tbtn icon" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic" viewBox="0 0 24 24"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z"/></svg></button><button id="bredo" class="tbtn icon" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic" viewBox="0 0 24 24"><path d="M11.5 8c2.6 0 5 1 6.9 2.6L22 7v9h-9l3.6-3.6A8 8 0 0 0 3.9 16l-2.4-.8A10.5 10.5 0 0 1 11.5 8z"/></svg></button>
         <div class="grow"></div>
+        <button id="bcodebtn" class="tbtn" aria-pressed="true" aria-controls="bside" title="Show or hide the generated code beside the diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6z"/></svg>Code</button>
         <select id="bexamples" class="sel" aria-label="Load an example diagram"><option value="">Examples…</option></select>
         <button id="bcopy" class="tbtn accent" title="Copy the generated sketch, including the saved diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v11h-2V5H9zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>Copy for Arduino IDE</button>
         <div class="menuwrap"><button class="tbtn icon" data-menu="bsetmenu" title="Project settings" aria-label="Project settings"><svg class="ic" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
@@ -1002,37 +1157,62 @@ button, .btn, .tbtn, .lseg button, .lni, select, label { touch-action: manipulat
             <button id="brestore" class="mitem" style="display:none">Restore previous diagram</button>
           </div></div>
       </div>
-      <div id="bprobs"></div>
+      <div id="bprobs" tabindex="0" role="region" aria-label="Diagram problems"></div>
+      <div class="bmain"><div class="bleft">
       <div id="bcanvas" aria-label="State diagram"><svg id="bsvg" tabindex="-1" role="group" aria-label="State diagram" aria-describedby="bkbhelp"></svg><span id="bkbhelp" class="sr-only">Arrow keys move between machines, states and arrows. Enter opens the editor for the item. Shift plus an arrow key moves a state. Delete removes the item. In the editor, Escape returns to the diagram.</span></div>
       <div id="bpop" class="bpop" role="dialog" aria-label="Edit selection"><div class="bpophead"><b id="bpoptitle"></b><span id="bpopsub"></span><button id="bpopclose" class="bdel" title="Close (Esc)" aria-label="Close">×</button></div><div id="binsp"></div></div>
       <div id="bvars" class="bvarstrip" aria-label="Variables"></div>
+      </div>
+      <aside id="bside" class="bside" aria-label="Generated code"><div class="bsidehead"><span>Generated code</span><span class="bsidesub">Click a line to find its state or arrow</span></div><div id="bcode" class="bcode" role="region" tabindex="0" aria-label="Generated code"></div></aside>
+      </div>
+      <div id="fsum-builder" class="fsum" role="region" aria-label="Run results" hidden></div>
     </div>
   </section>
 </main>
-<section class="dock" id="dock" aria-label="Results">
-  <div class="dockgrip" id="dockgrip" title="Drag to resize" role="separator" aria-orientation="horizontal"></div>
+<section class="dock" id="dock" role="tabpanel" aria-labelledby="tab-sim">
   <div class="docktabs">
-    <div class="dtablist" role="tablist" aria-label="Results">
-    <button class="dtab on" data-dock="timeline" role="tab">Timeline</button>
-    <button class="dtab" data-dock="findings" role="tab">Findings <span class="cnt" id="cnt-findings"></span></button>
-    <button class="dtab" data-dock="stress" role="tab">Stress tests <span class="cnt" id="cnt-stress"></span></button>
+    <div class="dtablist" role="tablist" aria-label="Analysis views">
+    <button class="dtab on" data-dock="timeline" role="tab">Timeline <span class="cnt" id="cnt-tl"></span></button>
     <button class="dtab" data-dock="serial" role="tab">Serial Monitor</button>
     <button class="dtab" data-dock="watch" role="tab">Variables</button>
     <button class="dtab" data-dock="script" role="tab">Input script <span class="cnt" id="cnt-script"></span></button>
-    <button class="dtab btonly" data-dock="code" role="tab">Generated code</button>
+    <button class="dtab" data-dock="hw" role="tab">Hardware <span class="hwdot" id="hwdot" aria-hidden="true"></span></button>
     </div>
     <div class="grow"></div>
+    <div class="srctog" role="radiogroup" aria-labelledby="srclbl" title="Which program the board, timeline and results come from">
+      <span id="srclbl" class="srclbl">Simulate</span>
+      <button class="srcb on" id="src-builder" data-src="builder" role="radio" aria-checked="true">State Builder</button>
+      <button class="srcb" id="src-code" data-src="code" role="radio" aria-checked="false" tabindex="-1">Code</button>
+    </div>
     <div class="dtools" data-for="timeline"><button id="tltablebtn" class="btn small" aria-pressed="false" title="Show the timeline as a table of events">Table</button><span class="vsep"></span><button id="zoommatch" class="btn small" title="Zoom to the match">Match</button><button id="zoomfit" class="btn small" title="Zoom to the whole run">Fit</button><button id="zoomin" class="btn small" aria-label="Zoom in">+</button><button id="zoomout" class="btn small" aria-label="Zoom out">−</button></div>
-    <button id="dockmin" class="tbtn icon" title="Collapse or expand the results panel" aria-label="Collapse results panel"><svg class="ic" viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
   </div>
   <div class="dockbody">
-    <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200" tabindex="0" role="slider" aria-label="Timeline cursor" aria-describedby="tlkbhelp"></canvas><div id="tlscroll" class="tlscroll"><div class="tltrack" id="tltrack"><div id="tlthumb" class="tlthumb" tabindex="0" role="scrollbar" aria-controls="timeline" aria-orientation="horizontal" aria-label="Timeline scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><span id="tlkbhelp" class="sr-only">Left and right arrow keys jump to the previous or next change. Page Up and Page Down move one second. Home and End go to the start and end of the run. The Table button lists every change as text.</span><div id="tltable" class="tltable" hidden></div><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see what changed and which line did it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div></div>
-    <div class="dpane" id="dp-findings"><div id="findings"></div></div>
-    <div class="dpane" id="dp-stress"><div id="stresslist"></div></div>
+    <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200" tabindex="0" role="slider" aria-label="Timeline cursor" aria-describedby="tlkbhelp"></canvas><div id="tlscroll" class="tlscroll"><div class="tltrack" id="tltrack"><div id="tlthumb" class="tlthumb" tabindex="0" role="scrollbar" aria-controls="timeline" aria-orientation="horizontal" aria-label="Timeline scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><span id="tlkbhelp" class="sr-only">Left and right arrow keys jump to the previous or next change. Page Up and Page Down move one second. Home and End go to the start and end of the run. The Table button lists every change as text.</span><div id="tltable" class="tltable" hidden></div><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see what changed and which line did it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div>
+      <section class="dsec" id="sec-findings" aria-labelledby="h-findings"><h2 class="dsech" id="h-findings">Findings <span class="cnt" id="cnt-findings"></span></h2><div id="findings"></div></section>
+      <section class="dsec" id="sec-stress" aria-labelledby="h-stress"><h2 class="dsech" id="h-stress">Stress tests <span class="cnt" id="cnt-stress"></span></h2><div id="stresslist"></div></section>
+    </div>
     <div class="dpane" id="dp-serial"><div id="serial"></div></div>
     <div class="dpane" id="dp-watch"><div id="watch"></div></div>
+    <div class="dpane" id="dp-hw">
+      <div class="hwbar">
+        <button id="hwconnect" class="btn primary">Connect Teensy</button>
+        <button id="hwshow" class="btn" hidden>Show live data</button>
+        <span id="hwstatus" class="hwstatus" role="status" aria-live="polite">Not connected</span>
+      </div>
+      <div id="hwnotice" class="hwnotice" hidden></div>
+      <div id="hwhealth" class="hwhealth" role="group" aria-label="Connection health"></div>
+      <div id="hwwatch" class="hwwatch"></div>
+      <details class="hwhow"><summary>How to connect a Teensy</summary>
+        <ol>
+          <li>Use the me2110 library v1.2.0 or later. Add <code>robot.telemetry(true);</code> to <code>setup()</code>, plus <code>robot.watch("name", variable);</code> for each state or variable to see. In the State Builder, check <b>Telemetry</b> in the ⚙ settings and these lines are written for you.</li>
+          <li>Upload from the Arduino IDE as usual, then close the Arduino IDE Serial Monitor. Only one program can use the port.</li>
+          <li>Press <b>Connect Teensy</b> and pick the Teensy once. After each upload the sandbox reconnects on its own.</li>
+          <li>The board, timeline, Serial Monitor and the State Builder diagram follow the robot. Names for enum states come from the code on the page picked by the Simulate switch, or can be typed here.</li>
+        </ol>
+        <p>Works in Chrome and Edge on a computer. Telemetry shows what the code commanded and what it read. A motor that is commanded on with the gate open but does not turn points to wiring, power or the mechanism.</p>
+      </details>
+    </div>
     <div class="dpane" id="dp-script"><div class="snote2">Runs in every match. Use it for switches and sensor changes the robot would see on the track.</div><div id="scriptrows"></div><div class="scriptbar"><button id="addrow" class="tbtn">+ At a time</button><button id="addtrig" class="tbtn">+ When an output changes</button></div></div>
-    <div class="dpane" id="dp-code"><div id="bcode" class="bcode" role="region" tabindex="0" aria-label="Generated code"></div></div>
   </div>
 </section>
 <footer class="statusbar"><div id="status" class="status" role="status" aria-live="polite"></div><span class="sbright">Tests code logic, not wiring · 1 ms minimum per loop() pass · ME2110, Georgia Tech</span></footer>
@@ -1040,6 +1220,10 @@ button, .btn, .tbtn, .lseg button, .lni, select, label { touch-action: manipulat
 <div id="boardwin" class="bwin" role="dialog" aria-label="Virtual driver board">
   <div class="bwhead" id="bwhead">
     <span class="bwtitle">Driver board</span>
+    <div class="srctog sm" role="radiogroup" aria-label="Simulate" title="Which program runs on the board">
+      <button class="srcb on" id="bsrc-builder" data-src="builder" role="radio" aria-checked="true">State Builder</button>
+      <button class="srcb" id="bsrc-code" data-src="code" role="radio" aria-checked="false" tabindex="-1">Code</button>
+    </div>
     <div class="bwclock"><span class="clock" id="matchclock">—</span><span class="clocksub" id="simclock"></span></div>
     <span id="gatestate" class="gate"></span>
     <span id="looprate" class="lr"></span>
@@ -1086,26 +1270,43 @@ button, .btn, .tbtn, .lseg button, .lni, select, label { touch-action: manipulat
   <div class="bwgrip" id="bwgrip" title="Drag to resize" aria-hidden="true"></div>
 </div>
 <div id="help" role="dialog" aria-modal="true" aria-label="How the Logic Sandbox works"><div class="card">
-  <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.3 preview</span></h2>
+  <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.5 preview</span></h2>
   <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.1.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
+  <p><b>New here?</b> The <b>Tour</b> button in the top bar walks through a first robot program in about 10 minutes: inputs and outputs, states and arrows, a deliberate mistake and its fix, the timeline, the input script and contact bounce.</p>
+  <h3>Three pages</h3>
+  <ul>
+    <li><b>State Builder</b> builds the robot logic as a state diagram. The generated Arduino code sits beside it (<b>Code</b> button shows or hides it).</li>
+    <li><b>Code</b> holds a sketch typed by hand or pasted from the Arduino IDE.</li>
+    <li><b>Analysis</b> holds the results of a run: the Timeline with the Findings and Stress tests under it, the Serial Monitor, Variables, the Input script and the Hardware view of a real Teensy. Quick Match and Stress tests open it.</li>
+  </ul>
+  <p>The <b>Simulate</b> switch on the Analysis page and on the board picks which program the board and the Analysis page show: the State Builder diagram or the Code sketch. Pressing <b>Quick Match</b> or <b>Stress tests</b> on the State Builder or Code page runs that page's program, sets the switch to match, and opens the Analysis page. Each program keeps its own last run, so the switch flips between them without running again. The input script is shared by both, so the same match can be compared one against the other.</p>
   <h3>Basic workflow</h3>
   <ol>
-    <li>Paste the sketch from the Arduino IDE, or open the .ino file.</li>
-    <li>Set the starting conditions under Inputs (switch positions, sensor distances).</li>
-    <li>Add input script rows for anything that changes during a match. For example, close Button 4 1.5 s after Motor 2 starts, to stand in for an arm reaching its limit switch.</li>
+    <li>Draw the diagram on the State Builder page, or paste a sketch on the Code page.</li>
+    <li>Set the starting conditions on the board (switch positions, sensor distances). The <b>Board</b> button shows or hides it on every page.</li>
+    <li>Add input script rows on the Analysis page for anything that changes during a match. For example, close Button 4 1.5 s after Motor 2 starts, to stand in for an arm reaching its limit switch.</li>
     <li>Press <b>Quick Match</b>. Power is connected at 0 s, as during the 3:00 setup window, so setup() runs while the robot sits on the track. The track closes from 2 s to 42 s (one 40 s match). On the track, the wait between power and activation is usually minutes; the <i>Long wait before activation</i> stress test covers that case.</li>
-    <li>While typing, suggestions appear for library functions, Arduino functions and the sketch's own names. Arrow keys choose, Enter or Tab accepts, Esc closes, and Ctrl+Space opens the list on demand.</li>
-    <li>Read the Findings, then use the timeline. Clicking any change highlights the line of code that caused it.</li>
-    <li>Moving through the timeline: the mouse wheel zooms, Shift + wheel or a sideways trackpad swipe scrolls, and the bar under the timeline scrolls by dragging, clicking or with the arrow keys.</li>
-    <li>Press <b>Run stress tests</b> to repeat the match under seven competition conditions and compare the results.</li>
+    <li>The bar under the editor sums up the run and lists the top findings. Click a finding to see its lines or states, or <b>Open Analysis</b> for everything.</li>
+    <li>On the timeline, click any change to see what caused it, then <b>Show line</b> to jump to that line in the code or the diagram. The mouse wheel zooms, Shift + wheel or a sideways trackpad swipe scrolls, and the bar under the timeline scrolls by dragging, clicking or with the arrow keys.</li>
+    <li>Press <b>Stress tests</b> to repeat the match under seven competition conditions and compare the results.</li>
+    <li>While typing code, suggestions appear for library functions, Arduino functions and the sketch's own names. Arrow keys choose, Enter or Tab accepts, Esc closes, and Ctrl+Space opens the list on demand.</li>
+    <li><b>Copy for Arduino IDE</b> on either page copies the program to paste into the Arduino IDE.</li>
   </ol>
   <h3>Live mode</h3>
-  <p>Runs in real time. Toggle switches, move sliders, and press <b>Start Live Match</b> to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed.</p>
+  <p>On the Analysis page. Runs in real time. Toggle switches, move sliders, and press <b>Start Live Match</b> on the board to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed. Live mode keeps running on the other pages, so the diagram or the code can be watched while it runs.</p>
+  <h3>Hardware: a real Teensy, live</h3>
+  <p>On the Analysis page, <b>Hardware</b> tab. With the me2110 library v1.2.0, a sketch that calls <code>robot.telemetry(true)</code> streams the running robot over USB: what the code commanded, the competition gate, the track, the inputs the sketch read, the encoder, and the variables named with <code>robot.watch()</code>. The board, timeline, Serial Monitor and the State Builder diagram follow the robot as they do in a simulation.</p>
+  <ul>
+    <li>Upload from the Arduino IDE, close its Serial Monitor, then press <b>Connect Teensy</b>. Chrome or Edge on a computer.</li>
+    <li>Enum states show by name when the code on the page picked by the <b>Simulate</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
+    <li>In the State Builder, check <b>Telemetry</b> in the ⚙ settings to add the telemetry and watch lines to the generated code.</li>
+    <li>A commanded output that does not move the robot, with the gate open, points to wiring, power or the mechanism rather than the code.</li>
+  </ul>
   <h3>State Builder</h3>
-  <p>Builds a sketch from a state diagram instead of typed code. Each <b>machine</b> is one job that runs side by side with the others. Each <b>state</b> lists the outputs that are on while the machine is in it. Each <b>arrow</b> moves the machine to the next state when its conditions are true. The Builder writes plain Arduino code with switch/case and millis(), never delay(), and shows it beside the diagram.</p>
-  <p>The State Builder has the same Quick Match, stress tests, Live mode, board, inputs and timeline as the Code tab. The current state of each machine lights up on the diagram as the timeline plays, and states that never ran are marked. Clicking a finding flashes the states and arrows it points to. Each tab keeps its own run and input script; the Builder's script is saved with the diagram. <b>Copy for Arduino IDE</b> copies the sketch with the diagram saved in a comment block at the end, so pasting the sketch back reopens the diagram. <b>Edit as code</b> moves the generated code into the Code tab to change by hand.</p>
+  <p>Builds a sketch from a state diagram instead of typed code. Each <b>machine</b> is one job that runs side by side with the others. Each <b>state</b> lists the outputs that are on while the machine is in it. Each <b>arrow</b> moves the machine to the next state when its conditions are true. The Builder writes plain Arduino code with switch/case and millis(), never delay().</p>
+  <p>The current state of each machine lights up on the diagram as the timeline plays, and states that never ran are marked. Clicking a finding flashes the states and arrows it points to. <b>Copy for Arduino IDE</b> copies the sketch with the diagram and the input script saved in a comment block at the end, so pasting the sketch back reopens the diagram. <b>Edit as code</b> (in the ⋯ menu) moves the generated code to the Code page to change by hand.</p>
   <h3>Learn</h3>
-  <p><b>Learn</b> in the top bar opens a reference window that can be moved, resized and minimized like the board. <b>Library</b> covers every me2110 function and the Arduino basics used with it. <b>Concepts</b> covers loop timing, state machines, edge detection, debouncing, smoothing, hysteresis and timeouts. Each page has a live demo, notes on what to watch for, an example sketch that opens in the Code tab, and for concepts a pattern that opens in the State Builder.</p>
+  <p><b>Learn</b> in the top bar opens a reference window that can be moved, resized and minimized like the board. <b>Library</b> covers every me2110 function and the Arduino basics used with it. <b>Concepts</b> covers loop timing, state machines, edge detection, debouncing, smoothing, hysteresis and timeouts. Each page has a live demo, notes on what to watch for, an example sketch that opens on the Code page, and for concepts a pattern that opens in the State Builder.</p>
   <h3>What is simulated</h3>
   <ul>
     <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>

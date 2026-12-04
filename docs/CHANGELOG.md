@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.5 preview (December 2026)
+
+### Hardware: a real Teensy, live
+- Hardware tab on the Analysis page. With me2110 library v1.2.0 and `robot.telemetry(true)`, a running Teensy streams over USB (Web Serial, Chrome or Edge): commanded outputs, the competition gate, the track, the inputs the sketch read, the encoder, and variables named with `robot.watch()`.
+- The board, timeline, Serial Monitor, Variables panel and State Builder diagram follow the real robot. Enum states show by name from the sketch on the page, or from names typed or pasted in the Hardware tab.
+- Connection health: build time of the running sketch, frames per second, dropped frames and a warning when loop() is blocked.
+- State Builder setting **Telemetry** adds the telemetry and watch lines to the generated code.
+- Learn entries for `telemetry()` and `watch()`.
+
+### Analysis page
+- The Simulation page is now **Analysis**. Findings and Stress tests sit under the timeline instead of on their own tabs.
+- Quick Match and Stress tests open the Analysis page on the timeline. A run that stops on an error stays on the editor page, where the error line is marked.
+- The **Simulate** switch moved from the top bar to the Analysis page and the board window.
+
+### Guided tour
+- 21 steps from inputs and outputs to the same program as code. Live mode steps for the track circuit, gold arrows at the control each step needs, a blinking + handle and a gold X for drawing arrows, and animations in the cards.
+- The tour resumes where it was left, with a Restart option. The card stays clear of the editors and the timeline.
+
+### Fixes
+- The first click after typing a state name in the State Builder no longer gets lost.
+- A state's screen reader name no longer goes stale when its timer label clears.
+- After Live mode stops, the run summary reads Live run, not Match complete.
+
+## v0.4 preview (December 2026)
+- State Builder is the first page. Pages: State Builder, Code and Simulation, with a switch that picks which program runs.
+- Copy for Arduino IDE on the Code page.
+- Guided tour, first version.
+
 ## v0.3 preview (December 2026)
 
 ### Learn

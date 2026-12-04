@@ -908,6 +908,83 @@ void loop() {
   see: ['encoderCount', 'doEncoder'],
 });
 
+add({
+  id: 'telemetry', group: 'Telemetry', nav: 'telemetry()', title: 'robot.telemetry(enabled)', keys: 'telemetry hardware live usb serial sandbox stream connect teensy',
+  sig: 'void telemetry(bool enabled)',
+  sum: 'Lets the Logic Sandbox show the running robot live over USB: what the code commanded, the competition gate, the track, the inputs the sketch read, and any [[watch|watched]] variables. Library v1.2.0.',
+  params: [['enabled', 'bool', '`true` allows streaming. Off by default.']],
+  how: [
+    'Call once in `setup()`. Nothing is sent until the sandbox asks for it: on the Analysis page, **Hardware** tab, press **Connect Teensy**.',
+    'Data goes out during library calls (`moveMotor`, `readButton`, `trackCircuit`, ...), which every ME2110 sketch makes on each pass through `loop()`. A snapshot goes out every 50 ms, and every change of a watched variable or a commanded output goes out with the time of the call that saw it.',
+    'The sketch\'s own `Serial.print` text still appears, in the sandbox\'s Serial Monitor tab.',
+  ],
+  watch: [
+    'Close the Arduino IDE Serial Monitor while the sandbox is connected. Only one program can hold the port.',
+    'A sketch stuck in `delay()` or a long `while` loop makes no library calls, so nothing is sent. The sandbox reports this as blocked, which is itself a useful clue.',
+    'Telemetry reports the value the sketch last read. It never reads a sensor on its own, so it does not change the sketch\'s timing.',
+    'Needs Chrome or Edge on a computer. On the competition track there is no USB host, so nothing is ever sent.',
+  ],
+  trade: ['Streaming costs well under 0.1 % of the Teensy\'s time and never waits on USB: a frame that does not fit is dropped and counted in the sandbox.'],
+  code: `#include <me2110.h>
+me2110 robot;
+
+enum DriveState { WAIT, FORWARD };
+DriveState driveState = WAIT;
+
+void setup() {
+  robot.competitionMode(true);   // outputs run only while the track is closed
+  robot.telemetry(true);         // let the Logic Sandbox stream this robot
+  robot.watch("driveState", driveState);
+}
+
+void loop() {
+  if (driveState == WAIT && robot.trackCircuit() == 1) driveState = FORWARD;
+  robot.moveMotor(1, 1, driveState == FORWARD ? 200 : 0);
+}
+`,
+  builder: { text: 'Check **Telemetry** in the diagram settings (⚙). The generated sketch then calls `robot.telemetry(true)` and watches every machine and variable.' },
+  see: ['watch', 'competitionMode', 'serial'],
+});
+
+add({
+  id: 'watch', group: 'Telemetry', nav: 'watch()', title: 'robot.watch(name, variable)', keys: 'watch telemetry variable state hardware live name enum',
+  sig: 'void watch(const char *name, T &variable)',
+  sum: 'Shows a global number, bool or enum in the Logic Sandbox while the robot runs. Up to 16. Library v1.2.0, with [[telemetry|telemetry()]] on.',
+  params: [['name', 'text in quotes', 'The label the sandbox shows. Use the variable\'s own name so the sandbox can match it to the sketch.'], ['variable', 'global variable', 'An int, long, float, bool or enum variable. Not a String, array or struct.']],
+  how: [
+    'Call in `setup()`, once per variable. The library remembers where the variable lives and sends its value whenever it changes.',
+    'Enums show by member name, such as `FORWARD`, when the sketch is open in the sandbox. Without the sketch, the Hardware tab can name the states: type a name for each value, or paste the enum line.',
+    'An enum variable becomes a state row on the timeline and lights up the matching state on the State Builder diagram.',
+  ],
+  watch: [
+    'A value that changes and changes back between two library calls is never seen. In practice every state makes a library call.',
+    'The name must match the variable in the sketch for the sandbox to find its enum names. The State Builder writes matching names automatically.',
+  ],
+  code: `#include <me2110.h>
+me2110 robot;
+
+int presses = 0;
+bool armed = false;
+
+void setup() {
+  robot.debounceInputs(10);      // a switch must hold steady 10 ms to count
+  robot.telemetry(true);
+  robot.watch("presses", presses);
+  robot.watch("armed", armed);
+}
+
+void loop() {
+  static int last = 0;
+  int now = robot.readButton(4);
+  if (now == 1 && last == 0) presses = presses + 1;   // count each press once
+  last = now;
+  armed = presses >= 3;
+  robot.digital(1, armed ? 1 : 0);
+}
+`,
+  see: ['telemetry', 'edge'],
+});
+
 // ------------------------------------------------------------------ Arduino basics
 add({
   id: 'millis', group: 'Arduino basics', nav: 'millis()', title: 'millis()', keys: 'time timer elapsed clock unsigned long non-blocking',

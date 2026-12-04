@@ -302,6 +302,10 @@
   function validate(p) {
     const out = [], add = (sev, msg, ref) => out.push({ sev, msg, ref });
     const mn = new Map();
+    if (p.settings && p.settings.telemetry) {
+      const nw = p.machines.filter(m => m.states.length).length + p.vars.length;
+      if (nw > 16) add('warn', `Telemetry watches ${nw} machines and variables, but the library streams 16. The first 16 appear in the Hardware view.`, 'p');
+    }
     p.vars.forEach(v => {
       if (!/^[A-Za-z_]\w*$/.test(v.name)) add('error', `Variable name "${v.name}" must start with a letter and use only letters, digits and _.`, 'p');
       else if (RESERVED.has(v.name)) add('error', `"${v.name}" is already used by the generated code. Pick another variable name.`, 'p');
@@ -561,6 +565,11 @@
     if (u.sensors.has('enc')) { C('  attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);', 'encoder channel A', 'in', 66); C('  attachInterrupt(digitalPinToInterrupt(3), encHandler, CHANGE);', 'encoder channel B', 'in', 66); }
     if (p.settings.debounceOn !== false && +p.settings.debounce > 0) C(`  robot.debounceInputs(${Math.round(+p.settings.debounce)});`, `a switch must hold steady ${Math.round(+p.settings.debounce)} ms to count`, 'p', 38);
     if (p.settings.compMode) C('  robot.competitionMode(true);', 'outputs run only while the track is closed', 'p', 38);
+    if (p.settings.telemetry) {
+      C('  robot.telemetry(true);', 'the Logic Sandbox Hardware view can stream this robot', 'p', 38);
+      for (const m of p.machines) if (m.states.length) C(`  robot.watch("${names[m.id].stateVar}", ${names[m.id].stateVar});`, `${m.name} state, live in the Hardware view`, 'm:' + m.id, 38);
+      for (const v of p.vars) C(`  robot.watch("${v.name}", ${v.name});`, 'live in the Hardware view', 'p', 38);
+    }
     for (const m of p.machines) if (m.states.length) C(`  ${names[m.id].enter}(${memberOf(m, m.init)});`, `${m.name} starts in ${stateById(m, m.init).name}`, 'm:' + m.id, 38);
     E('}', 'p');
     E('', '');

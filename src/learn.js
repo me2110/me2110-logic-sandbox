@@ -284,7 +284,7 @@ LEARN.mount = function (hooks) {
   function codeBlock(src, opts = {}) {
     const pre = h('pre', { class: 'lcode', tabindex: '0', 'aria-label': 'Example sketch', html: hooks.highlight(src) });
     const copy = kit.btn('Copy', async () => { try { await navigator.clipboard.writeText(src); copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy', 1400); } catch (_) { copy.textContent = 'Copy blocked'; } });
-    const open = opts.open ? kit.btn('Open in Code tab', () => { hooks.openSketch(src, opts.script || [], opts.title); S.min = true; place(); save(); }, 'primary') : null;
+    const open = opts.open ? kit.btn('Open on the Code page', () => { hooks.openSketch(src, opts.script || [], opts.title); S.min = true; place(); save(); }, 'primary') : null;
     return h('div', { class: 'lcodewrap' }, pre, h('div', { class: 'lcodebar' }, open, copy, opts.note ? h('span', { class: 'lcodenote', html: md(opts.note) }) : null));
   }
   function show(e) {

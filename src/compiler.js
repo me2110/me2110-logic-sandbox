@@ -1268,6 +1268,19 @@ class Codegen {
         case 'doEncoder': need(0); return { code: `${L}.doEncoder()`, type: T.void };
         case 'encoderCount': need(0); return { code: `${L}.encoderCount()`, type: T.i32 };
         case 'encoderDir': need(0); return { code: `${L}.encoderDir()`, type: T.i32 };
+        // telemetry (library v1.2.0): no effect in the simulator, recorded so the Hardware view can name what the Teensy sends
+        case 'telemetry': need(1); this.info.telemetry = true; return { code: 'void 0', type: T.void };
+        case 'watch': {
+          need(2);
+          if (args[0].kind !== 'str') this.err('robot.watch() takes a name in quotes first, for example robot.watch("driveState", driveState)', line);
+          const target = args[1];
+          const sym = target.kind === 'id' ? this.lookup(target.name) : null;
+          if (!sym || !sym.global) this.err('robot.watch() takes a global variable second, for example robot.watch("driveState", driveState)', line);
+          const t = sym.type;
+          if (!(t.k === 'int' || t.k === 'float' || t.k === 'bool')) this.err(`robot.watch() takes a global number, bool or enum variable, not a String, array or struct ('${target.name}' is ${describeType(t)})`, line);
+          (this.info.watches || (this.info.watches = [])).push({ label: args[0].v, var: target.name, line });
+          return { code: 'void 0', type: T.void };
+        }
       }
       const objName = m.a.kind === 'id' ? m.a.name : 'robot';
       this.err(`'class me2110' has no member named '${m.name}'.${didYouMean(closest(m.name, MEMBERS.me2110), n => `${objName}.${n}()`)}`, line);
@@ -1354,7 +1367,7 @@ const ALL_BUILTINS = ['pinMode', 'digitalWrite', 'digitalRead', 'analogRead', 'a
   'noInterrupts', 'interrupts', 'min', 'max', 'abs', 'constrain', 'map', 'sq', 'sqrt', 'sin', 'cos', 'tan', 'atan2', 'pow', 'random', 'randomSeed',
   'round', 'floor', 'ceil', 'fabs', 'bitRead', 'isnan', 'yield'];
 const MEMBERS = {
-  me2110: ['digital', 'moveMotor', 'readButton', 'trackCircuit', 'readPOT', 'readUltrasonic', 'readLIDAR', 'debounceInputs', 'competitionMode', 'doEncoder', 'encoderCount', 'encoderDir'],
+  me2110: ['digital', 'moveMotor', 'readButton', 'trackCircuit', 'readPOT', 'readUltrasonic', 'readLIDAR', 'debounceInputs', 'competitionMode', 'doEncoder', 'encoderCount', 'encoderDir', 'telemetry', 'watch'],
   Serial: ['begin', 'end', 'print', 'println', 'printf', 'write', 'available', 'read', 'peek', 'flush'],
   IntervalTimer: ['begin', 'update', 'end', 'priority'],
   String: ['length', 'toInt', 'toFloat', 'c_str', 'equals', 'indexOf', 'substring', 'charAt', 'startsWith', 'endsWith'],

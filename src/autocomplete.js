@@ -13,6 +13,8 @@
     ['readLIDAR', '', 'Returns the distance in mm, or -1 on error. Takes about 33 ms.'],
     ['debounceInputs', 'milliseconds', 'Sets the debounce window used by readButton(). 0 turns it off.'],
     ['competitionMode', 'enabled', 'true: outputs run only while the track is closed (20 ms filtered).'],
+    ['telemetry', 'enabled', 'true: let the Logic Sandbox Hardware view stream this robot over USB (library v1.2.0).'],
+    ['watch', 'name, variable', 'Show a global number, bool or enum by name in the Hardware view. Up to 16 (library v1.2.0).'],
     ['doEncoder', '', 'Call from the encoder interrupt handler to update the count.'],
     ['encoderCount', '', 'Returns the encoder count.'],
     ['encoderDir', '', 'Returns the last encoder direction: 1 or -1.'],

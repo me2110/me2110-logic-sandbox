@@ -22,6 +22,8 @@
     watchVars: new Set(store.get('watchVars', [])),
     inputs: store.get('inputs', null),
   };
+  // results per source (see setSource); the one not selected waits here
+  const tabState = { code: {}, builder: {} };
   const defaultInputs = () => ({ buttons: { 2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false, 9: false }, pot: 512, us: { cm: 100, noTarget: false, unplugged: false, noise: true }, lidar: { mm: 500, noTarget: false, unplugged: false, noise: true }, enc: 0, chatter: true, v2: true, v3: true });
   if (!app.inputs) app.inputs = defaultInputs();
   // Contact bounce became the default in v1.1 of the sandbox; apply it once to saved settings.
@@ -82,15 +84,18 @@
   function lineCount() { return ta.value.split('\n').length; }
   function renderGutter() {
     const n = lineCount();
-    const showCov = app.showCov !== false && app.sim && !app.sim.error && !app.live && !app.dirty;
-    const cov = showCov ? app.sim.cov : null;
-    const stmt = app.compiled ? app.stmtSet : null;
+    // the editor always shows the Code source's results, even while the toggle is set to the State Builder
+    const st = isB() ? { sim: null, compiled: null, stmtSet: null, dirty: true, sel: { lines: [], err: 0 }, ...tabState.code } : app;
+    const live = isB() ? null : app.live, act = isB() ? null : app.activeLines;
+    const showCov = app.showCov !== false && st.sim && !st.sim.error && !live && !st.dirty;
+    const cov = showCov ? st.sim.cov : null;
+    const stmt = st.compiled ? st.stmtSet : null;
     let html = '', nNever = 0;
     for (let i = 1; i <= n; i++) {
       let cls = 'gl', tip = '';
-      if (app.sel.err === i) cls += ' err';
-      else if (app.sel.lines.includes(i)) cls += ' sel';
-      if (app.activeLines && app.activeLines.has(i)) { cls += ' act'; tip = 'Ran in the last 0.3 s'; }
+      if (st.sel.err === i) cls += ' err';
+      else if (st.sel.lines.includes(i)) cls += ' sel';
+      if (act && act.has(i)) { cls += ' act'; tip = 'Ran in the last 0.3 s'; }
       if (cov && stmt && stmt.has(i)) {
         if (cov[i]) { cls += ' ran'; tip = 'This line ran'; }
         else { cls += ' never'; tip = 'This line never ran in this run'; nNever++; }
@@ -102,16 +107,16 @@
       cb.style.display = 'flex';
       $('#covcount').textContent = nNever ? `${nNever} line${nNever > 1 ? 's' : ''} never ran in this run` : 'Every line ran in this run';
       $('#covcount').className = nNever ? 'covn' : 'covok';
-    } else if (app.showCov === false && app.sim && !app.live) { cb.style.display = 'flex'; $('#covcount').textContent = 'Coverage hidden'; $('#covcount').className = ''; }
+    } else if (app.showCov === false && st.sim && !live) { cb.style.display = 'flex'; $('#covcount').textContent = 'Coverage hidden'; $('#covcount').className = ''; }
     else cb.style.display = 'none';
     gutter.innerHTML = html;
     let h = '';
     const tags = [];
     for (let i = 1; i <= n; i++) {
       let cls = '';
-      if (app.sel.err === i) cls = 'err';
-      else if (app.sel.lines.includes(i)) cls = 'sel';
-      else if (app.activeLines && app.activeLines.has(i)) cls = 'cur';
+      if (st.sel.err === i) cls = 'err';
+      else if (st.sel.lines.includes(i)) cls = 'sel';
+      else if (act && act.has(i)) cls = 'cur';
       else if (cov && stmt && stmt.has(i) && !cov[i]) cls = 'never';
       if (cls === 'never' || cls === 'cur') tags.push([i, cls]);
       if (cls) h += `<div class="hll ${cls}" style="top:${(i - 1) * LH}px"></div>`;
@@ -147,18 +152,18 @@
     if (ta.scrollLeft !== (app.lastScrollLeft || 0)) { app.lastScrollLeft = ta.scrollLeft; placeTags(); }
   }
   ta.addEventListener('scroll', syncScroll);
-  ta.addEventListener('input', () => { checkImport(); renderCode(); app.dirty = true; store.set('src', ta.value); setStatus('Edited. Run a match to test the new code.'); app.sel = { lines: [], err: 0 }; renderGutter(); });
+  ta.addEventListener('input', () => { checkImport(); renderCode(); store.set('src', ta.value); try { hwRenameSoon(); } catch (_) { } if (isB()) { tabState.code.dirty = true; tabState.code.sel = { lines: [], err: 0 }; } else { app.dirty = true; app.sel = { lines: [], err: 0 }; setStatus('Edited. Run a match to test the new code.'); } renderGutter(); });
   ta.addEventListener('keydown', e => {
     if (e.key === 'Escape') { ta._tabOut = true; return; }
     if (e.key === 'Tab') { if (ta._tabOut) { ta._tabOut = false; return; } e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
     else if (e.key !== 'Shift') ta._tabOut = false;
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runMatch(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runFromPage(); }
   });
   $('#covtoggle').addEventListener('change', e => { app.showCov = e.target.checked; renderGutter(); });
   window.SandboxAutocomplete.install(ta, { lineHeight: LH });
   gutter.addEventListener('click', e => { const l = +e.target.dataset.l; if (l) selectLines([l], false); });
   function selectLines(lines, scroll = true, err = 0) {
-    if (isB()) { SB.showLines([...lines, err].filter(Boolean)); return; }
+    if (isB()) { app.sel = { lines: lines.filter(Boolean), err }; SB.showLines([...lines, err].filter(Boolean)); return; }
     app.sel = { lines: lines.filter(Boolean), err };
     renderGutter();
     if (scroll && (lines[0] || err)) {
@@ -183,10 +188,11 @@
   });
   $('#restore').addEventListener('click', () => { if (!app.undo) return; loadSketch(app.undo.src, app.undo.script); app.undo = null; $('#restore').style.display = 'none'; });
   function loadSketch(src, script) {
+    if (isB()) setSource('code');   // a sketch loaded into the editor is the program to run next
     stopLive();
     ta.value = src; ta.scrollTop = 0; store.set('src', src); renderCode();
     checkImport();
-    if (script) { app.script = JSON.parse(JSON.stringify(script)); store.set('script', app.script); renderScript(); }
+    if (script) setSharedScript(script);
     app.dirty = true; app.sim = null; app.findings = []; app.stress = []; app.sel = { lines: [], err: 0 };
     renderGutter(); renderFindings(); renderStress(); draw();
     setStatus('Sketch loaded. Press Quick Match.');
@@ -214,6 +220,13 @@
     setStatus(copied ? 'Scenario copied (sketch, input script and starting conditions). Paste it into the Sketch box and press Quick Match to restore it, or save it as a .json file.' : 'Copy was blocked by the browser. Select all text in the Sketch box to copy the code instead.', copied ? 'good' : 'warn');
   });
 
+  $('#ccopy').addEventListener('click', async () => {
+    if (!ta.value.trim()) { setStatus('The sketch is empty. Paste or write code first.', 'warn'); return; }
+    let ok = false;
+    try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (_) { }
+    flashCopied($('#ccopy'), ok);
+    setStatus(ok ? 'Sketch copied. Paste it into the Arduino IDE.' : 'Copy was blocked by the browser. Click in the sketch, press Ctrl+A, then Ctrl+C.', ok ? 'good' : 'warn');
+  });
   // brief "Copied" label on a copy button; the width is held so the toolbar does not shift
   function flashCopied(btn, ok) {
     if (!btn._label) btn._label = btn.innerHTML;
@@ -283,7 +296,7 @@
     const t0 = performance.now();
     sim.runUntil(cfg.end);
     const wall = performance.now() - t0;
-    app.sim = sim; app.mainSim = sim; app.viewing = null;
+    app.sim = sim; app.mainSim = sim; app.viewing = null; app.runs = (app.runs || 0) + 1; app.fromLive = false;
     app.findings = [...C.staticChecks(srcText(), c), ...C.runtimeFindings(sim, c, M)];
     const order = { error: 0, warn: 1, info: 2 };
     app.findings.sort((a, b) => order[a.sev] - order[b.sev]);
@@ -295,18 +308,30 @@
     else {
       selectLines([], false);
       const w = app.findings.filter(f => f.sev === 'warn').length;
-      setStatus(`Match complete: 45 s simulated in ${Math.max(1, Math.round(wall))} ms. ${w ? `${w} warning${w > 1 ? 's' : ''} below.` : 'No warnings.'} Drag the timeline or press Play to replay.`, w ? 'warn' : 'good');
+      setStatus(`Match complete: 45 s simulated in ${Math.max(1, Math.round(wall))} ms. ${w ? `${w} to check.` : 'Nothing to check.'} ${app.page === 'sim' ? 'Drag the timeline or press Play to replay.' : 'The Analysis page has the timeline and full results.'}`, w ? 'warn' : 'good');
     }
     renderFindings(); renderBanner(); draw();
   }
-  $('#run').addEventListener('click', runMatch);
+  // Run from an editor page runs that page's program: the source toggle follows.
+  // A run the student asked for opens the timeline, so the result is the first thing in view.
+  // A run that stopped on an error stays on the editor page, where the error line is marked.
+  function showResults() {
+    if (!app.sim || app.sim.error || app.dirty) return;
+    setPage('sim'); setDock('timeline');
+    const p = $('#dp-timeline'); if (p) p.scrollTop = 0;
+    setStatus((app._st || [''])[0].replace('The Analysis page has the timeline and full results.', 'Drag the timeline or press Play to replay.'), (app._st || [])[1]);
+  }
+  function runFromPage() { if (app.page !== 'sim' && app.page !== app.tab) setSource(app.page); runMatch(); showResults(); }
+  $('#run').addEventListener('click', runFromPage);
 
   // ------------------------------------------------------------------ stress tests
   $('#stressbtn').addEventListener('click', () => {
+    if (app.page !== 'sim' && app.page !== app.tab) setSource(app.page);
     stopLive();
     const c = doCompile(); if (!c) return;
     setStatus('Running stress tests…');
-    $('#stresslist').innerHTML = '<div class="muted">Running the stress scenarios…</div>'; setDock('stress');
+    $('#stresslist').innerHTML = '<div class="muted">Running the stress scenarios…</div>';
+    if (app.sim && !app.sim.error) showResults(); else { setPage('sim'); setDock('timeline'); }
     setTimeout(() => {
       const cfg = scenarioCfg(C.standardMatch(2), END_US);
       const t0 = performance.now();
@@ -317,11 +342,11 @@
       if (!app.sim) { const keep = app.stress; runMatch(); app.stress = keep; }
       const flags = app.stress.filter(r => r.status === 'flag').length;
       setStatus(`Stress tests finished in ${ms} ms: ${flags} flagged, ${app.stress.filter(r => r.status === 'pass').length} passed.`, flags ? 'warn' : 'good');
-      renderStress(); setDock('stress');
+      renderStress(); showResults(); requestAnimationFrame(() => { const e = $('#sec-stress'); if (e) e.scrollIntoView({ block: 'nearest' }); });
     }, 30);
   });
   function renderStress() {
-    updCounts();
+    updCounts(); renderFsum();
     const box = $('#stresslist');
     if (!app.stress.length) { box.innerHTML = '<div class="muted">Stress tests turn sensor noise and switch bounce off so the runs can be compared fairly. Seven scenarios based on competition conditions: consecutive trials without disconnecting power, a track dropout, a banana-plug short during setup, a 3-minute wait before activation, contact bounce, an unplugged sensor, and switches held during setup.</div>'; return; }
     box.innerHTML = '';
@@ -329,8 +354,8 @@
       const d = document.createElement('div');
       d.className = 'sitem ' + r.status;
       d.innerHTML = `<div class="shead"><span class="badge ${r.status}">${{ pass: 'PASS', flag: 'CHECK', skip: 'SKIP', error: 'ERROR' }[r.status]}</span><b>${esc(r.name)}</b></div><div class="sdesc">${esc(r.desc || '')}</div><div class="smsg">${linkLines(esc(r.summary))}</div>${r.sim ? '<button class="mini view">View this run on the timeline</button>' : ''}`;
-      d.querySelectorAll('.lref').forEach(a => a.addEventListener('click', ev => { ev.stopPropagation(); selectLines([+a.dataset.l]); }));
-      if (r.lines && r.lines.length) d.addEventListener('click', () => selectLines(r.lines.slice(0, 20)));
+      d.querySelectorAll('.lref').forEach(a => a.addEventListener('click', ev => { ev.stopPropagation(); goLines([+a.dataset.l]); }));
+      if (r.lines && r.lines.length) d.addEventListener('click', ev => { if (!ev.target.closest('.view')) goLines(r.lines.slice(0, 20)); });
       const vb = d.querySelector('.view');
       if (vb) vb.addEventListener('click', ev => {
         ev.stopPropagation();
@@ -355,8 +380,10 @@
   function linkLines(html) {
     return html.replace(/\b([Ll]ines?) (\d+(?:\s*[–-]\s*\d+)?(?:(?:,| and) \d+(?:\s*[–-]\s*\d+)?)*)/g, (m, word, list) => word + ' ' + list.replace(/\d+/g, n => `<a class="lref" data-l="${n}">${n}</a>`));
   }
+  // Select lines and show them: on the Analysis page this opens the page that holds the source.
+  function goLines(lines, scroll = true) { selectLines(lines, scroll); if (app.page === 'sim') setPage(app.tab); }
   function renderFindings() {
-    updCounts();
+    updCounts(); renderFsum();
     const box = $('#findings');
     if (!app.findings.length) { box.innerHTML = `<div class="muted">${app.sim ? 'No findings. Run the stress tests next.' : 'Findings appear here after a run: code checks, timing problems, and lines that never executed.'}</div>`; return; }
     box.innerHTML = '';
@@ -365,8 +392,8 @@
       d.className = 'fitem ' + f.sev;
       const chips = (f.lines || []).slice(0, 8).map(l => `<a class="lchip" data-l="${l}">${l}</a>`).join('') + ((f.lines || []).length > 8 ? '<span class="muted"> …</span>' : '');
       d.innerHTML = `<div class="fhead"><span class="sev ${f.sev}">${{ error: 'Error', warn: 'Check', info: 'Note' }[f.sev]}</span><b>${esc(f.title)}</b>${chips ? `<span class="chips">${f.id === 'coverage' ? '' : chips}</span>` : ''}</div><div class="fmsg">${linkLines(esc(f.msg))}</div>`;
-      d.addEventListener('click', () => { if (f.lines && f.lines.length) selectLines(f.lines.slice(0, 200), f.id !== 'coverage'); if (f.t !== undefined && app.sim) { app.cursor = f.t; draw(); } });
-      d.querySelectorAll('.lchip,.lref').forEach(a => a.addEventListener('click', ev => { ev.stopPropagation(); selectLines([+a.dataset.l]); }));
+      d.addEventListener('click', () => { if (f.t !== undefined && app.sim) { app.cursor = f.t; draw(); } if (f.lines && f.lines.length) goLines(f.lines.slice(0, 200), f.id !== 'coverage'); });
+      d.querySelectorAll('.lchip,.lref').forEach(a => a.addEventListener('click', ev => { ev.stopPropagation(); goLines([+a.dataset.l]); }));
       box.appendChild(d);
     }
   }
@@ -477,7 +504,15 @@
       body.appendChild(d);
     });
   }
-  function saveScript() { if (isB()) SB.saveScript(); else store.set('script', app.script); if (app.sim && !app.live && !app.viewing) { clearTimeout(rerunTimer); rerunTimer = setTimeout(runMatch, 500); } }
+  function saveScript() { SB.saveScript(); if (app.sim && !app.live && !app.viewing) { clearTimeout(rerunTimer); rerunTimer = setTimeout(runMatch, 500); } }
+  // One input script for both sources: it describes the match and the robot, not the program.
+  // It lives in the State Builder project so it also travels inside the generated sketch.
+  function setSharedScript(rows) {
+    const s = SB.scriptRef(); s.splice(0, s.length, ...JSON.parse(JSON.stringify(rows || [])));
+    app.script = s; SB.saveScript();
+    for (const k of ['code', 'builder']) if (tabState[k]) tabState[k].dirty = true;
+    app.dirty = true; renderScript();
+  }
   $('#addrow').addEventListener('click', () => { app.script.push({ ref: 'match', t: 3, input: 'B4', action: 'on' }); saveScript(); renderScript(); });
   $('#addtrig').addEventListener('click', () => { app.script.push({ ref: 'trigger', trigger: { sig: 'M2', cond: 'fwd' }, delay: 1500, input: 'B4', action: 'on' }); saveScript(); renderScript(); });
 
@@ -491,7 +526,7 @@
     sim.loadScript(app.script.filter(r => r.ref !== 'match'), []);
     sim.tl.matches = [];
     if (i.enc) sim.setAnalog('ENC', i.enc, 'init');
-    app.live = { sim, last: performance.now(), raf: 0 };
+    app.live = { sim, last: performance.now(), raf: 0, src: isB() ? null : ta.value };
     app.sim = sim; app.mainSim = sim; app.viewing = null; app.mode = 'live';
     app.findings = C.staticChecks(srcText(), c); renderFindings(); app.stress = []; renderStress(); renderBanner();
     $('#livebtn').querySelector('span').textContent = 'Stop live'; $('#livebtn').classList.add('on');
@@ -526,7 +561,7 @@
     app.live = null; app.activeLines = null;
     document.body.classList.remove('islive');
     $('#livebtn').querySelector('span').textContent = 'Live mode'; $('#livebtn').classList.remove('on');
-    app.mode = 'replay';
+    app.mode = 'replay'; app.fromLive = true;
     app.view = { t0: 0, t1: Math.max(sim.now, 5 * S) };
     if (sim.tl.matches.length && app.compiled) {
       app.findings = [...C.staticChecks(srcText(), app.compiled), ...C.runtimeFindings(sim, app.compiled, sim.tl.matches)];
@@ -608,6 +643,7 @@
   }
   // State variables shown on the board: enum-typed, or an int switched on in the sketch
   function boardStates(t) {
+    if (isHw()) return app.sim.watches.filter(w => w.machine).slice(0, 5).map(w => { const e = lastEdge(app.sim.tl.state[w.name] || [], t); return [w.name, e ? stName(w.name, e[1]) : '—']; });
     if (!app.compiled || !app.sim || !app.live) return [];
     const info = app.compiled.info, src = srcText();
     return info.stateVars
@@ -655,6 +691,10 @@
   function buildWatch() {
     const w = $('#watch'), sim = app.sim;
     app.watchBuiltFor = sim;
+    if (sim && sim.hw) {
+      w.innerHTML = sim.watches.length ? '<div class="whead"><span></span><span>Variable</span><span>Value</span><span>Type</span><span>Source</span></div>' + sim.watches.map(x => `<div class="wrow" data-hw="${esc(x.name)}"><span></span><span class="wn">${esc(x.name)}</span><span class="wv">…</span><span class="wt">${{ E: 'enum', i: 'int', u: 'unsigned', f: 'float', b: 'bool' }[x.tag] || x.tag}</span><span class="wl"><span class="muted">Teensy</span></span></div>`).join('') : '<div class="muted">The running sketch watches no variables. Add robot.watch() calls in setup().</div>';
+      return;
+    }
     if (!sim || !app.compiled) { w.innerHTML = '<div class="muted">Global variables appear here after a run.</div>'; return; }
     const vars = watchableVars();
     let h = '<div class="whead"><span title="Show on the timeline">Plot</span><span>Variable</span><span>Value</span><span>Type</span><span>Set by</span></div>';
@@ -676,8 +716,19 @@
     w.onclick = e => { const a = e.target.closest('.lref'); if (a) selectLines([+a.dataset.l]); };
   }
   function updateWatch(t) {
-    if (app.watchBuiltFor !== app.sim) buildWatch();
-    const sim = app.sim; if (!sim || !app.compiled) return;
+    if (app.watchBuiltFor !== app.sim || (app.sim && app.sim.hw && $('#watch').querySelectorAll('.wrow').length !== app.sim.watches.length)) buildWatch();
+    const sim = app.sim;
+    if (sim && sim.hw) {
+      $('#watch').querySelectorAll('.wrow').forEach(row => {
+        const w = sim.watches.find(x => x.name === row.dataset.hw); if (!w) return;
+        const e = lastEdge((w.machine ? sim.tl.state : sim.tl.vars)[w.name] || [], t);
+        const v = e ? e[1] : undefined, shown = v === undefined ? '—' : w.machine ? stName(w.name, v) : w.tag === 'b' ? (v ? 'true' : 'false') : fmtNum(v);
+        const el = row.querySelector('.wv'); if (el.textContent !== shown) el.textContent = shown;
+        el.classList.toggle('stv', w.machine);
+      });
+      return;
+    }
+    if (!sim || !app.compiled) return;
     const info = app.compiled.info, g0 = sim.prog.globals();
     $('#watch').querySelectorAll('.wrow').forEach(row => {
       const vEl = row.querySelector('.wv'), lEl = row.querySelector('.wl');
@@ -732,6 +783,15 @@
     }
     rows.push({ sep: true });
     for (const id of C.OUT_IDS) rows.push({ id, label: C.OUT_NAME[id], kind: id[0] === 'M' ? 'mot' : 'bin', src: 'sig', out: true });
+    if (sim.hw) {
+      const ms = sim.watches.filter(w => w.machine && (sim.tl.state[w.name] || []).length), vs = sim.watches.filter(w => !w.machine && (sim.tl.vars[w.name] || []).length);
+      if (ms.length || vs.length) rows.push({ sep: true });
+      for (const w of ms) rows.push({ id: w.name, label: w.name, kind: 'state', src: 'state' });
+      for (const w of vs) rows.push(w.tag === 'b' ? { id: w.name, label: w.name, kind: 'bin', src: 'vars' } : { id: w.name, label: w.name, kind: 'ana', src: 'vars', unit: '', hgt: 40 });
+      rows.push({ sep: true });
+      rows.push({ id: 'serial', label: 'Serial prints', kind: 'serial' });
+      return;
+    }
     const svs = info.stateVars.filter(sv => (sim.tl.state[sv.name] || []).length);
     if (svs.length) rows.push({ sep: true });
     for (const sv of svs) rows.push({ id: sv.name, label: sv.name, kind: 'state', src: 'state' });
@@ -906,7 +966,7 @@
           if (typeof v !== 'number') ctx.fillStyle = COL.muted;
           ctx.fillRect(xa, top, w, h);
           ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(xa, top, 1, h);
-          const name = C.enumName(app.compiled.info, r.id, v);
+          const name = stName(r.id, v);
           if (w > 14) clipText(name, xa, w, top, h, (v % 2 === 0) ? '#fff' : '#6d2e9e');
           if (w > 14) { /* label drawn */ }
           else if (w <= 3 && tb - ta <= 2 * MS && tb < sim.now) {
@@ -923,6 +983,14 @@
     const cx = tToX(app.cursor);
     if (cx >= x0 && cx <= x1) { ctx.strokeStyle = COL.red; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke(); ctx.lineWidth = 1; }
     if (app.hoverX && app.hoverX > x0) { ctx.strokeStyle = 'rgba(0,48,87,0.35)'; ctx.beginPath(); ctx.moveTo(app.hoverX, AXIS_H); ctx.lineTo(app.hoverX, H); ctx.stroke(); }
+  }
+  // screen rectangle covering the named timeline rows (the tour rings them)
+  function tlRowsRect(ids) {
+    if (app.page !== 'sim' || !rows.length) return null;
+    const cr = cv.getBoundingClientRect(); let top = Infinity, bot = -Infinity;
+    rows.forEach((r, i) => { if (ids.includes(r.id)) { const y = rowY(i); top = Math.min(top, y); bot = Math.max(bot, y + rowH(r)); } });
+    if (!isFinite(top)) return null;
+    return { left: cr.left, top: cr.top + top, width: cr.width - 8, height: bot - top };
   }
   function rowAt(y) { for (let i = 0; i < rows.length; i++) { const ry = rowY(i), h = rowH(rows[i]); if (y >= ry && y < ry + h) return rows[i]; } return null; }
   function edgeNear(r, t, tolUs) {
@@ -952,7 +1020,7 @@
     let val;
     if (r.kind === 'mot') val = C.fmtOut(r.id, v);
     else if (r.kind === 'bin') val = r.out ? (v ? 'ON' : 'OFF') : r.src === 'vars' ? (v ? 'true' : 'false') : (v ? 'closed (1)' : 'open (0)');
-    else if (r.kind === 'state') val = C.enumName(app.compiled.info, r.id, v);
+    else if (r.kind === 'state') val = stName(r.id, v);
     else val = fmtNum(v);
     const who = r.src === 'inp' ? (src === 'script' ? 'input script' : src === 'trigger' ? 'script trigger' : src === 'match' ? 'match schedule' : src === 'user' ? 'manual toggle' : src === 'bounce' ? 'contact bounce' : 'starting condition') : (line ? `line ${line}${fn ? ' in ' + fn + '()' : ''}` : fn || '');
     return `${r.label} ${hit.edge ? 'became' : 'is'} ${val} at ${(t / S).toFixed(3)} s${who ? ' · ' + who : ''}`;
@@ -972,7 +1040,8 @@
     if (hit) {
       const line = hit.serial ? hit.serial[2] : hit.read ? hit.read[2] : (hit.edge || hit.during)[2];
       if (line) selectLines([line]);
-      $('#tlinfo').textContent = describeEdge(r, hit);
+      const info = $('#tlinfo'); info.textContent = describeEdge(r, hit);
+      if (line) { const b = document.createElement('button'); b.className = 'btn small tlgo'; b.textContent = isB() ? `Show line ${line} in the State Builder` : `Show line ${line} in the Code page`; b.addEventListener('click', () => goLines([line])); info.appendChild(b); }
     } else $('#tlinfo').textContent = `${(t / S).toFixed(3)} s`;
     draw();
   });
@@ -1218,18 +1287,20 @@
   bwPlace();
 
   // ------------------------------------------------------------------ dock, sub-tabs, menus
+  // Findings and Stress tests sit under the timeline: asking for either opens the timeline and scrolls to it
   function setDock(name) {
+    const sec = { findings: '#sec-findings', stress: '#sec-stress' }[name];
+    if (sec) { setDock('timeline'); requestAnimationFrame(() => { const e = $(sec); if (e) e.scrollIntoView({ block: 'nearest' }); }); return; }
     app.dock = name; store.set('dock', name);
     document.querySelectorAll('.dtab').forEach(b => { const on = b.dataset.dock === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
     document.querySelectorAll('.dpane').forEach(p => p.classList.toggle('on', p.id === 'dp-' + name));
     document.body.className = document.body.className.replace(/\bdock-(?!min\b)\w+/g, '').trim() + ' dock-' + name;
     if (name === 'timeline') requestAnimationFrame(() => draw());
   }
-  function setDockMin(on) { document.body.classList.toggle('dock-min', on); store.set('dockMin', on); $('#dockmin').setAttribute('aria-label', on ? 'Expand results panel' : 'Collapse results panel'); requestAnimationFrame(() => { draw(); window.dispatchEvent(new Event('resize')); }); }
   document.querySelectorAll('.dtab').forEach(b => {
     b.id = 'dtab-' + b.dataset.dock; b.setAttribute('aria-controls', 'dp-' + b.dataset.dock);
     const p = $('#dp-' + b.dataset.dock); if (p) { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', b.id); }
-    b.addEventListener('click', () => { setDock(b.dataset.dock); if (document.body.classList.contains('dock-min')) setDockMin(false); });
+    b.addEventListener('click', () => { setDock(b.dataset.dock); if (b.dataset.dock === 'timeline') $('#dp-timeline').scrollTop = 0; });
   });
   // arrow keys move between tabs in a tab list (code/builder views and the results panel)
   document.querySelectorAll('[role=tablist]').forEach(tl => tl.addEventListener('keydown', e => {
@@ -1239,7 +1310,6 @@
     const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
     tabs[j].focus(); tabs[j].click();
   }));
-  $('#dockmin').addEventListener('click', () => setDockMin(!document.body.classList.contains('dock-min')));
   function setSub(name) { document.querySelectorAll('.stab').forEach(b => b.classList.toggle('on', b.dataset.sub === name)); document.querySelectorAll('.sub').forEach(p => p.classList.toggle('on', p.id === 'sub-' + name)); store.set('sub', name); }
   document.querySelectorAll('.stab').forEach(b => b.addEventListener('click', () => setSub(b.dataset.sub)));
   function setCount(id, n, kind) { const e = $('#' + id); e.textContent = n ? String(n) : ''; e.className = 'cnt' + (kind ? ' ' + kind : ''); }
@@ -1247,30 +1317,11 @@
     const f = app.findings || [], st = app.stress || [];
     const err = f.filter(x => x.sev === 'error').length, warn = f.filter(x => x.sev === 'warn').length;
     setCount('cnt-findings', f.length, err ? 'bad' : warn ? 'warn' : '');
+    setCount('cnt-tl', err + warn, err ? 'bad' : warn ? 'warn' : '');
     const flags = st.filter(r => r.status === 'flag' || r.status === 'error').length;
     setCount('cnt-stress', st.length ? (flags || st.length) : 0, st.length ? (flags ? 'warn' : 'good') : '');
     setCount('cnt-script', (app.script || []).length, '');
   }
-  // resizable dock
-  (() => {
-    const grip = $('#dockgrip'); let y0 = 0, h0 = 0;
-    const h = store.get('dockH', 0); if (h) document.documentElement.style.setProperty('--dock-h', h + 'px');
-    window.SandboxLearn.drag(grip, {
-      start: () => { grip.classList.add('drag'); return $('#dock').getBoundingClientRect().height; },
-      move: (dx, dy, h0) => { const nh = Math.max(140, Math.min(window.innerHeight - 260, h0 - dy)); document.documentElement.style.setProperty('--dock-h', nh + 'px'); draw(); },
-      end: () => { grip.classList.remove('drag'); store.set('dockH', Math.round($('#dock').getBoundingClientRect().height)); setGripVal(); draw(); },
-    });
-    // keyboard: the grip is a focusable separator; arrow keys resize the panel
-    grip.tabIndex = 0; grip.setAttribute('aria-label', 'Resize the results panel'); grip.setAttribute('aria-valuemin', '120'); grip.setAttribute('aria-valuemax', '1000');
-    function setGripVal() { grip.setAttribute('aria-valuenow', String(Math.round($('#dock').getBoundingClientRect().height))); }
-    setGripVal();
-    grip.addEventListener('keydown', e => {
-      const d = e.key === 'ArrowUp' ? 24 : e.key === 'ArrowDown' ? -24 : 0; if (!d) return;
-      e.preventDefault();
-      const nh = Math.max(120, Math.min(window.innerHeight - 200, $('#dock').getBoundingClientRect().height + d));
-      document.documentElement.style.setProperty('--dock-h', nh + 'px'); store.set('dockH', Math.round(nh)); setGripVal(); draw();
-    });
-  })();
   // drop-down menus ([data-menu] buttons)
   const closeMenus = (refocus) => document.querySelectorAll('.menu.open').forEach(x => {
     x.classList.remove('open'); const b = document.querySelector(`[data-menu="${x.id}"]`);
@@ -1295,40 +1346,94 @@
   // Both tabs share one set of simulation panels. They move into the open tab, and each tab
   // keeps its own run, findings, stress results and input script.
   const SB = window.SandboxBuilder, SG = window.SandboxBuilderGen;
-  const TABKEYS = ['compiled', 'stmtSet', 'sim', 'mainSim', 'findings', 'stress', 'viewing', 'cursor', 'view', 'mode', 'script', 'dirty', 'sel', '_st'];
-  const tabState = { code: {}, builder: {} };
-  function defaults(tab) {
-    return { compiled: null, stmtSet: null, sim: null, mainSim: null, findings: [], stress: [], viewing: null, cursor: 0, view: { t0: 0, t1: END_US }, mode: 'replay', script: tab === 'builder' ? SB.scriptRef() : (app.codeScript || []), dirty: true, sel: { lines: [], err: 0 } };
+  // app.tab is the SOURCE that runs (the toggle in the top bar); app.page is the page on screen.
+  // Each source keeps its own run, findings and stress results. The input script is shared.
+  const TABKEYS = ['compiled', 'stmtSet', 'sim', 'mainSim', 'findings', 'stress', 'viewing', 'cursor', 'view', 'mode', 'fromLive', 'dirty', 'sel', '_st'];
+  function defaults() {
+    return { compiled: null, stmtSet: null, sim: null, mainSim: null, findings: [], stress: [], viewing: null, cursor: 0, view: { t0: 0, t1: END_US }, mode: 'replay', dirty: true, sel: { lines: [], err: 0 } };
   }
-  function setTab(t) {
+  function setSource(t) {
     const prev = app.tab, b = t === 'builder';
     if (prev && prev !== t) {
       stopLive(); app.playing = false; $('#play').textContent = 'Play';
       for (const k of TABKEYS) tabState[prev][k] = app[k];
-      if (prev === 'code') app.codeScript = app.script;
-      const next = { ...defaults(t), ...tabState[t] };
+      const next = { ...defaults(), ...tabState[t] };
       for (const k of TABKEYS) app[k] = next[k];
-      if (b) app.script = SB.scriptRef();
     }
     app.tab = t;
-    document.body.classList.toggle('tab-builder', b);
-    $('#tab-code').classList.toggle('on', !b); $('#tab-builder').classList.toggle('on', b);
-    $('#tab-code').setAttribute('aria-selected', !b); $('#tab-builder').setAttribute('aria-selected', b);
-    if (!b && app.dock === 'code') setDock('timeline');
+    app.script = SB.scriptRef();
+    if (typeof hw !== 'undefined' && hw.follow && hw.session) { app.sim = hw.session; app.mainSim = hw.session; app.mode = 'hw'; app.viewing = null; hwResolve(); hwRender(); }
+    document.body.classList.toggle('src-builder', b);
+    document.querySelectorAll('.srcb').forEach(e => { const on = (e.dataset.src === 'builder') === b; e.classList.toggle('on', on); e.setAttribute('aria-checked', on ? 'true' : 'false'); e.tabIndex = on ? 0 : -1; });
+    store.set('src2', t);
+    if (!b) SB.markRun(null);
     showStatus();
-    store.set('tab', t);
-    if (b) SB.show();
     renderScript(); renderFindings(); renderStress(); renderBanner();
-    requestAnimationFrame(() => { if (!b) renderGutter(); draw(); });
+    requestAnimationFrame(() => { renderGutter(); draw(); });
   }
-  $('#tab-code').addEventListener('click', () => setTab('code'));
-  $('#tab-builder').addEventListener('click', () => setTab('builder'));
+  function setPage(pg) {
+    app.page = pg;
+    document.body.classList.remove('page-builder', 'page-code', 'page-sim');
+    document.body.classList.add('page-' + pg);
+    for (const t of ['builder', 'code', 'sim']) { const e = $('#tab-' + t), on = t === pg; e.classList.toggle('on', on); e.setAttribute('aria-selected', on ? 'true' : 'false'); e.tabIndex = on ? 0 : -1; }
+    store.set('page', pg);
+    if (pg === 'builder') { SB.show(); if (isB() && app.sel.lines.length) SB.showLines(app.sel.lines); }
+    renderFsum();
+    requestAnimationFrame(() => {
+      if (pg === 'code') { renderGutter(); const l = app.sel.err || app.sel.lines[0]; if (!isB() && l) { const top = (l - 1) * LH, h = ta.clientHeight; if (top < ta.scrollTop + 10 || top > ta.scrollTop + h - 40) ta.scrollTop = Math.max(0, top - h / 3); syncScroll(); } }
+      if (pg === 'builder') markDiagram();
+      draw();
+    });
+  }
+  $('#tab-builder').addEventListener('click', () => setPage('builder'));
+  $('#tab-code').addEventListener('click', () => setPage('code'));
+  $('#tab-sim').addEventListener('click', () => setPage('sim'));
+  // The Simulate switch: one on the Analysis page, one on the board. Both pick the same source.
+  document.querySelectorAll('.srcb').forEach(e => e.addEventListener('click', () => { if (app.tab !== e.dataset.src) setSource(e.dataset.src); }));
+  // radio group: arrow keys move the choice
+  document.querySelectorAll('.srctog').forEach(g => g.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault(); const t = app.tab === 'builder' ? 'code' : 'builder'; setSource(t); const f = g.querySelector(`.srcb[data-src="${t}"]`); if (f) f.focus();
+  }));
+  // generated code beside the diagram: shown by default on wide screens
+  function setBside(on) { $('#bside').hidden = !on; $('#bcodebtn').setAttribute('aria-pressed', on ? 'true' : 'false'); store.set('bside', on); }
+  $('#bcodebtn').addEventListener('click', () => setBside($('#bside').hidden));
+  setBside(store.get('bside', window.innerWidth >= 1100));
+  // Show a page and make it the source when it holds a program
+  function go(t) { setSource(t); setPage(t); }
+  // Run summary under each editor: counts, the top findings, and the way to the Analysis page
+  function renderFsum() {
+    for (const t of ['code', 'builder']) {
+      const box = $('#fsum-' + t); if (!box) continue;
+      const st = t === app.tab ? app : tabState[t] || {};
+      const f = st.findings || [], sr = st.stress || [];
+      if (!st.sim && !f.length && !sr.length) { box.hidden = true; box.innerHTML = ''; continue; }
+      box.hidden = false;
+      const n = k => f.filter(x => x.sev === k).length, err = n('error'), warn = n('warn'), info = n('info');
+      const flags = sr.filter(r => r.status === 'flag' || r.status === 'error').length, pass = sr.filter(r => r.status === 'pass').length;
+      const parts = [];
+      if (st.sim && !err) parts.push(st.viewing ? `<b>Viewing a stress test run</b>` : st.mode === 'live' || st.fromLive ? '<b>Live run</b>' : '<b>Match complete</b>');
+      parts.push(err ? `<span class="sev error">${err} error${err > 1 ? 's' : ''}</span>` : '', warn ? `<span class="sev warn">${warn} to check</span>` : '', info ? `<span class="sev info">${info} note${info > 1 ? 's' : ''}</span>` : '');
+      if (!err && !warn && st.sim) parts.push('No problems found');
+      if (sr.length) parts.push(`Stress tests: ${flags ? `<b>${flags} to check</b>, ` : ''}${pass} passed`);
+      const live = t === app.tab;
+      box.innerHTML = `<div class="fshead">${parts.filter(Boolean).join(' ')}<span class="grow"></span>${live ? '' : '<span class="muted">Results from the last run of this page. The toggle is set to the other source.</span>'}<button class="btn small fsopen">Open Analysis</button></div>`;
+      const top = f.filter(x => x.sev !== 'info').slice(0, 3);
+      for (const x of top) {
+        const r = document.createElement('button'); r.className = 'fsrow';
+        r.innerHTML = `<span class="sev ${x.sev}">${{ error: 'Error', warn: 'Check' }[x.sev]}</span><span>${esc(x.title)}</span>`;
+        r.addEventListener('click', () => { if (t !== app.tab) setSource(t); if (x.t !== undefined && app.sim) { app.cursor = x.t; draw(); } if (x.lines && x.lines.length) selectLines(x.lines.slice(0, 200)); });
+        box.appendChild(r);
+      }
+      box.querySelector('.fsopen').addEventListener('click', () => { if (t !== app.tab) setSource(t); setPage('sim'); setDock(err || warn ? 'findings' : sr.length && flags ? 'stress' : 'timeline'); });
+    }
+  }
   function checkImport() { $('#importbanner').classList.toggle('show', ta.value.includes('ME2110 State Builder diagram') && !!SG.readDiagram(ta.value)); }
   // Current state of each machine at the timeline cursor, drawn on the diagram itself
   function markDiagram() {
     if (!isB()) return;
     const p = SB.project(), g = SB.generated(), sim = app.sim;
-    if (!sim || app.dirty) { SB.markRun(null); return; }
+    if (!sim || (app.dirty && !sim.hw)) { SB.markRun(null); return; }
     const act = {}, tin = {}, visited = new Set();
     for (const m of p.machines) {
       const meta = g.meta[m.id]; if (!meta) continue;
@@ -1340,56 +1445,310 @@
       for (const h of hist) if (meta.states[h[1]]) visited.add(m.id + ':' + meta.states[h[1]]);
     }
     const ran = new Set(); if (sim.cov) for (const l in sim.cov) if (sim.cov[l]) ran.add(+l);
-    SB.markRun({ active: act, timeIn: tin, visited, ran, stmts: app.stmtSet });
+    SB.markRun({ active: act, timeIn: tin, visited, ran, stmts: sim.hw ? null : app.stmtSet });   // hardware does not report lines
   }
   $('#imp-open').addEventListener('click', () => {
     const p = SG.readDiagram(ta.value); if (!p) return;
     SB.open(p, `Opened "${p.name}" from the pasted sketch. Edit the diagram, then press Quick Match.`);
-    setTab('builder');
+    go('builder');
   });
   $('#bascode').addEventListener('click', () => {
     const code = SB.fresh().code, script = JSON.parse(JSON.stringify(SB.scriptRef()));
-    setTab('code');
+    go('code');
     if (ta.value.trim() && ta.value !== code) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
     loadSketch(code, script);
     setStatus('The generated code is now in the editor, ready to change by hand. The diagram stays in the State Builder. Restore previous sketch brings back the code that was here.', 'good');
   });
-  document.addEventListener('keydown', e => { if (isB() && (e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runMatch(); } });
+  document.addEventListener('keydown', e => { if (app.page !== 'code' && (e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.target.closest('textarea')) { e.preventDefault(); runFromPage(); } });
   SB.mount({
     highlight, store,
     status: (msg, kind) => setStatus(msg, kind),
-    onChange: () => { if (isB()) { app.dirty = true; SB.markRun(null); } else tabState.builder.dirty = true; },
-    onReplace: () => { if (isB()) { app.script = SB.scriptRef(); renderScript(); app.dirty = true; } else tabState.builder.script = SB.scriptRef(); },
+    onChange: () => { if (isB()) { app.dirty = true; SB.markRun(null); } else tabState.builder.dirty = true; try { hwRenameSoon(); } catch (_) { } },
+    onReplace: () => { app.script = SB.scriptRef(); renderScript(); if (isB()) app.dirty = true; else tabState.builder.dirty = true; try { hwRenameSoon(); } catch (_) { } },
   });
 
   // ------------------------------------------------------------------ Learn window
   window.SandboxLearn.mount({
     store, highlight, G: SG,
     openSketch(src, script, title) {
-      setTab('code');
+      go('code');
       if (ta.value.trim() && ta.value !== src) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
       loadSketch(src, script || []);
-      setStatus(`Loaded the example for ${title} into the Code tab. Press Quick Match. Restore previous sketch brings back the code that was replaced.`, 'good');
+      setStatus(`Loaded the example for ${title} into the Code page. Press Quick Match. Restore previous sketch brings back the code that was replaced.`, 'good');
     },
     openDiagram(p) {
-      setTab('builder');
+      go('builder');
       SB.open(p, `Opened "${p.name}". ${p.desc || ''} Restore previous diagram brings back the one that was replaced.`);
     },
   });
   $('#learnbtn').addEventListener('click', () => window.SandboxLearn.toggle());
 
+
+  // ------------------------------------------------------------------ hardware: live telemetry from a Teensy (library v1.2.0)
+  // The link fills an HwSession, which has the same timeline (tl) as a simulation. While the
+  // Hardware view is followed, app.sim is that session and the board, timeline, Serial Monitor
+  // and diagram show the robot. A Quick Match or Live run takes the display back; "Show live data" returns to it.
+  const TMX = window.SandboxTelemetry;
+  const hw = { link: null, session: null, follow: false, status: 'idle', detail: '', names: null, info: null, lastDraw: 0, raf: 0 };
+  const isHw = () => !!(app.sim && app.sim.hw);
+  // names for a state value: the sketch's enum, typed names, or the number
+  function stName(name, v) {
+    if (isHw()) { const r = hw.names && hw.names.byName[name]; return r && r.names[v] !== undefined ? r.names[v] : String(v); }
+    return app.compiled ? C.enumName(app.compiled.info, name, v) : String(v);
+  }
+  // the program behind the names changed: work the names out again shortly after
+  let hwRenameT = 0;
+  function hwRenameSoon() { clearTimeout(hwRenameT); hwRenameT = setTimeout(() => { if (hw.session) { hwResolve(); hwRender(); draw(); } }, 400); }
+  function hwCompileQuiet() {
+    try { return compile(srcText()).info; } catch (_) { return null; }
+  }
+  // Work out names and which watches are state machines, then file each watch's history in tl.state or tl.vars to match.
+  function hwResolve() {
+    const sess = hw.session; if (!sess) return;
+    hw.info = hwCompileQuiet();
+    hw.names = TMX.resolve(hw.info, sess.watches, store.get('hwNames', {}));
+    for (const w of sess.watches) {
+      const r = hw.names.byName[w.name], want = !!(r && r.machine);
+      if (w.machine === want) continue;
+      const from = w.machine ? sess.tl.state : sess.tl.vars, to = want ? sess.tl.state : sess.tl.vars;
+      if (from[w.name]) { to[w.name] = from[w.name]; delete from[w.name]; }
+      w.machine = want;
+    }
+  }
+  function hwFollow(on) {
+    hw.follow = on;
+    if (on && hw.session) {
+      stopLive(); app.playing = false; $('#play').textContent = 'Play';
+      app.sim = hw.session; app.mainSim = hw.session; app.viewing = null; app.mode = 'hw';
+      app.findings = []; renderFindings(); app.stress = []; renderStress(); renderBanner();
+      hwResolve();
+      if (!hw.raf) hw.raf = requestAnimationFrame(hwFrame);
+    }
+    document.body.classList.toggle('ishw', on && !!hw.session);
+    hwRender();
+  }
+  function hwFrame(ts) {
+    hw.raf = 0;
+    if (!hw.follow) return;
+    if (app.sim !== hw.session) { hwFollow(false); return; }   // a simulation took the display
+    hw.raf = requestAnimationFrame(hwFrame);
+    if (ts - hw.lastDraw < 50) return;                          // about 20 redraws a second
+    hw.lastDraw = ts;
+    const s = hw.session;
+    app.cursor = s.now;
+    const span = Math.max(20 * S, Math.min(app.view.t1 - app.view.t0, 60 * S));
+    app.view = { t0: Math.max(0, s.now - span * 0.85), t1: Math.max(span, s.now + span * 0.15) };
+    draw();
+    if (ts - (hw.lastHealth || 0) > 400) { hw.lastHealth = ts; hwHealth(); if (app.page === 'sim' && app.dock === 'hw') hwWatchTable(); }
+  }
+  function hwLink() {
+    if (hw.link) return hw.link;
+    hw.link = new TMX.Link({
+      status: (st, detail) => { hw.status = st; hw.detail = detail; hwRender(); },
+      session: (sess, why) => {
+        const wasShown = hw.follow || !hw.session;
+        hw.session = sess;
+        if (wasShown) { hwFollow(true); setStatus(`Teensy streaming: sketch built ${fmtBuild(sess.hello.built)}.`, 'good'); }
+        else hwRender();
+      },
+      text: () => { if (isHw()) draw(); },
+      frame: () => { },
+    });
+    return hw.link;
+  }
+  function fmtBuild(b) {
+    const d = new Date(String(b).replace(/\s+/g, ' '));
+    return Number.isNaN(+d) ? (b || 'unknown') : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ', ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  }
+  $('#hwconnect').addEventListener('click', async () => {
+    const L = hwLink();
+    if (['opening', 'waiting', 'streaming', 'lost'].includes(hw.status) || L.state !== 'idle') { await L.disconnect(); hwFollow(false); setStatus('Teensy disconnected. The recorded data stays on the timeline until the next run.'); return; }
+    hw.follow = true;
+    await L.connect();
+  });
+  $('#hwshow').addEventListener('click', () => { hwFollow(true); setPage('sim'); });
+  $('#hwchip').addEventListener('click', () => { setPage('sim'); setDock('hw'); if (!hw.follow && hw.session) hwFollow(true); });
+  function hwRender() {
+    const st = hw.status, sess = hw.session, conn = ['opening', 'waiting', 'streaming', 'reconnected', 'connected'].includes(st);
+    $('#hwconnect').textContent = conn || st === 'lost' ? 'Disconnect' : 'Connect Teensy';
+    $('#hwconnect').classList.toggle('primary', !(conn || st === 'lost'));
+    $('#hwshow').hidden = !(sess && !hw.follow);
+    const txt = {
+      idle: sess ? 'Not connected. The last hardware data stays on the timeline.' : 'Not connected',
+      unsupported: 'This browser cannot open USB serial ports',
+      cancelled: 'No Teensy picked', opening: 'Opening the port…', connected: 'Connected. Waiting for the sketch…', reconnected: 'Reconnected. Waiting for the sketch…',
+      waiting: 'Connected. Waiting for the sketch…', nohello: 'Connected. No telemetry from this sketch',
+      streaming: sess ? `Streaming · sketch built ${fmtBuild(sess.hello.built)} · library ${sess.hello.lib}` : 'Streaming',
+      busy: 'The port is in use', lost: 'Connection lost', protocol: 'Protocol mismatch',
+    }[st] || st;
+    $('#hwstatus').textContent = txt;
+    const live = st === 'streaming' && !!sess, waiting = ['opening', 'connected', 'reconnected', 'waiting', 'nohello', 'lost'].includes(st);
+    $('#hwchip').hidden = !(live || waiting);
+    $('#hwchip').querySelector('.hwdot').className = 'hwdot ' + (live ? 'on' : 'wait');
+    $('#hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : '');
+    // notices
+    const notes = [];
+    if (st === 'unsupported' || !TMX.supported()) notes.push(['bad', 'Connecting a Teensy needs Chrome or Edge on a Windows, Mac, Linux or ChromeOS computer. Firefox, Safari, phones and tablets cannot open USB serial ports. Saved sketches and the simulator work in any browser.']);
+    if (st === 'busy') notes.push(['bad', `The Teensy port is in use${hw.detail ? ` (${esc(hw.detail)})` : ''}. Close the Arduino IDE Serial Monitor, then press Connect Teensy again.`]);
+    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0), or check <b>Telemetry</b> in the State Builder settings. The sketch\'s own Serial.print text still appears in the Serial Monitor tab.']);
+    if (st === 'protocol' && hw.detail) notes.push(['bad', `Library ${esc(hw.detail.lib)} speaks telemetry protocol ${hw.detail.protocol}. This Logic Sandbox reads protocol 1. Update the Logic Sandbox.`]);
+    if (st === 'lost') notes.push(['', esc(hw.detail || 'Connection lost.') + ' Data recorded so far stays on the timeline.']);
+    if (sess && hw.names) {
+      const where = isB() ? 'the State Builder diagram' : 'the sketch on the Code page';
+      if (hw.names.mismatch.length && (hw.info || isB())) notes.push(['', `The running sketch does not match ${where}: ${hw.names.mismatch.map(esc).join(', ')} ${hw.names.mismatch.length > 1 ? 'are' : 'is'} not in it. Those values show as numbers or typed names. Switch the Simulate toggle, or load the uploaded sketch, to name them.`]);
+      const ch = Object.entries(hw.names.byName).filter(([, r]) => r.changed && r.changed.length);
+      for (const [n, r] of ch) notes.push(['', `${esc(n)}: the sketch's names replace the typed ones (${r.changed.map(esc).join(', ')}).`]);
+    }
+    const box = $('#hwnotice'); box.hidden = !notes.length;
+    box.className = 'hwnotice' + (notes.some(n => n[0] === 'bad') ? ' bad' : '');
+    box.innerHTML = notes.map(n => `<p>${n[1]}</p>`).join('');
+    hwHealth(); hwWatchTable();
+  }
+  function hwHealth() {
+    const sess = hw.session, box = $('#hwhealth');
+    if (!sess) { box.innerHTML = ''; return; }
+    const h = sess.health, quiet = (performance.now() - h.lastFrameAt) / 1000, streaming = hw.status === 'streaming';
+    const blocked = streaming && quiet > 1;
+    const parts = [
+      `Build <b>${esc(fmtBuild(sess.hello.built))}</b>`,
+      `Stream <b>${streaming ? sess.rate().toFixed(0) + ' frames/s' : 'stopped'}</b>`,
+      `Dropped <b>${h.dropped}</b>`,
+      blocked ? `<span class="bad">No library calls for <b>${quiet.toFixed(1)} s</b>. The sketch is blocked, for example in delay() or a while loop.</span>` : `Library calls <b>${h.gap} ms</b> apart`,
+      `Run time <b>${(sess.now / S).toFixed(1)} s</b>`,
+    ];
+    const html = parts.map(x => `<span>${x}</span>`).join('');
+    if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  }
+  // Watched variables: live value, state machine or plain, and names for state values
+  function hwWatchTable() {
+    const box = $('#hwwatch'), sess = hw.session;
+    if (!sess || !sess.watches.length) { box.innerHTML = sess ? '<p class="muted">This sketch watches no variables. Add <code>robot.watch("name", variable);</code> in setup() to see states and values here.</p>' : ''; return; }
+    const keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+    const tagName = { E: 'enum', i: 'whole number', u: 'whole number', f: 'decimal', b: 'true/false' };
+    let h = '<table><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Value</th><th scope="col">State machine</th><th scope="col">State names</th></tr></thead><tbody>';
+    for (const w of sess.watches) {
+      const r = (hw.names && hw.names.byName[w.name]) || { names: {}, from: 'none', machine: w.machine };
+      const v = sess.values[w.name];
+      const shown = v === undefined ? '—' : w.tag === 'b' ? (v ? 'true' : 'false') : w.machine ? stName(w.name, v) : fmtNum(v);
+      h += `<tr><th scope="row">${esc(w.name)}</th><td>${tagName[w.tag] || w.tag}</td><td class="v">${esc(shown)}</td>`
+        + `<td><input type="checkbox" data-k="m:${esc(w.name)}" data-w="${esc(w.name)}" class="hwm" aria-label="${esc(w.name)} is a state machine"${w.machine ? ' checked' : ''}${w.tag === 'f' ? ' disabled' : ''}></td><td>`;
+      if (w.machine) {
+        const seen = new Set(Object.keys(r.names).map(Number));
+        for (const e of sess.tl.state[w.name] || []) seen.add(e[1]);
+        if (v !== undefined) seen.add(v);
+        const vals = [...seen].filter(x => Number.isFinite(x)).sort((a, b) => a - b);
+        const locked = r.from === 'sketch';
+        h += `<details${keep && keep.startsWith('n:' + w.name) ? ' open' : ''}><summary>${locked ? 'From the sketch' : Object.keys(r.names).length ? 'Typed names' : 'Name states'}</summary><div class="hwnames">`;
+        for (const x of vals) h += `<label for="hwn-${esc(w.name)}-${x}">${x}</label><input id="hwn-${esc(w.name)}-${x}" data-k="n:${esc(w.name)}:${x}" data-w="${esc(w.name)}" data-v="${x}" class="hwn" value="${esc(r.names[x] || '')}" placeholder="name for ${x}"${locked ? ' disabled' : ''}>`;
+        h += '</div>';
+        if (!locked) h += `<div class="hwpaste"><textarea data-k="p:${esc(w.name)}" data-w="${esc(w.name)}" class="hwp" aria-label="Paste the enum line for ${esc(w.name)}" placeholder="Paste the enum line, for example: enum DriveState { IDLE, APPROACH, STOPPED };"></textarea><button class="btn small hwpb" data-w="${esc(w.name)}">Use names</button></div>`;
+        h += '</details>';
+      } else h += '<span class="muted">—</span>';
+      h += '</td></tr>';
+    }
+    h += '</tbody></table>';
+    // rebuild only when the structure or a shown value changed, and never under the student's cursor
+    if (box._h === h) return;
+    if (keep && box.contains(document.activeElement) && document.activeElement.matches('input.hwn, textarea')) {
+      box.querySelectorAll('td.v').forEach((td, i) => { const w = sess.watches[i]; if (!w) return; const v = sess.values[w.name]; td.textContent = v === undefined ? '—' : w.tag === 'b' ? (v ? 'true' : 'false') : w.machine ? stName(w.name, v) : fmtNum(v); });
+      return;
+    }
+    box._h = h; box.innerHTML = h;
+    if (keep) { const e = box.querySelector(`[data-k="${CSS.escape(keep)}"]`); if (e) e.focus(); }
+  }
+  function hwSaveNames(name, patch) {
+    const all = store.get('hwNames', {}); all[name] = { ...(all[name] || {}), ...patch };
+    if (patch.names) all[name].names = { ...((store.get('hwNames', {})[name] || {}).names || {}), ...patch.names };
+    store.set('hwNames', all); hwResolve(); hwWatchTable(); draw();
+  }
+  $('#hwwatch').addEventListener('change', e => {
+    const t = e.target;
+    if (t.matches('input.hwm')) { hwSaveNames(t.dataset.w, { machine: t.checked }); hwRender(); }
+    else if (t.matches('input.hwn')) { const nm = t.value.trim(), patch = {}; patch[t.dataset.v] = nm; const all = store.get('hwNames', {}); const cur = { ...((all[t.dataset.w] || {}).names || {}) }; if (nm) cur[t.dataset.v] = nm; else delete cur[t.dataset.v]; all[t.dataset.w] = { ...(all[t.dataset.w] || {}), names: cur }; store.set('hwNames', all); hwResolve(); draw(); }
+  });
+  $('#hwwatch').addEventListener('click', e => {
+    const b = e.target.closest('.hwpb'); if (!b) return;
+    const ta = $('#hwwatch').querySelector(`textarea[data-w="${CSS.escape(b.dataset.w)}"]`);
+    const names = TMX.namesFromEnum(ta ? ta.value : '', compile);
+    if (!names) { setStatus('That is not an enum line. Paste a line such as: enum DriveState { IDLE, APPROACH, STOPPED };', 'warn'); return; }
+    const all = store.get('hwNames', {}); all[b.dataset.w] = { ...(all[b.dataset.w] || {}), names, machine: true }; store.set('hwNames', all);
+    hwResolve(); hw.session && hwWatchTable(); draw();
+    setStatus(`Named ${Object.keys(names).length} states of ${b.dataset.w}.`, 'good');
+  });
+  hwRender();
+
+  // ------------------------------------------------------------------ guided tour
+  const TOUR = window.SandboxTour;
+  TOUR.mount({
+    SB, SG, store,
+    setPage, setDock,
+    setSource,
+    state: () => ({ page: app.page, src: app.tab, sim: !!app.sim && !app.dirty, dirty: app.dirty, live: !!app.live, dock: app.dock }),
+    setCode: text => { ta.value = text; ta.dispatchEvent(new Event('input')); },
+    runs: () => app.runs || 0,
+    run: () => { setPage(app.page === 'code' ? 'builder' : app.page); setSource('builder'); runMatch(); },
+    quick: () => { runFromPage(); },
+    statusText: () => (app._st || [''])[0],
+    status: (m, k) => setStatus(m, k),
+    board: mode => { if (mode === 'show') { BW.open = true; BW.min = false; } else if (mode === 'hide') { BW.open = false; } bwPlace(); bwSave(); },
+    addScriptRow: row => { app.script.push(row); saveScript(); renderScript(); },
+    tlRows: ids => tlRowsRect(ids),
+    zoomTo: (a, b, c) => { if (!app.sim) return; app.view = { t0: a * S, t1: b * S }; app.cursor = c * S; draw(); },
+    showCode: on => setBside(on),
+    // Live mode for the tour's track steps: the student flips the track and watches the program follow
+    live: (on, src) => { if (on) { const t = src || 'builder'; if (app.tab !== t) setSource(t); if (!app.live) startLive(); } else if (app.live) { stopLive(true); setStatus('Live mode stopped.'); } },
+    liveMotor: k => { if (!app.live) return false; const sim = app.live.sim; return !!valAt(sim.tl.sig[k], sim.now); },
+    liveStale: () => !!(app.live && app.live.src !== null && app.live.src !== ta.value),
+    boardShown: () => BW.open && !BW.min,
+    codeText: () => ta.value,
+    codeLineEl: n => gutter.querySelector(`.gl[data-l="${n}"]`),
+    revealLine: n => { if (!n) return; ta.scrollTop = Math.max(0, (n - 1) * LH - ta.clientHeight * 0.18); syncScroll(); },
+    runCode: () => { setPage('code'); setSource('code'); runMatch(); },
+    // put the diagram's sketch on the Code page without changing the page or the source
+    codeFromDiagram: () => {
+      const code = SB.fresh().code; if (ta.value === code) return;
+      if (ta.value.trim()) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
+      const prev = app.tab; loadSketch(code, null); if (prev !== 'code') setSource(prev);
+      setStatus('The tour copied the diagram\'s sketch to the Code page. Restore previous sketch, on the Code page, brings back the code that was there.', 'good');
+    },
+    // zoom the timeline on the first time input k turns on in the current run
+    zoomEdge: (k, before, after) => {
+      const sim = app.sim; if (!sim || app.dirty || app.live) return null;
+      const e = (sim.tl.inp[k] || []).find(x => x[1]); if (!e) return null;
+      app.view = { t0: Math.max(0, e[0] - before * S), t1: e[0] + after * S }; app.cursor = e[0]; draw(); return sim;
+    },
+    simRef: () => app.sim,
+    liveTrack: () => (app.live ? !!app.live.sim.buttons[1] : null),
+    setTrack: v => { if (app.live) app.live.sim.setTrack(!!v, 'user'); },
+    liveActive: mid => {
+      if (!app.live) return null;
+      const meta = SB.generated().meta[mid], sim = app.live.sim; if (!meta) return null;
+      const v = sim.stateNow ? sim.stateNow[meta.stateVar] : undefined;
+      return v === undefined ? null : meta.states[v];
+    },
+    learn: id => window.SandboxLearn.open(id),
+  });
+  $('#tourbtn').addEventListener('click', () => { if (TOUR.active()) TOUR.close(); else TOUR.resume(); });
+
   // ------------------------------------------------------------------ init
   const saved = store.get('src', null);
   const first = EX[0];
-  ta.value = saved || first.src;
+  ta.value = typeof saved === 'string' && saved.length > 8 ? saved : first.src;
   checkImport();
-  if (!app.script) app.script = saved ? [] : JSON.parse(JSON.stringify(first.script || []));
+  // The input script is shared and stored with the State Builder project. Bring an older code-only script across once.
+  app.script = SB.scriptRef();
+  const oldScript = store.get('script', null);
+  if (!app.script.length && Array.isArray(oldScript) && oldScript.length && !store.get('scriptMerged', false)) { app.script.push(...oldScript); SB.saveScript(); }
+  store.set('scriptMerged', true);
   renderCode(); renderInputs(); bwPlace(); renderScript(); renderGutter(); renderFindings(); renderStress(); draw();
-  setStatus('Paste a sketch or pick an example, then press Quick Match (Ctrl+Enter).');
-  setDock(store.get('dock', 'timeline') === 'code' ? 'timeline' : store.get('dock', 'timeline'));
-  if (store.get('dockMin', false)) setDockMin(true);
-  app.tab = 'code';
-  const startTab = store.get('tab', 'code');
-  if (startTab === 'builder') { setTab('builder'); setStatus('Build the robot logic as a state diagram, then press Quick Match to run it on the virtual board.'); }
-  else setTab('code');
+  setDock(['timeline', 'findings', 'stress', 'serial', 'watch', 'script', 'hw'].includes(store.get('dock', 'timeline')) ? store.get('dock', 'timeline') : 'timeline');
+  // v0.3 kept the open tab under 'tab'; v0.4 stores the page and the source separately
+  const oldTab = store.get('tab', null);
+  const startPage = store.get('page', null) || (oldTab === 'code' ? 'code' : 'builder');
+  const startSrc = store.get('src2', null) || (startPage === 'code' ? 'code' : startPage === 'builder' ? 'builder' : (oldTab || 'builder'));
+  app.tab = startSrc;
+  setSource(startSrc);
+  setPage(startPage);
+  setTimeout(() => TOUR.boot(), 400);
+  setStatus(startSrc === 'builder' ? 'Build the robot logic as a state diagram, then press Quick Match to run it on the virtual board.' : 'Paste a sketch or pick an example, then press Quick Match (Ctrl+Enter).');
 })();
