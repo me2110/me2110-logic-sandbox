@@ -452,11 +452,11 @@
     const pot = at(inp.POT); $('#pot').value = pot ? pot[1] : 0; $('#potv').textContent = pot ? Math.round(pot[1]) : 'not read';
     const us = at(sim.tl.reads.US); $('#uscm').value = us && us[1] >= 0 ? us[1] : 0;
     $('#uscmv').textContent = !us ? 'not read' : us[1] < 0 ? 'no echo' : Math.round(us[1]) + ' cm';
-    const li = at(sim.tl.reads.LIDAR); $('#lmm').value = li && li[1] >= 0 ? li[1] : 0;
-    $('#lmmv').textContent = !li ? 'not read' : li[1] < 0 ? 'no reading' : Math.round(li[1]) + ' mm';
+    const li = at(sim.tl.reads.LIDAR), liBad = !!li && (li[1] < 0 || li[1] >= 8190); $('#lmm').value = li && !liBad ? li[1] : 0;
+    $('#lmmv').textContent = !li ? 'not read' : li[1] < 0 ? 'no reading' : li[1] >= 8190 ? 'no reflection' : Math.round(li[1]) + ' mm';
     const enc = at(inp.ENC); $('#enc').value = enc ? enc[1] : 0; $('#encv').textContent = enc ? (enc[1] > 0 ? '+' : '') + Math.round(enc[1]) + ' /s' : '0 /s';
     $('#uscm').closest('.ana2').classList.toggle('off', !!us && us[1] < 0);
-    $('#lmm').closest('.ana2').classList.toggle('off', !!li && li[1] < 0);
+    $('#lmm').closest('.ana2').classList.toggle('off', liBad);
   }
   function boardReadOnly(on) {
     document.querySelectorAll('#btns button, #boardwin .ana2 input, #trackchip').forEach(e => { e.disabled = on; });
@@ -476,7 +476,7 @@
     $('#uscm').closest('.ana2').classList.toggle('off', i.us.noTarget || i.us.unplugged);
     $('#lmm').closest('.ana2').classList.toggle('off', i.lidar.noTarget || i.lidar.unplugged);
     if (i.us.unplugged) $('#uscmv').textContent = 'unplugged'; else if (i.us.noTarget) $('#uscmv').textContent = 'no target';
-    if (i.lidar.unplugged) $('#lmmv').textContent = 'unplugged'; else if (i.lidar.noTarget) $('#lmmv').textContent = 'no target';
+    if (i.lidar.unplugged) $('#lmmv').textContent = 'unplugged'; else if (i.lidar.noTarget) $('#lmmv').textContent = 'no reflection';
     $('#inputnote').textContent = app.live ? 'Live: board inputs apply immediately.' : 'Board inputs set the starting conditions. The input script changes them during a match.';
   }
   let rerunTimer = null;
@@ -662,7 +662,7 @@
       const rd = id => lastEdge(sim.tl.reads[id] || [], t);
       const us = rd('US'), li = rd('LIDAR'), pot = lastEdge(inp.POT || [], t);
       s.vals.US = !us ? 'not read' : us[1] < 0 ? 'no echo' : Math.round(us[1]) + ' cm';
-      s.vals.LIDAR = !li ? 'not read' : li[1] < 0 ? 'no reading' : Math.round(li[1]) + ' mm';
+      s.vals.LIDAR = !li ? 'not read' : li[1] < 0 ? 'no reading' : li[1] >= 8190 ? 'no reflection' : Math.round(li[1]) + ' mm';
       s.vals.POT = pot ? '' + Math.round(pot[1]) : 'not read';
     }
     const enc = valAt(inp.ENC, t, 0);
@@ -956,7 +956,10 @@
         if (!isFinite(mn)) { mn = 0; mx = 1; }
         if (mx - mn < 2) { const c = (mx + mn) / 2; mn = c - 1; mx = c + 1; }
         const pad = (mx - mn) * 0.08; mn -= pad; mx += pad;
-        const Y = v => top + h - (v - mn) / (mx - mn) * h;
+        // LIDAR: a fixed 0 to 600 mm scale, the sensor's working range (past it the sensor reads 8190)
+        const fixed = r.id === 'LIDAR';
+        if (fixed) { mn = 0; mx = 600; }
+        const Y = v => top + h - (Math.min(mx, Math.max(mn, v)) - mn) / (mx - mn) * h;
         // true distance (set by the slider or script)
         ctx.strokeStyle = reads ? 'rgba(0,48,87,0.28)' : COL.navy; ctx.lineWidth = reads ? 1 : 1.5; ctx.setLineDash(reads ? [3, 3] : []); ctx.beginPath();
         segs.forEach(([ta, tb, v], k) => { const yy = Y(v); const xa = Math.max(x0, tToX(ta)), xb = Math.min(x1, tToX(tb)); if (k === 0) ctx.moveTo(xa, yy); else ctx.lineTo(xa, yy); ctx.lineTo(xb, yy); });
@@ -979,7 +982,7 @@
         if (h >= 30) {
           ctx.font = '10px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillStyle = COL.muted; ctx.textBaseline = 'alphabetic';
           const u = r.unit ? ' ' + r.unit : '', allInt = segs.every(q => Number.isInteger(q[2])), f = v => (allInt || Math.abs(mx - mn) >= 20 ? Math.round(v) : v.toFixed(1)) + u;
-          for (const [txt, yy] of [[f(mx - pad), top + 9], [f(mn + pad), top + h - 1]]) {
+          for (const [txt, yy] of [[f(fixed ? mx : mx - pad), top + 9], [f(fixed ? mn : mn + pad), top + h - 1]]) {
             const tw = ctx.measureText(txt).width;
             ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x0 + 2, yy - 9, tw + 5, 11);
             ctx.fillStyle = COL.muted; ctx.fillText(txt, x0 + 4, yy);
@@ -1051,7 +1054,7 @@
     if (hit.serial) { const [t, s, l] = hit.serial; return `${(t / S).toFixed(3)} s · Serial: "${s}" · line ${l}`; }
     if (hit.read) {
       const [t, v, l, fn] = hit.read, unit = r.id === 'US' ? 'cm' : 'mm';
-      const what = v < 0 ? '−1 (no reading)' : v >= 8190 ? `${v} (out of range)` : `${v} ${unit}`;
+      const what = v < 0 ? '−1 (no reading)' : v >= 8190 ? `${v} (no reflection)` : `${v} ${unit}`;
       return `${r.label} read ${what} at ${(t / S).toFixed(3)} s · line ${l}${fn ? ' in ' + fn + '()' : ''}${hit.truth ? ` · true distance ${Math.round(hit.truth[1])} ${unit}` : ''}`;
     }
     const e = hit.edge || hit.during;
@@ -1612,12 +1615,21 @@
     await L.connect();
   });
   $('#hwshow').addEventListener('click', () => { hwFollow(true); setPage('sim'); });
+  $('#hwraw').addEventListener('click', () => {
+    if (!hw.link) return;
+    const a = document.createElement('a'), d = new Date(), p = n => String(n).padStart(2, '0');
+    a.href = URL.createObjectURL(new Blob([hw.link.rawLog()], { type: 'text/plain' }));
+    a.download = `teensy-raw-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setStatus('Saved the raw data from the Teensy: the last few minutes of frames and text.', 'good');
+  });
   $('#hwchip').addEventListener('click', () => { setPage('sim'); setDock('hw'); if (!hw.follow && hw.session) hwFollow(true); });
   function hwRender() {
     const st = hw.status, sess = hw.session, conn = ['opening', 'waiting', 'streaming', 'reconnected', 'connected'].includes(st);
     $('#hwconnect').textContent = conn || st === 'lost' ? 'Disconnect' : 'Connect Teensy';
     $('#hwconnect').classList.toggle('primary', !(conn || st === 'lost'));
     $('#hwshow').hidden = !(sess && !hw.follow);
+    $('#hwraw').hidden = !(hw.link && hw.link.raw && hw.link.raw.length);
     const txt = {
       idle: sess ? 'Not connected. The last hardware data stays on the timeline.' : 'Not connected',
       unsupported: 'This browser cannot open USB serial ports',

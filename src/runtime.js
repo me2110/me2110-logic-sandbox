@@ -160,7 +160,7 @@ class Me2110 {
     else if (L.unplugged) { yield* rt.advance(50000); ret = -1; }
     else {
       yield* rt.advance(33000);
-      if (L.noTarget || L.mm > 2000) ret = 8190;
+      if (L.noTarget || L.mm > 600) ret = 8190;   // past about 600 mm nothing reflects back: 8190, like no echo
       else ret = Math.max(0, Math.round(L.mm + (L.noise ? (rt.rand() * 2 - 1) * (1 + 0.02 * L.mm) : 0)));   // noise: ±(1 mm + 2%)
     }
     rt.recRead('LIDAR', ret, line);

@@ -10,7 +10,7 @@
   const SENS = {
     pot: { label: 'Potentiometer', v: 'pot', unit: '', read: 'robot.readPOT()', note: 'potentiometer: 0 to 1023', def: 512, guard: false },
     us: { label: 'Ultrasonic distance', v: 'ultrasonic', unit: 'cm', read: 'robot.readUltrasonic()', note: 'ultrasonic distance in cm (-1 means no echo)', def: 20, guard: true },
-    lidar: { label: 'LIDAR distance', v: 'lidar', unit: 'mm', read: 'robot.readLIDAR()', note: 'LIDAR distance in mm (-1 means a failed read)', def: 200, guard: true },
+    lidar: { label: 'LIDAR distance', v: 'lidar', unit: 'mm', read: 'robot.readLIDAR()', note: 'LIDAR distance in mm (-1 means a failed read, 8190 means nothing reflected)', def: 200, guard: true },
     enc: { label: 'Encoder count', v: 'encoder', unit: 'counts', read: 'robot.encoderCount()', note: 'encoder count since power on', def: 500, guard: false },
   };
   const OPS = ['<', '<=', '>', '>=', '==', '!='];
@@ -426,11 +426,11 @@
       C(`int ${v}Next = 0;`, 'slot for the next reading', 'in', 38);
       if (guard) C(`int ${v}Fails = 0;`, 'failed reads in a row', 'in', 38);
       E('', 'in');
-      E(guard ? `// Store a new reading and return the average. Failed reads (-1) are skipped,` : '// Store a new reading and return the average of the stored readings.', 'in');
+      E(guard ? `// Store a new reading and return the average. Failed reads (${k === 'lidar' ? '-1 or 8190' : '-1'}) are skipped,` : '// Store a new reading and return the average of the stored readings.', 'in');
       if (guard) E(`// and ${n} failures in a row clear the average and return -1.`, 'in');
       E(`int ${smoothFn(k)}(int raw) {`, 'in');
       if (guard) {
-        E('  if (raw < 0) {', 'in');
+        E(k === 'lidar' ? '  if (raw < 0 || raw >= 8190) {' : '  if (raw < 0) {', 'in');
         E(`    ${v}Fails = ${v}Fails + 1;`, 'in');
         E(`    if (${v}Fails >= ${N0}) ${v}Count = 0;`, 'in');
         E('  } else {', 'in');
@@ -607,7 +607,7 @@
       case 'time': return `timeInState >= ${Math.max(0, Math.round(+c.sec * 1000))}`;
       case 'track': return +c.ms > 0 ? `track == ${c.is === 'open' ? 0 : 1} && millis() - trackChanged >= ${Math.round(+c.ms)}` : `track == ${c.is === 'open' ? 0 : 1}`;
       case 'button': return +c.ms > 0 ? `button${c.n} == ${c.is === 'open' ? 0 : 1} && millis() - button${c.n}Changed >= ${Math.round(+c.ms)}` : `button${c.n} == ${c.is === 'open' ? 0 : 1}`;
-      case 'sensor': { const S = SENS[c.s], vv = c.vv && varById(p, c.vv), e = `${S.v} ${c.op} ${vv ? vv.name : Math.round(+c.val || 0)}`; return S.guard ? `${S.v} >= 0 && ${e}` : e; }
+      case 'sensor': { const S = SENS[c.s], vv = c.vv && varById(p, c.vv), e = `${S.v} ${c.op} ${vv ? vv.name : Math.round(+c.val || 0)}`; return S.guard ? (c.s === 'lidar' ? `${S.v} >= 0 && ${S.v} < 8190 && ${e}` : `${S.v} >= 0 && ${e}`) : e; }
       case 'var': { const v = varById(p, c.v); if (!v) return 'false'; return v.type === 'bool' ? `${v.name} == ${c.val ? 'true' : 'false'}` : `${v.name} ${c.op} ${Math.round(+c.val || 0)}`; }
       case 'machine': { const m = machineById(p, c.m), s = stateById(m, c.st); if (!m || !s) return 'false'; return `${names[m.id].stateVar} ${c.is === 'in' ? '==' : '!='} ${names[m.id].member(s)}`; }
     }

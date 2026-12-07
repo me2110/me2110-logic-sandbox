@@ -8,6 +8,7 @@
 - Connection health: build time of the running sketch, frames per second, dropped frames and a warning when loop() is blocked.
 - State Builder setting **Telemetry** adds the telemetry and watch lines to the generated code.
 - Learn entries for `telemetry()` and `watch()`.
+- Save raw data on the Hardware tab downloads the last few minutes of frames and text from the Teensy, for bug reports.
 - With a Teensy connected, the board is read-only: switches and sliders show what the sketch read, sensors the sketch never reads say not read, and the board header shows the time between library calls instead of a loop rate. Back to simulator runs a Quick Match; Show live data returns to the Teensy.
 
 ### Analysis page
@@ -18,6 +19,11 @@
 ### Guided tour
 - 21 steps from inputs and outputs to the same program as code. Live mode steps for the track circuit, gold arrows at the control each step needs, a blinking + handle and a gold X for drawing arrows, and animations in the cards.
 - The tour resumes where it was left, with a Restart option. The card stays clear of the editors and the timeline.
+
+### LIDAR
+- The simulated LIDAR works to 600 mm. Past 600 mm, or with No reflection set, a read returns 8190, which the sandbox treats as no reflection, the LIDAR version of no echo. The board slider stops at 600 mm and the timeline row uses a fixed 0 to 600 mm scale.
+- State Builder code skips 8190 the same way it skips -1: in conditions (`lidar >= 0 && lidar < 8190 && ...`) and in the moving average.
+- The readLIDAR() Learn page describes the 600 mm range and 8190.
 
 ### Fixes
 - The first click after typing a state name in the State Builder no longer gets lost.

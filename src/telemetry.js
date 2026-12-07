@@ -227,12 +227,20 @@
         else if (ch !== '\r') this.textBuf += ch;
       }
     }
+    // the last few minutes of bytes as text, for a bug report: Hardware tab, Save raw data
+    keep(kind, line) { const r = this.raw || (this.raw = []); r.push([performance.now(), kind, line]); if (r.length > 6000) r.splice(0, r.length - 6000); }
+    rawLog() {
+      const r = this.raw || [], t0 = r.length ? r[0][0] : 0;
+      return ['# ME2110 Logic Sandbox raw telemetry log', '# columns: ms since first line, frame or text, the line as received (frames without the leading 0x1E)', ...r.map(([t, k, l]) => `${(t - t0).toFixed(0)}\t${k}\t${l}`)].join('\n') + '\n';
+    }
     textLine(s) {
+      this.keep('text', s);
       if (this.session) this.session.text(s);
       else { this.preText.push(s); if (this.preText.length > 200) this.preText.shift(); }
       this.on.text(s);
     }
     frame(line) {
+      this.keep('frame', line);
       this.lastFrameAt = performance.now();
       if (line[0] === 'H') {
         const h = parseHello(line); if (!h) return;

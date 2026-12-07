@@ -574,15 +574,16 @@ void loop() {
 // Distance sensor demo shared by ultrasonic and LIDAR
 function rangeDemo(box, kind) {
   const us = kind === 'us';
+  const miss = () => none || (!us && dist > 600);   // LIDAR: past about 600 mm nothing reflects back
   let dist = us ? 80 : 400, none = false, unplug = false, phase = 'out', x = 0, wait = 0, result = null, loops = 0, init = !us;
   const cv = K.canvas(560, 150), call = K.call();
   const sRet = K.stat(us ? 'readUltrasonic()' : 'readLIDAR()', '·'), sT = K.stat(us ? 'Echo time' : 'Read time', '·'), sB = K.stat('loop() paused', '·'), sR = K.stat('Max loop() rate', '·');
-  const dS = K.slider({ label: 'Target distance', min: us ? 2 : 30, max: us ? 400 : 1200, step: 1, value: dist, fmt: v => v + (us ? ' cm' : ' mm'), on: v => { dist = v; }, wide: true });
-  const nT = K.toggle({ label: 'No target in range', value: false, on: v => { none = v; } });
+  const dS = K.slider({ label: 'Target distance', min: us ? 2 : 30, max: us ? 400 : 700, step: 1, value: dist, fmt: v => v + (us ? ' cm' : ' mm'), on: v => { dist = v; }, wide: true });
+  const nT = K.toggle({ label: us ? 'No target in range' : 'Nothing reflects (no target)', value: false, on: v => { none = v; } });
   const uT = us ? null : K.toggle({ label: 'Sensor unplugged', value: false, on: v => { unplug = v; init = true; } });
   box.append(call.el, cv.el, K.row(dS.el), K.row(nT.el, uT && uT.el), K.stats(sRet, sT, sB, sR));
   call.set(us ? 'int d = robot.readUltrasonic();' : 'int d = robot.readLIDAR();');
-  const X0 = 66, XW = 470, px = d => X0 + (us ? d / 400 : d / 1200) * XW;
+  const X0 = 66, XW = 470, px = d => X0 + (us ? d / 400 : d / 700) * XW;
   function finish() {
     let ret, t, blocked;
     if (us) {
@@ -590,10 +591,10 @@ function rangeDemo(box, kind) {
       blocked = t / 1000 + 0.012; sT.set(none ? 'no echo, 30 ms timeout' : t + ' µs');
     } else {
       if (unplug) { ret = -1; blocked = 50; sT.set('I2C timeout'); }
-      else { ret = none ? 8190 : Math.round(dist + (Math.random() * 2 - 1) * (1 + 0.02 * dist)); blocked = 33 + (init ? 40 : 0); sT.set(init ? '33 ms + 40 ms first-call start' : '33 ms'); }
+      else { ret = none || dist > 600 ? 8190 : Math.round(dist + (Math.random() * 2 - 1) * (1 + 0.02 * dist)); blocked = 33 + (init ? 40 : 0); sT.set(init ? '33 ms + 40 ms first-call start' : '33 ms'); }
       init = false;
     }
-    sRet.set(String(ret), ret < 0 ? 'bad' : (!us && ret > 2000 ? 'warn' : 'good'));
+    sRet.set(String(ret), ret < 0 ? 'bad' : (!us && ret >= 8190 ? 'warn' : 'good'));
     sB.set(blocked.toFixed(blocked < 2 ? 2 : 0) + ' ms', blocked > 20 ? 'warn' : '');
     sR.set(Math.floor(1000 / (blocked + 1)) + ' passes/s');
   }
@@ -610,15 +611,15 @@ function rangeDemo(box, kind) {
       if (us) for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x - a * k * 7, 75, 14 + k * 4, -0.45, 0.45, false); if (a < 0) { g.beginPath(); g.arc(x - a * k * 7, 75, 14 + k * 4, Math.PI - 0.45, Math.PI + 0.45); } g.strokeStyle = col; g.globalAlpha = 1 - k * 0.3; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
       else { g.fillStyle = col; g.globalAlpha = .85; g.fillRect(phase === 'out' ? X0 : x, 73, phase === 'out' ? x - X0 : 4, 4); g.beginPath(); g.arc(x, 75, 4, 0, 7); g.fill(); g.globalAlpha = 1; }
     }
-    if (phase === 'wait' && (us ? none : false)) K.text(g, 'waiting for an echo that never comes', 300, 75, { align: 'center', size: 12, color: C.bad });
+    if (phase === 'wait' && miss()) K.text(g, us ? 'waiting for an echo that never comes' : 'nothing reflects back: 8190', 300, 75, { align: 'center', size: 12, color: C.bad });
   }
   return {
     tick(dt) {
       const v = 0.28 * dt;
       if (unplug) { if ((wait -= dt) <= 0) { finish(); wait = 600; } draw(); return; }
-      if (phase === 'out') { x += v; const end = none ? X0 + XW + 20 : px(dist); if (x >= end) { if (none) { phase = 'wait'; wait = 500; } else phase = 'back'; } }
+      if (phase === 'out') { x += v; const end = miss() ? X0 + XW + 20 : px(dist); if (x >= end) { if (miss()) { phase = 'wait'; wait = 500; } else phase = 'back'; } }
       else if (phase === 'back') { x -= v; if (x <= X0) { finish(); phase = 'wait'; wait = 450; } }
-      else if ((wait -= dt) <= 0) { if (none) finish(); phase = 'out'; x = X0; }
+      else if ((wait -= dt) <= 0) { if (miss()) finish(); phase = 'out'; x = X0; }
       draw();
     },
   };
@@ -670,14 +671,14 @@ add({
   sum: 'Measures distance with the VL53L0X time-of-flight sensor. Returns millimeters.',
   demoHint: 'Animation slowed down a great deal',
   demo(box) { return rangeDemo(box, 'lidar'); },
-  returns: 'Distance in mm, about 30 to 1200. **-1** when the sensor fails to start or a read times out. With nothing in range the sensor reports a large out-of-range value instead of a distance (8190 in the sandbox).',
+  returns: 'Distance in mm, about 30 to 600. **8190** when nothing reflects the light back: no target within about 600 mm, the LIDAR version of no echo. **-1** when the sensor fails to start or a read times out.',
   how: [
     'The sensor times a pulse of infrared light. Each single-shot read takes about 33 ms, and `loop()` pauses for that time on every call.',
     'The first call starts the sensor over I2C, which adds about 40 ms. A missing sensor makes the first call fail, and every later call returns -1.',
   ],
   watch: [
     'At 33 ms per read, `loop()` runs at most about 30 times per second when LIDAR is read on every pass. Switch presses shorter than that can be missed. See [[loop|How loop() runs]].',
-    'Treat both -1 and very large values as "no reading". Confirm the out-of-range value on the real sensor before relying on it.',
+    'Treat both -1 and 8190 as "no reading". A test such as `lidar < 150` is false for 8190 but true for -1, so check for -1 first.',
     'Dark or shiny surfaces and bright light shorten the range.',
   ],
   trade: ['A narrower beam and finer resolution than the ultrasonic sensor, at about five times the time per read at short range.'],

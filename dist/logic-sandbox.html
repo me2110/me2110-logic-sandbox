@@ -1202,6 +1202,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div class="hwbar">
         <button id="hwconnect" class="btn primary">Connect Teensy</button>
         <button id="hwshow" class="btn" hidden>Show live data</button>
+        <button id="hwraw" class="btn" hidden title="Download the frames and text received from the Teensy, for a bug report">Save raw data</button>
         <span id="hwstatus" class="hwstatus" role="status" aria-live="polite">Not connected</span>
       </div>
       <div id="hwnotice" class="hwnotice" hidden></div>
@@ -1243,7 +1244,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
         <label class="mcheck"><input id="usun" type="checkbox">Unplugged (reads −1)</label>
         <div class="mtitle">LIDAR</div>
         <label class="mcheck"><input id="lno" type="checkbox">Noise (±1 mm + 2%)</label>
-        <label class="mcheck"><input id="lnt" type="checkbox">No target (reads 8190)</label>
+        <label class="mcheck"><input id="lnt" type="checkbox">No reflection (reads 8190)</label>
         <label class="mcheck"><input id="lun" type="checkbox">Unplugged (reads −1)</label>
         <div class="mtitle">Display</div>
         <label class="mcheck"><input id="spinmot" type="checkbox">Spin the motor indicators (off by default when the system asks for reduced motion)</label>
@@ -1258,7 +1259,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div id="btns" class="ovlayer" aria-label="Switches"></div>
       <div class="ovl ana2" style="left:0.926%;top:21.132%;width:15.741%;height:10.943%"><div class="a2h"><span>Ultrasonic</span><span class="v" id="uscmv"></span></div><input id="uscm" type="range" aria-label="Ultrasonic" min="2" max="400" step="1"></div>
       <div class="ovl ana2" style="left:0.926%;top:56.226%;width:15.741%;height:10.943%"><div class="a2h"><span>Potentiometer</span><span class="v" id="potv"></span></div><input id="pot" type="range" aria-label="Potentiometer" min="0" max="1023" step="1"></div>
-      <div class="ovl ana2" style="left:0.926%;top:68.302%;width:15.741%;height:10.943%"><div class="a2h"><span>LIDAR</span><span class="v" id="lmmv"></span></div><input id="lmm" type="range" aria-label="LIDAR" min="30" max="1200" step="5"></div>
+      <div class="ovl ana2" style="left:0.926%;top:68.302%;width:15.741%;height:10.943%"><div class="a2h"><span>LIDAR</span><span class="v" id="lmmv"></span></div><input id="lmm" type="range" aria-label="LIDAR" min="30" max="600" step="5"></div>
       <div class="ovl ana2" style="left:83.333%;top:34.340%;width:15.741%;height:10.943%"><div class="a2h"><span>Encoder</span><span class="v" id="encv"></span></div><input id="enc" type="range" aria-label="Encoder spin rate" min="-2000" max="2000" step="50"></div>
       <button id="trackchip" class="ovl trackchip" style="left:42.778%;top:88.302%;width:15.741%;height:6.415%" title="Live mode: open or close the track by hand" aria-pressed="false"><span class="dot"></span><span>Track <b id="tracktxt">open</b></span></button>
     </div>
@@ -2964,7 +2965,7 @@ class Me2110 {
     else if (L.unplugged) { yield* rt.advance(50000); ret = -1; }
     else {
       yield* rt.advance(33000);
-      if (L.noTarget || L.mm > 2000) ret = 8190;
+      if (L.noTarget || L.mm > 600) ret = 8190;   // past about 600 mm nothing reflects back: 8190, like no echo
       else ret = Math.max(0, Math.round(L.mm + (L.noise ? (rt.rand() * 2 - 1) * (1 + 0.02 * L.mm) : 0)));   // noise: ±(1 mm + 2%)
     }
     rt.recRead('LIDAR', ret, line);
@@ -4498,7 +4499,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   const SENS = {
     pot: { label: 'Potentiometer', v: 'pot', unit: '', read: 'robot.readPOT()', note: 'potentiometer: 0 to 1023', def: 512, guard: false },
     us: { label: 'Ultrasonic distance', v: 'ultrasonic', unit: 'cm', read: 'robot.readUltrasonic()', note: 'ultrasonic distance in cm (-1 means no echo)', def: 20, guard: true },
-    lidar: { label: 'LIDAR distance', v: 'lidar', unit: 'mm', read: 'robot.readLIDAR()', note: 'LIDAR distance in mm (-1 means a failed read)', def: 200, guard: true },
+    lidar: { label: 'LIDAR distance', v: 'lidar', unit: 'mm', read: 'robot.readLIDAR()', note: 'LIDAR distance in mm (-1 means a failed read, 8190 means nothing reflected)', def: 200, guard: true },
     enc: { label: 'Encoder count', v: 'encoder', unit: 'counts', read: 'robot.encoderCount()', note: 'encoder count since power on', def: 500, guard: false },
   };
   const OPS = ['<', '<=', '>', '>=', '==', '!='];
@@ -4914,11 +4915,11 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       C(`int ${v}Next = 0;`, 'slot for the next reading', 'in', 38);
       if (guard) C(`int ${v}Fails = 0;`, 'failed reads in a row', 'in', 38);
       E('', 'in');
-      E(guard ? `// Store a new reading and return the average. Failed reads (-1) are skipped,` : '// Store a new reading and return the average of the stored readings.', 'in');
+      E(guard ? `// Store a new reading and return the average. Failed reads (${k === 'lidar' ? '-1 or 8190' : '-1'}) are skipped,` : '// Store a new reading and return the average of the stored readings.', 'in');
       if (guard) E(`// and ${n} failures in a row clear the average and return -1.`, 'in');
       E(`int ${smoothFn(k)}(int raw) {`, 'in');
       if (guard) {
-        E('  if (raw < 0) {', 'in');
+        E(k === 'lidar' ? '  if (raw < 0 || raw >= 8190) {' : '  if (raw < 0) {', 'in');
         E(`    ${v}Fails = ${v}Fails + 1;`, 'in');
         E(`    if (${v}Fails >= ${N0}) ${v}Count = 0;`, 'in');
         E('  } else {', 'in');
@@ -5095,7 +5096,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       case 'time': return `timeInState >= ${Math.max(0, Math.round(+c.sec * 1000))}`;
       case 'track': return +c.ms > 0 ? `track == ${c.is === 'open' ? 0 : 1} && millis() - trackChanged >= ${Math.round(+c.ms)}` : `track == ${c.is === 'open' ? 0 : 1}`;
       case 'button': return +c.ms > 0 ? `button${c.n} == ${c.is === 'open' ? 0 : 1} && millis() - button${c.n}Changed >= ${Math.round(+c.ms)}` : `button${c.n} == ${c.is === 'open' ? 0 : 1}`;
-      case 'sensor': { const S = SENS[c.s], vv = c.vv && varById(p, c.vv), e = `${S.v} ${c.op} ${vv ? vv.name : Math.round(+c.val || 0)}`; return S.guard ? `${S.v} >= 0 && ${e}` : e; }
+      case 'sensor': { const S = SENS[c.s], vv = c.vv && varById(p, c.vv), e = `${S.v} ${c.op} ${vv ? vv.name : Math.round(+c.val || 0)}`; return S.guard ? (c.s === 'lidar' ? `${S.v} >= 0 && ${S.v} < 8190 && ${e}` : `${S.v} >= 0 && ${e}`) : e; }
       case 'var': { const v = varById(p, c.v); if (!v) return 'false'; return v.type === 'bool' ? `${v.name} == ${c.val ? 'true' : 'false'}` : `${v.name} ${c.op} ${Math.round(+c.val || 0)}`; }
       case 'machine': { const m = machineById(p, c.m), s = stateById(m, c.st); if (!m || !s) return 'false'; return `${names[m.id].stateVar} ${c.is === 'in' ? '==' : '!='} ${names[m.id].member(s)}`; }
     }
@@ -7157,15 +7158,16 @@ void loop() {
 // Distance sensor demo shared by ultrasonic and LIDAR
 function rangeDemo(box, kind) {
   const us = kind === 'us';
+  const miss = () => none || (!us && dist > 600);   // LIDAR: past about 600 mm nothing reflects back
   let dist = us ? 80 : 400, none = false, unplug = false, phase = 'out', x = 0, wait = 0, result = null, loops = 0, init = !us;
   const cv = K.canvas(560, 150), call = K.call();
   const sRet = K.stat(us ? 'readUltrasonic()' : 'readLIDAR()', '·'), sT = K.stat(us ? 'Echo time' : 'Read time', '·'), sB = K.stat('loop() paused', '·'), sR = K.stat('Max loop() rate', '·');
-  const dS = K.slider({ label: 'Target distance', min: us ? 2 : 30, max: us ? 400 : 1200, step: 1, value: dist, fmt: v => v + (us ? ' cm' : ' mm'), on: v => { dist = v; }, wide: true });
-  const nT = K.toggle({ label: 'No target in range', value: false, on: v => { none = v; } });
+  const dS = K.slider({ label: 'Target distance', min: us ? 2 : 30, max: us ? 400 : 700, step: 1, value: dist, fmt: v => v + (us ? ' cm' : ' mm'), on: v => { dist = v; }, wide: true });
+  const nT = K.toggle({ label: us ? 'No target in range' : 'Nothing reflects (no target)', value: false, on: v => { none = v; } });
   const uT = us ? null : K.toggle({ label: 'Sensor unplugged', value: false, on: v => { unplug = v; init = true; } });
   box.append(call.el, cv.el, K.row(dS.el), K.row(nT.el, uT && uT.el), K.stats(sRet, sT, sB, sR));
   call.set(us ? 'int d = robot.readUltrasonic();' : 'int d = robot.readLIDAR();');
-  const X0 = 66, XW = 470, px = d => X0 + (us ? d / 400 : d / 1200) * XW;
+  const X0 = 66, XW = 470, px = d => X0 + (us ? d / 400 : d / 700) * XW;
   function finish() {
     let ret, t, blocked;
     if (us) {
@@ -7173,10 +7175,10 @@ function rangeDemo(box, kind) {
       blocked = t / 1000 + 0.012; sT.set(none ? 'no echo, 30 ms timeout' : t + ' µs');
     } else {
       if (unplug) { ret = -1; blocked = 50; sT.set('I2C timeout'); }
-      else { ret = none ? 8190 : Math.round(dist + (Math.random() * 2 - 1) * (1 + 0.02 * dist)); blocked = 33 + (init ? 40 : 0); sT.set(init ? '33 ms + 40 ms first-call start' : '33 ms'); }
+      else { ret = none || dist > 600 ? 8190 : Math.round(dist + (Math.random() * 2 - 1) * (1 + 0.02 * dist)); blocked = 33 + (init ? 40 : 0); sT.set(init ? '33 ms + 40 ms first-call start' : '33 ms'); }
       init = false;
     }
-    sRet.set(String(ret), ret < 0 ? 'bad' : (!us && ret > 2000 ? 'warn' : 'good'));
+    sRet.set(String(ret), ret < 0 ? 'bad' : (!us && ret >= 8190 ? 'warn' : 'good'));
     sB.set(blocked.toFixed(blocked < 2 ? 2 : 0) + ' ms', blocked > 20 ? 'warn' : '');
     sR.set(Math.floor(1000 / (blocked + 1)) + ' passes/s');
   }
@@ -7193,15 +7195,15 @@ function rangeDemo(box, kind) {
       if (us) for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x - a * k * 7, 75, 14 + k * 4, -0.45, 0.45, false); if (a < 0) { g.beginPath(); g.arc(x - a * k * 7, 75, 14 + k * 4, Math.PI - 0.45, Math.PI + 0.45); } g.strokeStyle = col; g.globalAlpha = 1 - k * 0.3; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
       else { g.fillStyle = col; g.globalAlpha = .85; g.fillRect(phase === 'out' ? X0 : x, 73, phase === 'out' ? x - X0 : 4, 4); g.beginPath(); g.arc(x, 75, 4, 0, 7); g.fill(); g.globalAlpha = 1; }
     }
-    if (phase === 'wait' && (us ? none : false)) K.text(g, 'waiting for an echo that never comes', 300, 75, { align: 'center', size: 12, color: C.bad });
+    if (phase === 'wait' && miss()) K.text(g, us ? 'waiting for an echo that never comes' : 'nothing reflects back: 8190', 300, 75, { align: 'center', size: 12, color: C.bad });
   }
   return {
     tick(dt) {
       const v = 0.28 * dt;
       if (unplug) { if ((wait -= dt) <= 0) { finish(); wait = 600; } draw(); return; }
-      if (phase === 'out') { x += v; const end = none ? X0 + XW + 20 : px(dist); if (x >= end) { if (none) { phase = 'wait'; wait = 500; } else phase = 'back'; } }
+      if (phase === 'out') { x += v; const end = miss() ? X0 + XW + 20 : px(dist); if (x >= end) { if (miss()) { phase = 'wait'; wait = 500; } else phase = 'back'; } }
       else if (phase === 'back') { x -= v; if (x <= X0) { finish(); phase = 'wait'; wait = 450; } }
-      else if ((wait -= dt) <= 0) { if (none) finish(); phase = 'out'; x = X0; }
+      else if ((wait -= dt) <= 0) { if (miss()) finish(); phase = 'out'; x = X0; }
       draw();
     },
   };
@@ -7253,14 +7255,14 @@ add({
   sum: 'Measures distance with the VL53L0X time-of-flight sensor. Returns millimeters.',
   demoHint: 'Animation slowed down a great deal',
   demo(box) { return rangeDemo(box, 'lidar'); },
-  returns: 'Distance in mm, about 30 to 1200. **-1** when the sensor fails to start or a read times out. With nothing in range the sensor reports a large out-of-range value instead of a distance (8190 in the sandbox).',
+  returns: 'Distance in mm, about 30 to 600. **8190** when nothing reflects the light back: no target within about 600 mm, the LIDAR version of no echo. **-1** when the sensor fails to start or a read times out.',
   how: [
     'The sensor times a pulse of infrared light. Each single-shot read takes about 33 ms, and `loop()` pauses for that time on every call.',
     'The first call starts the sensor over I2C, which adds about 40 ms. A missing sensor makes the first call fail, and every later call returns -1.',
   ],
   watch: [
     'At 33 ms per read, `loop()` runs at most about 30 times per second when LIDAR is read on every pass. Switch presses shorter than that can be missed. See [[loop|How loop() runs]].',
-    'Treat both -1 and very large values as "no reading". Confirm the out-of-range value on the real sensor before relying on it.',
+    'Treat both -1 and 8190 as "no reading". A test such as `lidar < 150` is false for 8190 but true for -1, so check for -1 first.',
     'Dark or shiny surfaces and bright light shorten the range.',
   ],
   trade: ['A narrower beam and finer resolution than the ultrasonic sensor, at about five times the time per read at short range.'],
@@ -9830,12 +9832,20 @@ void loop() {
         else if (ch !== '\r') this.textBuf += ch;
       }
     }
+    // the last few minutes of bytes as text, for a bug report: Hardware tab, Save raw data
+    keep(kind, line) { const r = this.raw || (this.raw = []); r.push([performance.now(), kind, line]); if (r.length > 6000) r.splice(0, r.length - 6000); }
+    rawLog() {
+      const r = this.raw || [], t0 = r.length ? r[0][0] : 0;
+      return ['# ME2110 Logic Sandbox raw telemetry log', '# columns: ms since first line, frame or text, the line as received (frames without the leading 0x1E)', ...r.map(([t, k, l]) => `${(t - t0).toFixed(0)}\t${k}\t${l}`)].join('\n') + '\n';
+    }
     textLine(s) {
+      this.keep('text', s);
       if (this.session) this.session.text(s);
       else { this.preText.push(s); if (this.preText.length > 200) this.preText.shift(); }
       this.on.text(s);
     }
     frame(line) {
+      this.keep('frame', line);
       this.lastFrameAt = performance.now();
       if (line[0] === 'H') {
         const h = parseHello(line); if (!h) return;
@@ -10376,11 +10386,11 @@ void loop() {
     const pot = at(inp.POT); $('#pot').value = pot ? pot[1] : 0; $('#potv').textContent = pot ? Math.round(pot[1]) : 'not read';
     const us = at(sim.tl.reads.US); $('#uscm').value = us && us[1] >= 0 ? us[1] : 0;
     $('#uscmv').textContent = !us ? 'not read' : us[1] < 0 ? 'no echo' : Math.round(us[1]) + ' cm';
-    const li = at(sim.tl.reads.LIDAR); $('#lmm').value = li && li[1] >= 0 ? li[1] : 0;
-    $('#lmmv').textContent = !li ? 'not read' : li[1] < 0 ? 'no reading' : Math.round(li[1]) + ' mm';
+    const li = at(sim.tl.reads.LIDAR), liBad = !!li && (li[1] < 0 || li[1] >= 8190); $('#lmm').value = li && !liBad ? li[1] : 0;
+    $('#lmmv').textContent = !li ? 'not read' : li[1] < 0 ? 'no reading' : li[1] >= 8190 ? 'no reflection' : Math.round(li[1]) + ' mm';
     const enc = at(inp.ENC); $('#enc').value = enc ? enc[1] : 0; $('#encv').textContent = enc ? (enc[1] > 0 ? '+' : '') + Math.round(enc[1]) + ' /s' : '0 /s';
     $('#uscm').closest('.ana2').classList.toggle('off', !!us && us[1] < 0);
-    $('#lmm').closest('.ana2').classList.toggle('off', !!li && li[1] < 0);
+    $('#lmm').closest('.ana2').classList.toggle('off', liBad);
   }
   function boardReadOnly(on) {
     document.querySelectorAll('#btns button, #boardwin .ana2 input, #trackchip').forEach(e => { e.disabled = on; });
@@ -10400,7 +10410,7 @@ void loop() {
     $('#uscm').closest('.ana2').classList.toggle('off', i.us.noTarget || i.us.unplugged);
     $('#lmm').closest('.ana2').classList.toggle('off', i.lidar.noTarget || i.lidar.unplugged);
     if (i.us.unplugged) $('#uscmv').textContent = 'unplugged'; else if (i.us.noTarget) $('#uscmv').textContent = 'no target';
-    if (i.lidar.unplugged) $('#lmmv').textContent = 'unplugged'; else if (i.lidar.noTarget) $('#lmmv').textContent = 'no target';
+    if (i.lidar.unplugged) $('#lmmv').textContent = 'unplugged'; else if (i.lidar.noTarget) $('#lmmv').textContent = 'no reflection';
     $('#inputnote').textContent = app.live ? 'Live: board inputs apply immediately.' : 'Board inputs set the starting conditions. The input script changes them during a match.';
   }
   let rerunTimer = null;
@@ -10586,7 +10596,7 @@ void loop() {
       const rd = id => lastEdge(sim.tl.reads[id] || [], t);
       const us = rd('US'), li = rd('LIDAR'), pot = lastEdge(inp.POT || [], t);
       s.vals.US = !us ? 'not read' : us[1] < 0 ? 'no echo' : Math.round(us[1]) + ' cm';
-      s.vals.LIDAR = !li ? 'not read' : li[1] < 0 ? 'no reading' : Math.round(li[1]) + ' mm';
+      s.vals.LIDAR = !li ? 'not read' : li[1] < 0 ? 'no reading' : li[1] >= 8190 ? 'no reflection' : Math.round(li[1]) + ' mm';
       s.vals.POT = pot ? '' + Math.round(pot[1]) : 'not read';
     }
     const enc = valAt(inp.ENC, t, 0);
@@ -10880,7 +10890,10 @@ void loop() {
         if (!isFinite(mn)) { mn = 0; mx = 1; }
         if (mx - mn < 2) { const c = (mx + mn) / 2; mn = c - 1; mx = c + 1; }
         const pad = (mx - mn) * 0.08; mn -= pad; mx += pad;
-        const Y = v => top + h - (v - mn) / (mx - mn) * h;
+        // LIDAR: a fixed 0 to 600 mm scale, the sensor's working range (past it the sensor reads 8190)
+        const fixed = r.id === 'LIDAR';
+        if (fixed) { mn = 0; mx = 600; }
+        const Y = v => top + h - (Math.min(mx, Math.max(mn, v)) - mn) / (mx - mn) * h;
         // true distance (set by the slider or script)
         ctx.strokeStyle = reads ? 'rgba(0,48,87,0.28)' : COL.navy; ctx.lineWidth = reads ? 1 : 1.5; ctx.setLineDash(reads ? [3, 3] : []); ctx.beginPath();
         segs.forEach(([ta, tb, v], k) => { const yy = Y(v); const xa = Math.max(x0, tToX(ta)), xb = Math.min(x1, tToX(tb)); if (k === 0) ctx.moveTo(xa, yy); else ctx.lineTo(xa, yy); ctx.lineTo(xb, yy); });
@@ -10903,7 +10916,7 @@ void loop() {
         if (h >= 30) {
           ctx.font = '10px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillStyle = COL.muted; ctx.textBaseline = 'alphabetic';
           const u = r.unit ? ' ' + r.unit : '', allInt = segs.every(q => Number.isInteger(q[2])), f = v => (allInt || Math.abs(mx - mn) >= 20 ? Math.round(v) : v.toFixed(1)) + u;
-          for (const [txt, yy] of [[f(mx - pad), top + 9], [f(mn + pad), top + h - 1]]) {
+          for (const [txt, yy] of [[f(fixed ? mx : mx - pad), top + 9], [f(fixed ? mn : mn + pad), top + h - 1]]) {
             const tw = ctx.measureText(txt).width;
             ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x0 + 2, yy - 9, tw + 5, 11);
             ctx.fillStyle = COL.muted; ctx.fillText(txt, x0 + 4, yy);
@@ -10975,7 +10988,7 @@ void loop() {
     if (hit.serial) { const [t, s, l] = hit.serial; return `${(t / S).toFixed(3)} s · Serial: "${s}" · line ${l}`; }
     if (hit.read) {
       const [t, v, l, fn] = hit.read, unit = r.id === 'US' ? 'cm' : 'mm';
-      const what = v < 0 ? '−1 (no reading)' : v >= 8190 ? `${v} (out of range)` : `${v} ${unit}`;
+      const what = v < 0 ? '−1 (no reading)' : v >= 8190 ? `${v} (no reflection)` : `${v} ${unit}`;
       return `${r.label} read ${what} at ${(t / S).toFixed(3)} s · line ${l}${fn ? ' in ' + fn + '()' : ''}${hit.truth ? ` · true distance ${Math.round(hit.truth[1])} ${unit}` : ''}`;
     }
     const e = hit.edge || hit.during;
@@ -11536,12 +11549,21 @@ void loop() {
     await L.connect();
   });
   $('#hwshow').addEventListener('click', () => { hwFollow(true); setPage('sim'); });
+  $('#hwraw').addEventListener('click', () => {
+    if (!hw.link) return;
+    const a = document.createElement('a'), d = new Date(), p = n => String(n).padStart(2, '0');
+    a.href = URL.createObjectURL(new Blob([hw.link.rawLog()], { type: 'text/plain' }));
+    a.download = `teensy-raw-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setStatus('Saved the raw data from the Teensy: the last few minutes of frames and text.', 'good');
+  });
   $('#hwchip').addEventListener('click', () => { setPage('sim'); setDock('hw'); if (!hw.follow && hw.session) hwFollow(true); });
   function hwRender() {
     const st = hw.status, sess = hw.session, conn = ['opening', 'waiting', 'streaming', 'reconnected', 'connected'].includes(st);
     $('#hwconnect').textContent = conn || st === 'lost' ? 'Disconnect' : 'Connect Teensy';
     $('#hwconnect').classList.toggle('primary', !(conn || st === 'lost'));
     $('#hwshow').hidden = !(sess && !hw.follow);
+    $('#hwraw').hidden = !(hw.link && hw.link.raw && hw.link.raw.length);
     const txt = {
       idle: sess ? 'Not connected. The last hardware data stays on the timeline.' : 'Not connected',
       unsupported: 'This browser cannot open USB serial ports',

@@ -1202,6 +1202,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div class="hwbar">
         <button id="hwconnect" class="btn primary">Connect Teensy</button>
         <button id="hwshow" class="btn" hidden>Show live data</button>
+        <button id="hwraw" class="btn" hidden title="Download the frames and text received from the Teensy, for a bug report">Save raw data</button>
         <span id="hwstatus" class="hwstatus" role="status" aria-live="polite">Not connected</span>
       </div>
       <div id="hwnotice" class="hwnotice" hidden></div>
@@ -1243,7 +1244,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
         <label class="mcheck"><input id="usun" type="checkbox">Unplugged (reads −1)</label>
         <div class="mtitle">LIDAR</div>
         <label class="mcheck"><input id="lno" type="checkbox">Noise (±1 mm + 2%)</label>
-        <label class="mcheck"><input id="lnt" type="checkbox">No target (reads 8190)</label>
+        <label class="mcheck"><input id="lnt" type="checkbox">No reflection (reads 8190)</label>
         <label class="mcheck"><input id="lun" type="checkbox">Unplugged (reads −1)</label>
         <div class="mtitle">Display</div>
         <label class="mcheck"><input id="spinmot" type="checkbox">Spin the motor indicators (off by default when the system asks for reduced motion)</label>
@@ -1258,7 +1259,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div id="btns" class="ovlayer" aria-label="Switches"></div>
       <div class="ovl ana2" style="left:0.926%;top:21.132%;width:15.741%;height:10.943%"><div class="a2h"><span>Ultrasonic</span><span class="v" id="uscmv"></span></div><input id="uscm" type="range" aria-label="Ultrasonic" min="2" max="400" step="1"></div>
       <div class="ovl ana2" style="left:0.926%;top:56.226%;width:15.741%;height:10.943%"><div class="a2h"><span>Potentiometer</span><span class="v" id="potv"></span></div><input id="pot" type="range" aria-label="Potentiometer" min="0" max="1023" step="1"></div>
-      <div class="ovl ana2" style="left:0.926%;top:68.302%;width:15.741%;height:10.943%"><div class="a2h"><span>LIDAR</span><span class="v" id="lmmv"></span></div><input id="lmm" type="range" aria-label="LIDAR" min="30" max="1200" step="5"></div>
+      <div class="ovl ana2" style="left:0.926%;top:68.302%;width:15.741%;height:10.943%"><div class="a2h"><span>LIDAR</span><span class="v" id="lmmv"></span></div><input id="lmm" type="range" aria-label="LIDAR" min="30" max="600" step="5"></div>
       <div class="ovl ana2" style="left:83.333%;top:34.340%;width:15.741%;height:10.943%"><div class="a2h"><span>Encoder</span><span class="v" id="encv"></span></div><input id="enc" type="range" aria-label="Encoder spin rate" min="-2000" max="2000" step="50"></div>
       <button id="trackchip" class="ovl trackchip" style="left:42.778%;top:88.302%;width:15.741%;height:6.415%" title="Live mode: open or close the track by hand" aria-pressed="false"><span class="dot"></span><span>Track <b id="tracktxt">open</b></span></button>
     </div>
