@@ -1636,7 +1636,8 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     setStatus('Saved the raw data from the Teensy: the last few minutes of frames and text.', 'good');
   });
-  $('#hwchip').addEventListener('click', () => { setPage('sim'); setDock('hw'); if (!hw.follow && hw.session) hwFollow(true); });
+  // with a Teensy streaming, the chip opens its timeline. Without one, the Hardware tab, where Connect is.
+  $('#hwchip').addEventListener('click', () => { const on = !!hw.session && hw.status === 'streaming'; setPage('sim'); setDock(on ? 'timeline' : 'hw'); if (on && !hw.follow) hwFollow(true); });
   function hwRender() {
     const st = hw.status, sess = hw.session, conn = ['opening', 'waiting', 'nohello', 'streaming', 'reconnected', 'connected'].includes(st);
     $('#hwconnect').textContent = conn || st === 'lost' ? 'Disconnect' : 'Connect Teensy';
@@ -1655,7 +1656,7 @@
     const live = st === 'streaming' && !!sess, waiting = ['opening', 'connected', 'reconnected', 'waiting', 'nohello', 'lost'].includes(st);
     $('#hwchip').querySelector('.hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : 'off');
     $('#hwchip').classList.toggle('lit', live);
-    $('#hwchip').title = live ? 'Live data from the Teensy: open Analysis, Hardware' : waiting ? 'Teensy connected: open Analysis, Hardware' : 'Connect a Teensy: open Analysis, Hardware';
+    $('#hwchip').title = live ? 'Live data from the Teensy: open the timeline' : waiting ? 'Teensy connected: open Analysis, Hardware' : 'Connect a Teensy: open Analysis, Hardware';
     $('#hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : '');
     // notices
     const notes = [];
