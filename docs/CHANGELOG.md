@@ -24,6 +24,7 @@
 - A state's screen reader name no longer goes stale when its timer label clears.
 - After Live mode stops, the run summary reads Live run, not Match complete.
 - The settings gear icon is centered.
+- Hardware: the connection no longer starts a new session every 4 s while data is flowing. A retry timer kept asking the Teensy for its hello line, and each answer reset the timeline.
 
 ## v0.4 preview (December 2026)
 - State Builder is the first page. Pages: State Builder, Code and Simulation, with a switch that picks which program runs.

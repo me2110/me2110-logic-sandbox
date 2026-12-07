@@ -9779,14 +9779,20 @@ void loop() {
       this.ask();
     }
     // Ask for hello and the stream; repeat until the sketch answers (it listens during library calls).
+    // Every hello starts a new session, so once frames flow the hello is never asked for again: a
+    // Teensy that restarts is caught by millis() going back (frame), and a USB reconnect by open().
     ask() {
       clearTimeout(this.helloTimer);
       this.send('?H').then(() => this.send('?S 50'));
-      this.helloTimer = setTimeout(() => {
-        if (this.state === 'waiting') { this.on.status('nohello'); this.ask(); }
-        else if (this.state === 'streaming' && performance.now() - this.lastFrameAt > 3000) this.ask();
-        else this.helloTimer = setTimeout(() => this.ask(), 2000);
-      }, this.state === 'waiting' ? 1500 : 2000);
+      this.helloTimer = setTimeout(() => this.check(), 1500);
+    }
+    check() {
+      clearTimeout(this.helloTimer);
+      if (this.state === 'waiting') { this.on.status('nohello'); this.ask(); return; }
+      // no frames for 3 s: the sketch may be blocked, or it restarted and stopped streaming.
+      // ?S restarts the stream without a hello; a restarted Teensy then shows as millis() going back.
+      if (this.state === 'streaming' && performance.now() - this.lastFrameAt > 3000) this.send('?S 50');
+      if (this.state !== 'idle' && this.state !== 'lost') this.helloTimer = setTimeout(() => this.check(), 2000);
     }
     async send(cmd) {
       if (!this.port || !this.port.writable) return;
