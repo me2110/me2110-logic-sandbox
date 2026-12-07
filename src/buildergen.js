@@ -68,13 +68,13 @@
   function newTrans(from, to, conds, join) { return { id: nid('t'), from, to, join: join || 'and', conds: conds || [] }; }
   function newMachine(name, states) { const s = states && states.length ? states : [newState('WAIT', 40, 40)]; return { id: nid('m'), name, states: s, trans: [], init: s[0].id }; }
   function newProject(name) {
-    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 10, printStates: true }, vars: [], machines: [] };
+    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 10, printStates: true, telemetry: true }, vars: [], machines: [] };
     p.machines.push(newMachine('MAIN'));
     return p;
   }
   // Compact example builder: states by name, transitions by state name, machine conditions by machine and state name.
   function example(name, desc, spec) {
-    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 10, printStates: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
+    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 10, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
     for (const v of spec.vars || []) p.vars.push({ id: nid('v'), name: v[0], type: v[1], init: v[2] || 0 });
     const varId = n => (p.vars.find(v => v.name === n) || {}).id;
     const pend = [];
@@ -302,7 +302,7 @@
   function validate(p) {
     const out = [], add = (sev, msg, ref) => out.push({ sev, msg, ref });
     const mn = new Map();
-    if (p.settings && p.settings.telemetry) {
+    if (p.settings && p.settings.telemetry !== false) {
       const nw = p.machines.filter(m => m.states.length).length + p.vars.length;
       if (nw > 16) add('warn', `Telemetry watches ${nw} machines and variables, but the library streams 16. The first 16 appear in the Hardware view.`, 'p');
     }
@@ -565,7 +565,7 @@
     if (u.sensors.has('enc')) { C('  attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);', 'encoder channel A', 'in', 66); C('  attachInterrupt(digitalPinToInterrupt(3), encHandler, CHANGE);', 'encoder channel B', 'in', 66); }
     if (p.settings.debounceOn !== false && +p.settings.debounce > 0) C(`  robot.debounceInputs(${Math.round(+p.settings.debounce)});`, `a switch must hold steady ${Math.round(+p.settings.debounce)} ms to count`, 'p', 38);
     if (p.settings.compMode) C('  robot.competitionMode(true);', 'outputs run only while the track is closed', 'p', 38);
-    if (p.settings.telemetry) {
+    if (p.settings.telemetry !== false) {   // on unless turned off in ⚙ settings
       C('  robot.telemetry(true);', 'the Logic Sandbox Hardware view can stream this robot', 'p', 38);
       for (const m of p.machines) if (m.states.length) C(`  robot.watch("${names[m.id].stateVar}", ${names[m.id].stateVar});`, `${m.name} state, live in the Hardware view`, 'm:' + m.id, 38);
       for (const v of p.vars) C(`  robot.watch("${v.name}", ${v.name});`, 'live in the Hardware view', 'p', 38);

@@ -949,6 +949,7 @@ body:not(.page-sim):not(.islive) #livebtn { display: none; }
 /* run summary under each editor */
 .fsum { flex: none; border-top: 1px solid var(--line); background: var(--surface); padding: 6px 10px 8px; max-height: 150px; overflow: auto; }
 .fsum[hidden] { display: none; }
+.btn[hidden] { display: none; }
 .fshead { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; color: var(--text2); min-height: 28px; }
 .fshead b { color: var(--text); font-weight: 650; }
 .fshead .grow { flex: 1; }
@@ -1210,7 +1211,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div id="hwwatch" class="hwwatch"></div>
       <details class="hwhow"><summary>How to connect a Teensy</summary>
         <ol>
-          <li>Use the me2110 library v1.2.0 or later. Add <code>robot.telemetry(true);</code> to <code>setup()</code>, plus <code>robot.watch("name", variable);</code> for each state or variable to see. In the State Builder, check <b>Telemetry</b> in the ⚙ settings and these lines are written for you.</li>
+          <li>Use the me2110 library v1.2.0 or later. Add <code>robot.telemetry(true);</code> to <code>setup()</code>, plus <code>robot.watch("name", variable);</code> for each state or variable to see. State Builder sketches include these lines by default (<b>Telemetry</b> in the ⚙ settings).</li>
           <li>Upload from the Arduino IDE as usual, then close the Arduino IDE Serial Monitor. Only one program can use the port.</li>
           <li>Press <b>Connect Teensy</b> and pick the Teensy once. After each upload the sandbox reconnects on its own.</li>
           <li>The board, timeline, Serial Monitor and the State Builder diagram follow the robot. Names for enum states come from the code on the page picked by the Simulate switch, or can be typed here.</li>
@@ -1306,7 +1307,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <ul>
     <li>Upload from the Arduino IDE, close its Serial Monitor, then press <b>Connect Teensy</b>. Chrome or Edge on a computer.</li>
     <li>Enum states show by name when the code on the page picked by the <b>Simulate</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
-    <li>In the State Builder, check <b>Telemetry</b> in the ⚙ settings to add the telemetry and watch lines to the generated code.</li>
+    <li>State Builder sketches include the telemetry and watch lines by default. Uncheck <b>Telemetry</b> in the ⚙ settings for a sketch without them, for example with library v1.1.0.</li>
     <li>A commanded output that does not move the robot, with the gate open, points to wiring, power or the mechanism rather than the code.</li>
   </ul>
   <h3>State Builder</h3>
@@ -3025,7 +3026,7 @@ class Sim {
     this.stateVarNames = new Set(compiled.info.stateVars.map(s => s.name));
     this.stateNow = {};
     this.triggers = [];
-    this.encPhase = 0; this.encEvent = null;
+    this.encPhase = 0; this.encEvent = null; this.encPos = 0; this.encRecAt = -1;
     this.done = false; this.error = null; this.phase = 'boot'; this.cause = null;
     this.lastT = new Float64Array(4096);   // sim time each line last ran (for the Live-mode active-line highlight)
     this.L = n => { this.ln = n; this.cov[n] = 1; this.lastT[n] = this.now; };
@@ -3335,15 +3336,23 @@ class Sim {
     o[flag] = !!val;
     this.recInput(id + ':' + flag, val ? 1 : 0, src);
   }
+  // the shaft position in counts (one count per quadrature edge, as encoderCount() counts),
+  // recorded at most every 20 ms so a fast spin does not flood the timeline
+  recEncPos(force) {
+    if (!force && this.now - this.encRecAt < 20000) return;
+    this.encRecAt = this.now; this.recInput('ENCN', this.encPos, 'enc');
+  }
   setEncoderRate(r) {
     r = Math.max(-5000, Math.min(5000, Number(r) || 0));
     this.inputs.enc = r;
     if (this.encEvent) { this.cancel(this.encEvent); this.encEvent = null; }
+    this.recEncPos(true);
     if (!r) return;
     const step = () => {
       // quadrature: forward A up, B up, A down, B down
       const fwd = this.inputs.enc > 0;
       this.encPhase = (this.encPhase + (fwd ? 1 : 3)) & 3;
+      this.encPos += fwd ? 1 : -1; this.recEncPos(false);
       const seq = [[0, 0], [1, 0], [1, 1], [0, 1]];
       const [a, b] = seq[this.encPhase];
       const curA = this.pinLevel[2], curB = this.pinLevel[3];
@@ -4557,13 +4566,13 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   function newTrans(from, to, conds, join) { return { id: nid('t'), from, to, join: join || 'and', conds: conds || [] }; }
   function newMachine(name, states) { const s = states && states.length ? states : [newState('WAIT', 40, 40)]; return { id: nid('m'), name, states: s, trans: [], init: s[0].id }; }
   function newProject(name) {
-    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 10, printStates: true }, vars: [], machines: [] };
+    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 10, printStates: true, telemetry: true }, vars: [], machines: [] };
     p.machines.push(newMachine('MAIN'));
     return p;
   }
   // Compact example builder: states by name, transitions by state name, machine conditions by machine and state name.
   function example(name, desc, spec) {
-    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 10, printStates: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
+    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 10, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
     for (const v of spec.vars || []) p.vars.push({ id: nid('v'), name: v[0], type: v[1], init: v[2] || 0 });
     const varId = n => (p.vars.find(v => v.name === n) || {}).id;
     const pend = [];
@@ -4791,7 +4800,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   function validate(p) {
     const out = [], add = (sev, msg, ref) => out.push({ sev, msg, ref });
     const mn = new Map();
-    if (p.settings && p.settings.telemetry) {
+    if (p.settings && p.settings.telemetry !== false) {
       const nw = p.machines.filter(m => m.states.length).length + p.vars.length;
       if (nw > 16) add('warn', `Telemetry watches ${nw} machines and variables, but the library streams 16. The first 16 appear in the Hardware view.`, 'p');
     }
@@ -5054,7 +5063,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     if (u.sensors.has('enc')) { C('  attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);', 'encoder channel A', 'in', 66); C('  attachInterrupt(digitalPinToInterrupt(3), encHandler, CHANGE);', 'encoder channel B', 'in', 66); }
     if (p.settings.debounceOn !== false && +p.settings.debounce > 0) C(`  robot.debounceInputs(${Math.round(+p.settings.debounce)});`, `a switch must hold steady ${Math.round(+p.settings.debounce)} ms to count`, 'p', 38);
     if (p.settings.compMode) C('  robot.competitionMode(true);', 'outputs run only while the track is closed', 'p', 38);
-    if (p.settings.telemetry) {
+    if (p.settings.telemetry !== false) {   // on unless turned off in ⚙ settings
       C('  robot.telemetry(true);', 'the Logic Sandbox Hardware view can stream this robot', 'p', 38);
       for (const m of p.machines) if (m.states.length) C(`  robot.watch("${names[m.id].stateVar}", ${names[m.id].stateVar});`, `${m.name} state, live in the Hardware view`, 'm:' + m.id, 38);
       for (const v of p.vars) C(`  robot.watch("${v.name}", ${v.name});`, 'live in the Hardware view', 'p', 38);
@@ -5859,7 +5868,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     box.append(
       chk(st.compMode, v => st.compMode = v, 'Competition mode', 'Outputs run only while the track circuit is closed (robot.competitionMode)'),
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
-      chk(st.telemetry, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables to the Hardware view over USB (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
+      chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables to the Hardware view over USB (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
       el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 10; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
         st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null));
     const vb = $('#bvars'); vb.textContent = '';
@@ -7527,7 +7536,7 @@ void loop() {
   robot.moveMotor(1, 1, driveState == FORWARD ? 200 : 0);
 }
 `,
-  builder: { text: 'Check **Telemetry** in the diagram settings (⚙). The generated sketch then calls `robot.telemetry(true)` and watches every machine and variable.' },
+  builder: { text: 'On by default: every generated sketch calls `robot.telemetry(true)` and watches every machine and variable. Uncheck **Telemetry** in the diagram settings (⚙) for a sketch without these lines, for example with library v1.1.0.' },
   see: ['watch', 'competitionMode', 'serial'],
 });
 
@@ -9640,6 +9649,7 @@ void loop() {
     constructor(hello) {
       this.hw = true;
       this.hello = hello;
+      this.textOnly = !!hello.textOnly;   // the sketch prints but does not stream: only its text is shown
       this.watches = hello.watches.map(w => ({ ...w, machine: w.tag === 'E' }));
       this.tl = { sig: {}, cmd: {}, inp: {}, state: {}, gate: [], serial: [], loops: [], matches: [], reads: {}, vars: {}, varsCapped: {} };
       this.now = 0; this.t0 = null; this.lastMs = null;
@@ -9720,6 +9730,7 @@ void loop() {
         if (this.enc && t > this.enc.t) { const rate = (count - this.enc.count) / ((t - this.enc.t) / S); if (rate || this.enc.rate) { this.inputUse.ENC = 1; this.rec(this.tl.inp, 'ENC', Math.round(rate), t); } this.enc = { count, t, rate }; }
         else this.enc = { count, t, rate: 0 };
         this.values.encoderCount = count; this.values.encoderDir = dir;
+        if (this.rec(this.tl.inp, 'ENCN', count, t) && (this.tl.inp.ENCN || []).length > 1) this.inputUse.ENC = 1;
       }
       if (f.w !== undefined && f.w !== '') f.w.split(',').forEach((v, i) => this.setWatch(i, +v, t));
       if (f.a !== undefined) h.gap = +f.a;
@@ -9735,7 +9746,9 @@ void loop() {
         else if (k === 'g') this.setGate(v === '1', t);
       }
     }
-    text(s) { const S_ = this.tl.serial; if (S_.length < 20000) S_.push([this.now, s, 0]); }
+    text(s) { this.tick(); const S_ = this.tl.serial; if (S_.length < 20000) S_.push([this.now, s, 0]); }
+    // a text-only session has no frames to keep time, so it follows the clock
+    tick() { if (this.textOnly) this.now = Math.max(this.now, (performance.now() - this.health.started) * 1000); }
     rate() { const h = this.health; return h.stamps.length > 1 ? (h.stamps.length - 1) / ((h.stamps[h.stamps.length - 1] - h.stamps[0]) / 1000) : 0; }
   }
   TM.HwSession = HwSession;
@@ -9774,7 +9787,7 @@ void loop() {
         if (!/already open/i.test(String(e && e.message))) { this.state = 'idle'; this.on.status('busy', e && e.message); return; }
       }
       try { await this.port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (_) { }
-      this.state = 'waiting'; this.closing = false;
+      this.state = 'waiting'; this.closing = false; this.session = null; this.tries = 0;
       this.textBuf = ''; this.frameBuf = ''; this.inFrame = false; this.decoder = new TextDecoder();
       this.on.status(again ? 'reconnected' : 'connected');
       this.readLoop();
@@ -9783,14 +9796,20 @@ void loop() {
     // Ask for hello and the stream; repeat until the sketch answers (it listens during library calls).
     // Every hello starts a new session, so once frames flow the hello is never asked for again: a
     // Teensy that restarts is caught by millis() going back (frame), and a USB reconnect by open().
+    // After four unanswered tries the sketch is taken to have telemetry off: its text is shown on its
+    // own, and the check repeats every 10 s, since a sketch that reads Serial also receives these bytes.
     ask() {
       clearTimeout(this.helloTimer);
+      this.tries = (this.tries || 0) + 1;
       this.send('?H').then(() => this.send('?S 50'));
-      this.helloTimer = setTimeout(() => this.check(), 1500);
+      this.helloTimer = setTimeout(() => this.check(), this.tries < 4 ? 1500 : 10000);
     }
     check() {
       clearTimeout(this.helloTimer);
-      if (this.state === 'waiting') { this.on.status('nohello'); this.ask(); return; }
+      if (this.state === 'waiting') {
+        if (!this.session) this.textSession();
+        this.on.status('nohello'); this.ask(); return;
+      }
       // no frames for 3 s: the sketch may be blocked, or it restarted and stopped streaming.
       // ?S restarts the stream without a hello; a restarted Teensy then shows as millis() going back.
       if (this.state === 'streaming' && performance.now() - this.lastFrameAt > 3000) this.send('?S 50');
@@ -9856,12 +9875,19 @@ void loop() {
       }
       if (line[0] !== 'S' && line[0] !== 'E') return;
       const { kind, ms, f } = parseFields(line);
-      if (!this.session) { if (kind === 'S') this.send('?H'); return; }   // stream without a hello: ask for one
+      if (!this.session || this.session.textOnly) { if (kind === 'S') this.send('?H'); return; }   // stream without a hello: ask for one
       if (this.lastMs !== null && ms + 1000 < this.lastMs) { this.send('?H'); this.lastMs = ms; return; }   // millis() went back: the Teensy restarted
       this.lastMs = ms;
       if (this.state !== 'streaming') { this.state = 'streaming'; this.on.status('streaming'); }
       if (kind === 'S') this.session.snapshot(ms, f); else this.session.event(ms, f);
       this.on.frame();
+    }
+    // telemetry is off in this sketch: show what it prints, timed by the clock
+    textSession() {
+      const s = new HwSession({ protocol: PROTOCOL, lib: '', built: '', watches: [], textOnly: true });
+      for (const t of this.preText.splice(0)) s.text(t);
+      this.session = s; this.lastMs = null;
+      this.on.session(s, 'text');
     }
     newSession(h, why) {
       const s = new HwSession(h);
@@ -10377,6 +10403,15 @@ void loop() {
     syncInputs();
   }
   // Teensy mode: the board's controls show what the sketch read, and cannot be changed
+  // Encoder readout: the count, which holds still when the shaft stops, and the way it is counting
+  function encAt(sim, t) {
+    const n = lastEdge(sim.tl.inp.ENCN || [], t), r = lastEdge(sim.tl.inp.ENC || [], t);
+    return { count: n ? Math.round(n[1]) : 0, dir: r ? Math.sign(r[1]) : 0, moved: !!n && (sim.tl.inp.ENCN || []).length > 1 };
+  }
+  function encHtml(ec) {
+    const d = ec.dir > 0 ? ['▲', 'counting up'] : ec.dir < 0 ? ['▼', 'counting down'] : null;
+    return `${ec.count}${d ? ` <span aria-hidden="true">${d[0]}</span><span class="sr-only">${d[1]}</span>` : ''}`;
+  }
   function hwBoardInputs(t) {
     const sim = app.sim, inp = sim.tl.inp, at = (rows, d) => lastEdge(rows || [], t) || d;
     document.querySelectorAll('#btns .tog').forEach(btn => {
@@ -10388,7 +10423,7 @@ void loop() {
     $('#uscmv').textContent = !us ? 'not read' : us[1] < 0 ? 'no echo' : Math.round(us[1]) + ' cm';
     const li = at(sim.tl.reads.LIDAR), liBad = !!li && (li[1] < 0 || li[1] >= 8190); $('#lmm').value = li && !liBad ? li[1] : 0;
     $('#lmmv').textContent = !li ? 'not read' : li[1] < 0 ? 'no reading' : li[1] >= 8190 ? 'no reflection' : Math.round(li[1]) + ' mm';
-    const enc = at(inp.ENC); $('#enc').value = enc ? enc[1] : 0; $('#encv').textContent = enc ? (enc[1] > 0 ? '+' : '') + Math.round(enc[1]) + ' /s' : '0 /s';
+    const enc = at(inp.ENC); $('#enc').value = enc ? enc[1] : 0; $('#encv').innerHTML = encHtml(encAt(sim, t));
     $('#uscm').closest('.ana2').classList.toggle('off', !!us && us[1] < 0);
     $('#lmm').closest('.ana2').classList.toggle('off', liBad);
   }
@@ -10405,7 +10440,8 @@ void loop() {
     $('#usnt').checked = i.us.noTarget; $('#usun').checked = i.us.unplugged; $('#usno').checked = i.us.noise;
     $('#lmm').value = i.lidar.mm; $('#lmmv').textContent = i.lidar.mm + ' mm';
     $('#lnt').checked = i.lidar.noTarget; $('#lun').checked = i.lidar.unplugged; $('#lno').checked = i.lidar.noise;
-    $('#enc').value = i.enc; $('#encv').textContent = (i.enc > 0 ? '+' : '') + i.enc + ' /s';
+    $('#enc').value = i.enc; $('#enc').setAttribute('aria-valuetext', `spins at ${i.enc} counts per second`); $('#enc').title = `Spin rate: ${i.enc > 0 ? '+' : ''}${i.enc} counts/s`;
+    $('#encv').innerHTML = app.sim ? encHtml(encAt(app.sim, app.cursor)) : '0';
     $('#chatter').checked = i.chatter;
     $('#uscm').closest('.ana2').classList.toggle('off', i.us.noTarget || i.us.unplugged);
     $('#lmm').closest('.ana2').classList.toggle('off', i.lidar.noTarget || i.lidar.unplugged);
@@ -10599,8 +10635,8 @@ void loop() {
       s.vals.LIDAR = !li ? 'not read' : li[1] < 0 ? 'no reading' : li[1] >= 8190 ? 'no reflection' : Math.round(li[1]) + ' mm';
       s.vals.POT = pot ? '' + Math.round(pot[1]) : 'not read';
     }
-    const enc = valAt(inp.ENC, t, 0);
-    s.vals.ENC = enc ? (enc > 0 ? '+' : '') + Math.round(enc) + '/s' : '';
+    const ec = encAt(sim, t);
+    s.vals.ENC = ec.moved ? ec.count + (ec.dir > 0 ? ' ▲' : ec.dir < 0 ? ' ▼' : '') : '';
     s.states = boardStates(t);
     return s;
   }
@@ -10626,6 +10662,7 @@ void loop() {
       else clock = 'waiting for track';
     }
     $('#matchclock').textContent = clock;
+    if (sim) { const eh = encHtml(encAt(sim, t)); if ($('#encv').innerHTML !== eh) $('#encv').innerHTML = eh; }
     $('#simclock').textContent = sim ? `${(t / S).toFixed(3)} s since power on` : 'not running';
     const gate = sim && sim.config.compMode !== undefined ? lastEdge(sim.tl.gate, t) : null;
     $('#gatestate').textContent = !sim ? '' : (sim.tl.gate.length ? (gate && gate[1] ? 'Outputs enabled' : 'Outputs blocked') : 'Comp mode off');
@@ -10752,8 +10789,8 @@ void loop() {
       const used = sim.inputUse['B' + b] || (sim.tl.inp['B' + b] || []).length > 1 || (b <= 3 && sim.isr[b]);
       if (used) rows.push({ id: 'B' + b, label: `Button ${b}`, kind: 'bin', src: 'inp' });
     }
-    for (const [id, label, unit] of [['POT', 'Potentiometer', ''], ['US', 'Ultrasonic reads', 'cm'], ['LIDAR', 'LIDAR reads', 'mm'], ['ENC', 'Encoder rate', '/s']]) {
-      if (sim.inputUse[id] || (sim.tl.inp[id] || []).length > 1) rows.push({ id, label, kind: 'ana', src: 'inp', unit, hgt: (id === 'US' || id === 'LIDAR') ? 54 : 30 });
+    for (const [id, label, unit] of [['POT', 'Potentiometer', ''], ['US', 'Ultrasonic reads', 'cm'], ['LIDAR', 'LIDAR reads', 'mm'], ['ENCN', 'Encoder count', '']]) {
+      if (sim.inputUse[id === 'ENCN' ? 'ENC' : id] || (sim.tl.inp[id] || []).length > 1) rows.push({ id, label, kind: 'ana', src: 'inp', unit, hgt: (id === 'US' || id === 'LIDAR') ? 54 : 30 });
     }
     rows.push({ sep: true });
     for (const id of C.OUT_IDS) rows.push({ id, label: C.OUT_NAME[id], kind: id[0] === 'M' ? 'mot' : 'bin', src: 'sig', out: true });
@@ -11518,6 +11555,7 @@ void loop() {
     if (ts - hw.lastDraw < 50) return;                          // about 20 redraws a second
     hw.lastDraw = ts;
     const s = hw.session;
+    s.tick();
     app.cursor = s.now;
     const span = Math.max(20 * S, Math.min(app.view.t1 - app.view.t0, 60 * S));
     app.view = { t0: Math.max(0, s.now - span * 0.85), t1: Math.max(span, s.now + span * 0.15) };
@@ -11531,7 +11569,7 @@ void loop() {
       session: (sess, why) => {
         const wasShown = hw.follow || !hw.session;
         hw.session = sess;
-        if (wasShown) { hwFollow(true); setStatus(`Teensy streaming: sketch built ${fmtBuild(sess.hello.built)}.`, 'good'); }
+        if (wasShown) { hwFollow(true); setStatus(sess.textOnly ? 'Teensy connected. Telemetry is off in this sketch, so the Serial Monitor shows its text only.' : `Teensy streaming: sketch built ${fmtBuild(sess.hello.built)}.`, 'good'); }
         else hwRender();
       },
       text: () => { if (isHw()) draw(); },
@@ -11545,7 +11583,7 @@ void loop() {
   }
   $('#hwconnect').addEventListener('click', async () => {
     const L = hwLink();
-    if (['opening', 'waiting', 'streaming', 'lost'].includes(hw.status) || L.state !== 'idle') { await L.disconnect(); hwFollow(false); setStatus('Teensy disconnected. The recorded data stays on the timeline until the next run.'); return; }
+    if (['opening', 'waiting', 'nohello', 'streaming', 'lost'].includes(hw.status) || L.state !== 'idle') { await L.disconnect(); hwFollow(false); setStatus('Teensy disconnected. The recorded data stays on the timeline until the next run.'); return; }
     hw.follow = true;
     await L.connect();
   });
@@ -11560,7 +11598,7 @@ void loop() {
   });
   $('#hwchip').addEventListener('click', () => { setPage('sim'); setDock('hw'); if (!hw.follow && hw.session) hwFollow(true); });
   function hwRender() {
-    const st = hw.status, sess = hw.session, conn = ['opening', 'waiting', 'streaming', 'reconnected', 'connected'].includes(st);
+    const st = hw.status, sess = hw.session, conn = ['opening', 'waiting', 'nohello', 'streaming', 'reconnected', 'connected'].includes(st);
     $('#hwconnect').textContent = conn || st === 'lost' ? 'Disconnect' : 'Connect Teensy';
     $('#hwconnect').classList.toggle('primary', !(conn || st === 'lost'));
     $('#hwshow').hidden = !(sess && !hw.follow);
@@ -11582,7 +11620,7 @@ void loop() {
     const notes = [];
     if (st === 'unsupported' || !TMX.supported()) notes.push(['bad', 'Connecting a Teensy needs Chrome or Edge on a Windows, Mac, Linux or ChromeOS computer. Firefox, Safari, phones and tablets cannot open USB serial ports. Saved sketches and the simulator work in any browser.']);
     if (st === 'busy') notes.push(['bad', `The Teensy port is in use${hw.detail ? ` (${esc(hw.detail)})` : ''}. Close the Arduino IDE Serial Monitor, then press Connect Teensy again.`]);
-    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0), or check <b>Telemetry</b> in the State Builder settings. The sketch\'s own Serial.print text still appears in the Serial Monitor tab.']);
+    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0). State Builder sketches include it unless <b>Telemetry</b> is unchecked in the ⚙ settings. Until then the Serial Monitor tab shows the sketch\'s Serial.print text, and sensors, outputs and states stay blank. The sandbox checks for telemetry every 10 s, so a sketch that reads commands from Serial sees a few stray characters then.']);
     if (st === 'protocol' && hw.detail) notes.push(['bad', `Library ${esc(hw.detail.lib)} speaks telemetry protocol ${hw.detail.protocol}. This Logic Sandbox reads protocol 1. Update the Logic Sandbox.`]);
     if (st === 'lost') notes.push(['', esc(hw.detail || 'Connection lost.') + ' Data recorded so far stays on the timeline.']);
     if (sess && hw.names) {
@@ -11599,6 +11637,7 @@ void loop() {
   function hwHealth() {
     const sess = hw.session, box = $('#hwhealth');
     if (!sess) { box.innerHTML = ''; return; }
+    if (sess.textOnly) { const html = `<span>Serial text only</span><span>Run time <b>${(sess.now / S).toFixed(1)} s</b></span>`; if (box._h !== html) { box._h = html; box.innerHTML = html; } return; }
     const h = sess.health, quiet = (performance.now() - h.lastFrameAt) / 1000, streaming = hw.status === 'streaming';
     const blocked = streaming && quiet > 1;
     const parts = [
@@ -11614,7 +11653,7 @@ void loop() {
   // Watched variables: live value, state machine or plain, and names for state values
   function hwWatchTable() {
     const box = $('#hwwatch'), sess = hw.session;
-    if (!sess || !sess.watches.length) { box.innerHTML = sess ? '<p class="muted">This sketch watches no variables. Add <code>robot.watch("name", variable);</code> in setup() to see states and values here.</p>' : ''; return; }
+    if (!sess || !sess.watches.length) { box.innerHTML = sess && !sess.textOnly ? '<p class="muted">This sketch watches no variables. Add <code>robot.watch("name", variable);</code> in setup() to see states and values here.</p>' : ''; return; }
     const keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
     const tagName = { E: 'enum', i: 'whole number', u: 'whole number', f: 'decimal', b: 'true/false' };
     let h = '<table><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Value</th><th scope="col">State machine</th><th scope="col">State names</th></tr></thead><tbody>';

@@ -220,7 +220,7 @@ class Sim {
     this.stateVarNames = new Set(compiled.info.stateVars.map(s => s.name));
     this.stateNow = {};
     this.triggers = [];
-    this.encPhase = 0; this.encEvent = null;
+    this.encPhase = 0; this.encEvent = null; this.encPos = 0; this.encRecAt = -1;
     this.done = false; this.error = null; this.phase = 'boot'; this.cause = null;
     this.lastT = new Float64Array(4096);   // sim time each line last ran (for the Live-mode active-line highlight)
     this.L = n => { this.ln = n; this.cov[n] = 1; this.lastT[n] = this.now; };
@@ -530,15 +530,23 @@ class Sim {
     o[flag] = !!val;
     this.recInput(id + ':' + flag, val ? 1 : 0, src);
   }
+  // the shaft position in counts (one count per quadrature edge, as encoderCount() counts),
+  // recorded at most every 20 ms so a fast spin does not flood the timeline
+  recEncPos(force) {
+    if (!force && this.now - this.encRecAt < 20000) return;
+    this.encRecAt = this.now; this.recInput('ENCN', this.encPos, 'enc');
+  }
   setEncoderRate(r) {
     r = Math.max(-5000, Math.min(5000, Number(r) || 0));
     this.inputs.enc = r;
     if (this.encEvent) { this.cancel(this.encEvent); this.encEvent = null; }
+    this.recEncPos(true);
     if (!r) return;
     const step = () => {
       // quadrature: forward A up, B up, A down, B down
       const fwd = this.inputs.enc > 0;
       this.encPhase = (this.encPhase + (fwd ? 1 : 3)) & 3;
+      this.encPos += fwd ? 1 : -1; this.recEncPos(false);
       const seq = [[0, 0], [1, 0], [1, 1], [0, 1]];
       const [a, b] = seq[this.encPhase];
       const curA = this.pinLevel[2], curB = this.pinLevel[3];

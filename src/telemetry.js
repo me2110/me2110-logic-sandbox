@@ -35,6 +35,7 @@
     constructor(hello) {
       this.hw = true;
       this.hello = hello;
+      this.textOnly = !!hello.textOnly;   // the sketch prints but does not stream: only its text is shown
       this.watches = hello.watches.map(w => ({ ...w, machine: w.tag === 'E' }));
       this.tl = { sig: {}, cmd: {}, inp: {}, state: {}, gate: [], serial: [], loops: [], matches: [], reads: {}, vars: {}, varsCapped: {} };
       this.now = 0; this.t0 = null; this.lastMs = null;
@@ -115,6 +116,7 @@
         if (this.enc && t > this.enc.t) { const rate = (count - this.enc.count) / ((t - this.enc.t) / S); if (rate || this.enc.rate) { this.inputUse.ENC = 1; this.rec(this.tl.inp, 'ENC', Math.round(rate), t); } this.enc = { count, t, rate }; }
         else this.enc = { count, t, rate: 0 };
         this.values.encoderCount = count; this.values.encoderDir = dir;
+        if (this.rec(this.tl.inp, 'ENCN', count, t) && (this.tl.inp.ENCN || []).length > 1) this.inputUse.ENC = 1;
       }
       if (f.w !== undefined && f.w !== '') f.w.split(',').forEach((v, i) => this.setWatch(i, +v, t));
       if (f.a !== undefined) h.gap = +f.a;
@@ -130,7 +132,9 @@
         else if (k === 'g') this.setGate(v === '1', t);
       }
     }
-    text(s) { const S_ = this.tl.serial; if (S_.length < 20000) S_.push([this.now, s, 0]); }
+    text(s) { this.tick(); const S_ = this.tl.serial; if (S_.length < 20000) S_.push([this.now, s, 0]); }
+    // a text-only session has no frames to keep time, so it follows the clock
+    tick() { if (this.textOnly) this.now = Math.max(this.now, (performance.now() - this.health.started) * 1000); }
     rate() { const h = this.health; return h.stamps.length > 1 ? (h.stamps.length - 1) / ((h.stamps[h.stamps.length - 1] - h.stamps[0]) / 1000) : 0; }
   }
   TM.HwSession = HwSession;
@@ -169,7 +173,7 @@
         if (!/already open/i.test(String(e && e.message))) { this.state = 'idle'; this.on.status('busy', e && e.message); return; }
       }
       try { await this.port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (_) { }
-      this.state = 'waiting'; this.closing = false;
+      this.state = 'waiting'; this.closing = false; this.session = null; this.tries = 0;
       this.textBuf = ''; this.frameBuf = ''; this.inFrame = false; this.decoder = new TextDecoder();
       this.on.status(again ? 'reconnected' : 'connected');
       this.readLoop();
@@ -178,14 +182,20 @@
     // Ask for hello and the stream; repeat until the sketch answers (it listens during library calls).
     // Every hello starts a new session, so once frames flow the hello is never asked for again: a
     // Teensy that restarts is caught by millis() going back (frame), and a USB reconnect by open().
+    // After four unanswered tries the sketch is taken to have telemetry off: its text is shown on its
+    // own, and the check repeats every 10 s, since a sketch that reads Serial also receives these bytes.
     ask() {
       clearTimeout(this.helloTimer);
+      this.tries = (this.tries || 0) + 1;
       this.send('?H').then(() => this.send('?S 50'));
-      this.helloTimer = setTimeout(() => this.check(), 1500);
+      this.helloTimer = setTimeout(() => this.check(), this.tries < 4 ? 1500 : 10000);
     }
     check() {
       clearTimeout(this.helloTimer);
-      if (this.state === 'waiting') { this.on.status('nohello'); this.ask(); return; }
+      if (this.state === 'waiting') {
+        if (!this.session) this.textSession();
+        this.on.status('nohello'); this.ask(); return;
+      }
       // no frames for 3 s: the sketch may be blocked, or it restarted and stopped streaming.
       // ?S restarts the stream without a hello; a restarted Teensy then shows as millis() going back.
       if (this.state === 'streaming' && performance.now() - this.lastFrameAt > 3000) this.send('?S 50');
@@ -251,12 +261,19 @@
       }
       if (line[0] !== 'S' && line[0] !== 'E') return;
       const { kind, ms, f } = parseFields(line);
-      if (!this.session) { if (kind === 'S') this.send('?H'); return; }   // stream without a hello: ask for one
+      if (!this.session || this.session.textOnly) { if (kind === 'S') this.send('?H'); return; }   // stream without a hello: ask for one
       if (this.lastMs !== null && ms + 1000 < this.lastMs) { this.send('?H'); this.lastMs = ms; return; }   // millis() went back: the Teensy restarted
       this.lastMs = ms;
       if (this.state !== 'streaming') { this.state = 'streaming'; this.on.status('streaming'); }
       if (kind === 'S') this.session.snapshot(ms, f); else this.session.event(ms, f);
       this.on.frame();
+    }
+    // telemetry is off in this sketch: show what it prints, timed by the clock
+    textSession() {
+      const s = new HwSession({ protocol: PROTOCOL, lib: '', built: '', watches: [], textOnly: true });
+      for (const t of this.preText.splice(0)) s.text(t);
+      this.session = s; this.lastMs = null;
+      this.on.session(s, 'text');
     }
     newSession(h, why) {
       const s = new HwSession(h);

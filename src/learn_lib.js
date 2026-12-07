@@ -943,7 +943,7 @@ void loop() {
   robot.moveMotor(1, 1, driveState == FORWARD ? 200 : 0);
 }
 `,
-  builder: { text: 'Check **Telemetry** in the diagram settings (⚙). The generated sketch then calls `robot.telemetry(true)` and watches every machine and variable.' },
+  builder: { text: 'On by default: every generated sketch calls `robot.telemetry(true)` and watches every machine and variable. Uncheck **Telemetry** in the diagram settings (⚙) for a sketch without these lines, for example with library v1.1.0.' },
   see: ['watch', 'competitionMode', 'serial'],
 });
 

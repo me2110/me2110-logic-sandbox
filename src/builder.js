@@ -723,7 +723,7 @@
     box.append(
       chk(st.compMode, v => st.compMode = v, 'Competition mode', 'Outputs run only while the track circuit is closed (robot.competitionMode)'),
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
-      chk(st.telemetry, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables to the Hardware view over USB (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
+      chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables to the Hardware view over USB (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
       el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 10; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
         st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null));
     const vb = $('#bvars'); vb.textContent = '';

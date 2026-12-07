@@ -949,6 +949,7 @@ body:not(.page-sim):not(.islive) #livebtn { display: none; }
 /* run summary under each editor */
 .fsum { flex: none; border-top: 1px solid var(--line); background: var(--surface); padding: 6px 10px 8px; max-height: 150px; overflow: auto; }
 .fsum[hidden] { display: none; }
+.btn[hidden] { display: none; }
 .fshead { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; color: var(--text2); min-height: 28px; }
 .fshead b { color: var(--text); font-weight: 650; }
 .fshead .grow { flex: 1; }
@@ -1210,7 +1211,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div id="hwwatch" class="hwwatch"></div>
       <details class="hwhow"><summary>How to connect a Teensy</summary>
         <ol>
-          <li>Use the me2110 library v1.2.0 or later. Add <code>robot.telemetry(true);</code> to <code>setup()</code>, plus <code>robot.watch("name", variable);</code> for each state or variable to see. In the State Builder, check <b>Telemetry</b> in the ⚙ settings and these lines are written for you.</li>
+          <li>Use the me2110 library v1.2.0 or later. Add <code>robot.telemetry(true);</code> to <code>setup()</code>, plus <code>robot.watch("name", variable);</code> for each state or variable to see. State Builder sketches include these lines by default (<b>Telemetry</b> in the ⚙ settings).</li>
           <li>Upload from the Arduino IDE as usual, then close the Arduino IDE Serial Monitor. Only one program can use the port.</li>
           <li>Press <b>Connect Teensy</b> and pick the Teensy once. After each upload the sandbox reconnects on its own.</li>
           <li>The board, timeline, Serial Monitor and the State Builder diagram follow the robot. Names for enum states come from the code on the page picked by the Simulate switch, or can be typed here.</li>
@@ -1306,7 +1307,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <ul>
     <li>Upload from the Arduino IDE, close its Serial Monitor, then press <b>Connect Teensy</b>. Chrome or Edge on a computer.</li>
     <li>Enum states show by name when the code on the page picked by the <b>Simulate</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
-    <li>In the State Builder, check <b>Telemetry</b> in the ⚙ settings to add the telemetry and watch lines to the generated code.</li>
+    <li>State Builder sketches include the telemetry and watch lines by default. Uncheck <b>Telemetry</b> in the ⚙ settings for a sketch without them, for example with library v1.1.0.</li>
     <li>A commanded output that does not move the robot, with the gate open, points to wiring, power or the mechanism rather than the code.</li>
   </ul>
   <h3>State Builder</h3>
