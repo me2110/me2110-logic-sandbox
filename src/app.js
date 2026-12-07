@@ -687,7 +687,8 @@
     const m = sim && sim.tl.matches.find(mm => t >= mm.start && t <= mm.end + 3 * S);
     let clock = '—';
     if (sim) {
-      if (m) clock = t <= m.end ? `${((t - m.start) / S).toFixed(3)} s` : 'match over';
+      // a Teensy's match stays open until the track opens; its end only trails the newest frame
+      if (m) clock = t <= m.end || m.open ? `${((t - m.start) / S).toFixed(3)} s` : 'match over';
       else clock = 'waiting for track';
     }
     $('#matchclock').textContent = clock;
@@ -887,7 +888,7 @@
       ctx.fillText(lbl, x + 3, 12);
     }
     for (const m of sim.tl.matches) {
-      for (const [t, l] of [[m.start, 'match start'], [m.end, 'match end']]) {
+      for (const [t, l] of m.open ? [[m.start, 'match start']] : [[m.start, 'match start'], [m.end, 'match end']]) {
         const x = tToX(t); if (x < x0 || x > x1) continue;
         ctx.strokeStyle = COL.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, AXIS_H - 6); ctx.lineTo(x, H); ctx.stroke();
         ctx.fillStyle = COL.navy; ctx.font = 'bold 10px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillText(l, x + 3, AXIS_H - 1); ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif';
@@ -949,17 +950,17 @@
       if (r.kind === 'ana') {
         const reads = (sim.tl.reads || {})[r.id];
         const bad = v => v < 0 || v >= 8190;
+        // LIDAR: values past 1000 mm (8190 = no reflection, or a far read) are clipped to the top edge
+        // so they cannot stretch the scale; everything else auto-scales like the other rows
+        const cap = r.id === 'LIDAR' ? 1000 : Infinity;
         // auto-scale to the values in view, so noise on a steady reading is visible
         let mn = Infinity, mx = -Infinity;
-        for (const [ta, tb, v] of segs) { if (v < mn) mn = v; if (v > mx) mx = v; }
-        if (reads) for (const q of reads) { if (q[0] < app.view.t0 || q[0] > app.view.t1 || bad(q[1])) continue; if (q[1] < mn) mn = q[1]; if (q[1] > mx) mx = q[1]; }
+        for (const [ta, tb, v] of segs) { const c = Math.min(v, cap); if (c < mn) mn = c; if (c > mx) mx = c; }
+        if (reads) for (const q of reads) { if (q[0] < app.view.t0 || q[0] > app.view.t1 || bad(q[1])) continue; const c = Math.min(q[1], cap); if (c < mn) mn = c; if (c > mx) mx = c; }
         if (!isFinite(mn)) { mn = 0; mx = 1; }
         if (mx - mn < 2) { const c = (mx + mn) / 2; mn = c - 1; mx = c + 1; }
         const pad = (mx - mn) * 0.08; mn -= pad; mx += pad;
-        // LIDAR: a fixed 0 to 600 mm scale, the sensor's working range (past it the sensor reads 8190)
-        const fixed = r.id === 'LIDAR';
-        if (fixed) { mn = 0; mx = 600; }
-        const Y = v => top + h - (Math.min(mx, Math.max(mn, v)) - mn) / (mx - mn) * h;
+        const Y = v => top + h - (Math.min(mx, Math.max(mn, Math.min(v, cap))) - mn) / (mx - mn) * h;
         // true distance (set by the slider or script)
         ctx.strokeStyle = reads ? 'rgba(0,48,87,0.28)' : COL.navy; ctx.lineWidth = reads ? 1 : 1.5; ctx.setLineDash(reads ? [3, 3] : []); ctx.beginPath();
         segs.forEach(([ta, tb, v], k) => { const yy = Y(v); const xa = Math.max(x0, tToX(ta)), xb = Math.min(x1, tToX(tb)); if (k === 0) ctx.moveTo(xa, yy); else ctx.lineTo(xa, yy); ctx.lineTo(xb, yy); });
@@ -982,7 +983,7 @@
         if (h >= 30) {
           ctx.font = '10px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillStyle = COL.muted; ctx.textBaseline = 'alphabetic';
           const u = r.unit ? ' ' + r.unit : '', allInt = segs.every(q => Number.isInteger(q[2])), f = v => (allInt || Math.abs(mx - mn) >= 20 ? Math.round(v) : v.toFixed(1)) + u;
-          for (const [txt, yy] of [[f(fixed ? mx : mx - pad), top + 9], [f(fixed ? mn : mn + pad), top + h - 1]]) {
+          for (const [txt, yy] of [[f(mx - pad), top + 9], [f(mn + pad), top + h - 1]]) {
             const tw = ctx.measureText(txt).width;
             ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x0 + 2, yy - 9, tw + 5, 11);
             ctx.fillStyle = COL.muted; ctx.fillText(txt, x0 + 4, yy);

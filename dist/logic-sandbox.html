@@ -1259,7 +1259,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div id="btns" class="ovlayer" aria-label="Switches"></div>
       <div class="ovl ana2" style="left:0.926%;top:21.132%;width:15.741%;height:10.943%"><div class="a2h"><span>Ultrasonic</span><span class="v" id="uscmv"></span></div><input id="uscm" type="range" aria-label="Ultrasonic" min="2" max="400" step="1"></div>
       <div class="ovl ana2" style="left:0.926%;top:56.226%;width:15.741%;height:10.943%"><div class="a2h"><span>Potentiometer</span><span class="v" id="potv"></span></div><input id="pot" type="range" aria-label="Potentiometer" min="0" max="1023" step="1"></div>
-      <div class="ovl ana2" style="left:0.926%;top:68.302%;width:15.741%;height:10.943%"><div class="a2h"><span>LIDAR</span><span class="v" id="lmmv"></span></div><input id="lmm" type="range" aria-label="LIDAR" min="30" max="600" step="5"></div>
+      <div class="ovl ana2" style="left:0.926%;top:68.302%;width:15.741%;height:10.943%"><div class="a2h"><span>LIDAR</span><span class="v" id="lmmv"></span></div><input id="lmm" type="range" aria-label="LIDAR" min="30" max="1000" step="5"></div>
       <div class="ovl ana2" style="left:83.333%;top:34.340%;width:15.741%;height:10.943%"><div class="a2h"><span>Encoder</span><span class="v" id="encv"></span></div><input id="enc" type="range" aria-label="Encoder spin rate" min="-2000" max="2000" step="50"></div>
       <button id="trackchip" class="ovl trackchip" style="left:42.778%;top:88.302%;width:15.741%;height:6.415%" title="Live mode: open or close the track by hand" aria-pressed="false"><span class="dot"></span><span>Track <b id="tracktxt">open</b></span></button>
     </div>
@@ -2965,7 +2965,7 @@ class Me2110 {
     else if (L.unplugged) { yield* rt.advance(50000); ret = -1; }
     else {
       yield* rt.advance(33000);
-      if (L.noTarget || L.mm > 600) ret = 8190;   // past about 600 mm nothing reflects back: 8190, like no echo
+      if (L.noTarget || L.mm > 1000) ret = 8190;  // past about 1000 mm nothing reflects back: 8190, like no echo
       else ret = Math.max(0, Math.round(L.mm + (L.noise ? (rt.rand() * 2 - 1) * (1 + 0.02 * L.mm) : 0)));   // noise: ±(1 mm + 2%)
     }
     rt.recRead('LIDAR', ret, line);
@@ -7158,16 +7158,16 @@ void loop() {
 // Distance sensor demo shared by ultrasonic and LIDAR
 function rangeDemo(box, kind) {
   const us = kind === 'us';
-  const miss = () => none || (!us && dist > 600);   // LIDAR: past about 600 mm nothing reflects back
+  const miss = () => none || (!us && dist > 1000);  // LIDAR: past about 1000 mm nothing reflects back
   let dist = us ? 80 : 400, none = false, unplug = false, phase = 'out', x = 0, wait = 0, result = null, loops = 0, init = !us;
   const cv = K.canvas(560, 150), call = K.call();
   const sRet = K.stat(us ? 'readUltrasonic()' : 'readLIDAR()', '·'), sT = K.stat(us ? 'Echo time' : 'Read time', '·'), sB = K.stat('loop() paused', '·'), sR = K.stat('Max loop() rate', '·');
-  const dS = K.slider({ label: 'Target distance', min: us ? 2 : 30, max: us ? 400 : 700, step: 1, value: dist, fmt: v => v + (us ? ' cm' : ' mm'), on: v => { dist = v; }, wide: true });
+  const dS = K.slider({ label: 'Target distance', min: us ? 2 : 30, max: us ? 400 : 1200, step: 1, value: dist, fmt: v => v + (us ? ' cm' : ' mm'), on: v => { dist = v; }, wide: true });
   const nT = K.toggle({ label: us ? 'No target in range' : 'Nothing reflects (no target)', value: false, on: v => { none = v; } });
   const uT = us ? null : K.toggle({ label: 'Sensor unplugged', value: false, on: v => { unplug = v; init = true; } });
   box.append(call.el, cv.el, K.row(dS.el), K.row(nT.el, uT && uT.el), K.stats(sRet, sT, sB, sR));
   call.set(us ? 'int d = robot.readUltrasonic();' : 'int d = robot.readLIDAR();');
-  const X0 = 66, XW = 470, px = d => X0 + (us ? d / 400 : d / 700) * XW;
+  const X0 = 66, XW = 470, px = d => X0 + (us ? d / 400 : d / 1200) * XW;
   function finish() {
     let ret, t, blocked;
     if (us) {
@@ -7175,7 +7175,7 @@ function rangeDemo(box, kind) {
       blocked = t / 1000 + 0.012; sT.set(none ? 'no echo, 30 ms timeout' : t + ' µs');
     } else {
       if (unplug) { ret = -1; blocked = 50; sT.set('I2C timeout'); }
-      else { ret = none || dist > 600 ? 8190 : Math.round(dist + (Math.random() * 2 - 1) * (1 + 0.02 * dist)); blocked = 33 + (init ? 40 : 0); sT.set(init ? '33 ms + 40 ms first-call start' : '33 ms'); }
+      else { ret = none || dist > 1000 ? 8190 : Math.round(dist + (Math.random() * 2 - 1) * (1 + 0.02 * dist)); blocked = 33 + (init ? 40 : 0); sT.set(init ? '33 ms + 40 ms first-call start' : '33 ms'); }
       init = false;
     }
     sRet.set(String(ret), ret < 0 ? 'bad' : (!us && ret >= 8190 ? 'warn' : 'good'));
@@ -7255,7 +7255,7 @@ add({
   sum: 'Measures distance with the VL53L0X time-of-flight sensor. Returns millimeters.',
   demoHint: 'Animation slowed down a great deal',
   demo(box) { return rangeDemo(box, 'lidar'); },
-  returns: 'Distance in mm, about 30 to 600. **8190** when nothing reflects the light back: no target within about 600 mm, the LIDAR version of no echo. **-1** when the sensor fails to start or a read times out.',
+  returns: 'Distance in mm, about 30 to 1000. **8190** when nothing reflects the light back: no target within about 1000 mm, the LIDAR version of no echo. **-1** when the sensor fails to start or a read times out.',
   how: [
     'The sensor times a pulse of infrared light. Each single-shot read takes about 33 ms, and `loop()` pauses for that time on every call.',
     'The first call starts the sensor over I2C, which adds about 40 ms. A missing sensor makes the first call fail, and every later call returns -1.',
@@ -10621,7 +10621,8 @@ void loop() {
     const m = sim && sim.tl.matches.find(mm => t >= mm.start && t <= mm.end + 3 * S);
     let clock = '—';
     if (sim) {
-      if (m) clock = t <= m.end ? `${((t - m.start) / S).toFixed(3)} s` : 'match over';
+      // a Teensy's match stays open until the track opens; its end only trails the newest frame
+      if (m) clock = t <= m.end || m.open ? `${((t - m.start) / S).toFixed(3)} s` : 'match over';
       else clock = 'waiting for track';
     }
     $('#matchclock').textContent = clock;
@@ -10821,7 +10822,7 @@ void loop() {
       ctx.fillText(lbl, x + 3, 12);
     }
     for (const m of sim.tl.matches) {
-      for (const [t, l] of [[m.start, 'match start'], [m.end, 'match end']]) {
+      for (const [t, l] of m.open ? [[m.start, 'match start']] : [[m.start, 'match start'], [m.end, 'match end']]) {
         const x = tToX(t); if (x < x0 || x > x1) continue;
         ctx.strokeStyle = COL.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, AXIS_H - 6); ctx.lineTo(x, H); ctx.stroke();
         ctx.fillStyle = COL.navy; ctx.font = 'bold 10px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillText(l, x + 3, AXIS_H - 1); ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif';
@@ -10883,17 +10884,17 @@ void loop() {
       if (r.kind === 'ana') {
         const reads = (sim.tl.reads || {})[r.id];
         const bad = v => v < 0 || v >= 8190;
+        // LIDAR: values past 1000 mm (8190 = no reflection, or a far read) are clipped to the top edge
+        // so they cannot stretch the scale; everything else auto-scales like the other rows
+        const cap = r.id === 'LIDAR' ? 1000 : Infinity;
         // auto-scale to the values in view, so noise on a steady reading is visible
         let mn = Infinity, mx = -Infinity;
-        for (const [ta, tb, v] of segs) { if (v < mn) mn = v; if (v > mx) mx = v; }
-        if (reads) for (const q of reads) { if (q[0] < app.view.t0 || q[0] > app.view.t1 || bad(q[1])) continue; if (q[1] < mn) mn = q[1]; if (q[1] > mx) mx = q[1]; }
+        for (const [ta, tb, v] of segs) { const c = Math.min(v, cap); if (c < mn) mn = c; if (c > mx) mx = c; }
+        if (reads) for (const q of reads) { if (q[0] < app.view.t0 || q[0] > app.view.t1 || bad(q[1])) continue; const c = Math.min(q[1], cap); if (c < mn) mn = c; if (c > mx) mx = c; }
         if (!isFinite(mn)) { mn = 0; mx = 1; }
         if (mx - mn < 2) { const c = (mx + mn) / 2; mn = c - 1; mx = c + 1; }
         const pad = (mx - mn) * 0.08; mn -= pad; mx += pad;
-        // LIDAR: a fixed 0 to 600 mm scale, the sensor's working range (past it the sensor reads 8190)
-        const fixed = r.id === 'LIDAR';
-        if (fixed) { mn = 0; mx = 600; }
-        const Y = v => top + h - (Math.min(mx, Math.max(mn, v)) - mn) / (mx - mn) * h;
+        const Y = v => top + h - (Math.min(mx, Math.max(mn, Math.min(v, cap))) - mn) / (mx - mn) * h;
         // true distance (set by the slider or script)
         ctx.strokeStyle = reads ? 'rgba(0,48,87,0.28)' : COL.navy; ctx.lineWidth = reads ? 1 : 1.5; ctx.setLineDash(reads ? [3, 3] : []); ctx.beginPath();
         segs.forEach(([ta, tb, v], k) => { const yy = Y(v); const xa = Math.max(x0, tToX(ta)), xb = Math.min(x1, tToX(tb)); if (k === 0) ctx.moveTo(xa, yy); else ctx.lineTo(xa, yy); ctx.lineTo(xb, yy); });
@@ -10916,7 +10917,7 @@ void loop() {
         if (h >= 30) {
           ctx.font = '10px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillStyle = COL.muted; ctx.textBaseline = 'alphabetic';
           const u = r.unit ? ' ' + r.unit : '', allInt = segs.every(q => Number.isInteger(q[2])), f = v => (allInt || Math.abs(mx - mn) >= 20 ? Math.round(v) : v.toFixed(1)) + u;
-          for (const [txt, yy] of [[f(fixed ? mx : mx - pad), top + 9], [f(fixed ? mn : mn + pad), top + h - 1]]) {
+          for (const [txt, yy] of [[f(mx - pad), top + 9], [f(mn + pad), top + h - 1]]) {
             const tw = ctx.measureText(txt).width;
             ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x0 + 2, yy - 9, tw + 5, 11);
             ctx.fillStyle = COL.muted; ctx.fillText(txt, x0 + 4, yy);

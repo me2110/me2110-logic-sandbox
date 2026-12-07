@@ -21,15 +21,16 @@
 - The tour resumes where it was left, with a Restart option. The card stays clear of the editors and the timeline.
 
 ### LIDAR
-- The simulated LIDAR works to 600 mm. Past 600 mm, or with No reflection set, a read returns 8190, which the sandbox treats as no reflection, the LIDAR version of no echo. The board slider stops at 600 mm and the timeline row uses a fixed 0 to 600 mm scale.
+- The simulated LIDAR works to 1000 mm. Past 1000 mm, or with No reflection set, a read returns 8190, which the sandbox treats as no reflection, the LIDAR version of no echo. The board slider stops at 1000 mm. The timeline row auto-scales like the other rows, with values above 1000 mm clipped to its top edge so 8190 cannot stretch the scale.
 - State Builder code skips 8190 the same way it skips -1: in conditions (`lidar >= 0 && lidar < 8190 && ...`) and in the moving average.
-- The readLIDAR() Learn page describes the 600 mm range and 8190.
+- The readLIDAR() Learn page describes the 1000 mm range and 8190.
 
 ### Fixes
 - The first click after typing a state name in the State Builder no longer gets lost.
 - A state's screen reader name no longer goes stale when its timer label clears.
 - After Live mode stops, the run summary reads Live run, not Match complete.
 - The settings gear icon is centered.
+- Hardware: the board's match clock no longer flickers to match over while the track is closed, and the timeline draws a match end marker only once the track opens.
 - Hardware: the connection no longer starts a new session every 4 s while data is flowing. A retry timer kept asking the Teensy for its hello line, and each answer reset the timeline.
 
 ## v0.4 preview (December 2026)
