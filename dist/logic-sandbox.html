@@ -935,7 +935,6 @@ body.page-sim #main { display: none; }
 .srctog.sm { padding: 2px; margin-left: 10px; }
 .srctog.sm .srcb { height: 22px; padding: 0 8px; font-size: 11.5px; }
 @media (max-width: 760px) { .docktabs .srclbl { display: none; } .docktabs .srctog { padding-left: 3px; } }
-body:not(.page-sim):not(.islive) #livebtn { display: none; }
 /* State Builder: diagram beside its generated code */
 .bmain { flex: 1; min-height: 0; display: flex; }
 .bleft { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -1073,6 +1072,8 @@ body.touring #tourbtn { background: var(--accent-weak); color: var(--accent); }
 .hwdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: transparent; vertical-align: 1px; margin-left: 4px; }
 .hwdot.on { background: #1e7b44; } .hwdot.wait { background: #c98a00; } .hwdot.off { background: #9aa1ab; }
 .hwchip .hwdot { margin: 0 2px 0 0; }
+#hwchip.lit { background: #1e7b44; border-color: #1e7b44; color: #fff; }
+#hwchip.lit .hwdot { background: #fff; }
 .bwhw { display: none; align-items: center; gap: 10px; flex: 1; min-width: 0; font-size: 12.5px; color: var(--text2); }
 body.ishw .bwfoot > :not(.bwhw) { display: none !important; }
 body.ishw .bwhw { display: flex; }
@@ -1110,10 +1111,10 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button class="segb" id="tab-sim" role="tab" aria-selected="false" aria-controls="dock" tabindex="-1">Analysis</button>
   </nav>
   <div class="runbar" id="simbar">
-    <button id="run" class="btn primary" title="Ctrl+Enter"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Quick Match</button>
+    <button id="run" class="btn primary" title="Ctrl+Enter"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg>Quick Match</button>
     <button id="stressbtn" class="btn gold" title="Stress tests: rerun the program under rough competition conditions"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6v2h-1v4.6l5.2 8.9A1.7 1.7 0 0 1 17.7 21H6.3a1.7 1.7 0 0 1-1.5-2.5L10 9.6V5H9zm3 7.4L9.4 15h5.2z"/></svg>Stress tests</button>
-    <button id="hwchip" class="btn hwchip" hidden title="Live data from the Teensy: open Analysis, Hardware"><span class="hwdot on" aria-hidden="true"></span><span id="hwchiptxt">Hardware</span></button>
-    <button id="livebtn" class="btn" title="Live mode: run the program continuously and change inputs by hand"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg><span>Live mode</span></button>
+    <button id="hwchip" class="btn hwchip" title="Connect a Teensy: open Analysis, Hardware"><span class="hwdot off" aria-hidden="true"></span><span id="hwchiptxt">Hardware</span></button>
+    <button id="livebtn" class="btn" title="Simulate: run the program nonstop in the simulator and change inputs by hand"><svg class="ic" viewBox="0 0 24 24"><path id="liveic" d="M8 5v14l11-7z"/></svg><span>Simulate</span></button>
   </div>
   <div class="grow"></div>
   <button id="tourbtn" class="tbtn" title="Guided tour: build a small robot program step by step"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>Tour</button>
@@ -1186,7 +1187,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     </div>
     <div class="grow"></div>
     <div class="srctog" role="radiogroup" aria-labelledby="srclbl" title="Which program the board, timeline and results come from">
-      <span id="srclbl" class="srclbl">Simulate</span>
+      <span id="srclbl" class="srclbl">Program</span>
       <button class="srcb on" id="src-builder" data-src="builder" role="radio" aria-checked="true">State Builder</button>
       <button class="srcb" id="src-code" data-src="code" role="radio" aria-checked="false" tabindex="-1">Code</button>
     </div>
@@ -1227,7 +1228,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 <div id="boardwin" class="bwin" role="dialog" aria-label="Virtual driver board">
   <div class="bwhead" id="bwhead">
     <span class="bwtitle">Driver board</span>
-    <div class="srctog sm" role="radiogroup" aria-label="Simulate" title="Which program runs on the board">
+    <div class="srctog sm" role="radiogroup" aria-label="Program" title="Which program runs on the board">
       <button class="srcb on" id="bsrc-builder" data-src="builder" role="radio" aria-checked="true">State Builder</button>
       <button class="srcb" id="bsrc-code" data-src="code" role="radio" aria-checked="false" tabindex="-1">Code</button>
     </div>
@@ -1258,16 +1259,16 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <div id="boardsr" class="sr-only"></div><div class="bstage" id="bstage">
       <svg id="board" role="img" aria-label="ME2110 driver board" aria-describedby="boardsr"></svg>
       <div id="btns" class="ovlayer" aria-label="Switches"></div>
-      <div class="ovl ana2" style="left:0.926%;top:21.132%;width:15.741%;height:10.943%"><div class="a2h"><span>Ultrasonic</span><span class="v" id="uscmv"></span></div><input id="uscm" type="range" aria-label="Ultrasonic" min="2" max="400" step="1"></div>
+      <div class="ovl ana2" style="left:0.926%;top:21.132%;width:15.741%;height:10.943%"><div class="a2h"><span>Ultrasonic</span><span class="v" id="uscmv"></span></div><input id="uscm" type="range" aria-label="Ultrasonic" min="2" max="100" step="1"></div>
       <div class="ovl ana2" style="left:0.926%;top:56.226%;width:15.741%;height:10.943%"><div class="a2h"><span>Potentiometer</span><span class="v" id="potv"></span></div><input id="pot" type="range" aria-label="Potentiometer" min="0" max="1023" step="1"></div>
       <div class="ovl ana2" style="left:0.926%;top:68.302%;width:15.741%;height:10.943%"><div class="a2h"><span>LIDAR</span><span class="v" id="lmmv"></span></div><input id="lmm" type="range" aria-label="LIDAR" min="30" max="1000" step="5"></div>
       <div class="ovl ana2" style="left:83.333%;top:34.340%;width:15.741%;height:10.943%"><div class="a2h"><span>Encoder</span><span class="v" id="encv"></span></div><input id="enc" type="range" aria-label="Encoder spin rate" min="-2000" max="2000" step="50"></div>
-      <button id="trackchip" class="ovl trackchip" style="left:42.778%;top:88.302%;width:15.741%;height:6.415%" title="Live mode: open or close the track by hand" aria-pressed="false"><span class="dot"></span><span>Track <b id="tracktxt">open</b></span></button>
+      <button id="trackchip" class="ovl trackchip" style="left:42.778%;top:88.302%;width:15.741%;height:6.415%" title="Simulate: open or close the track by hand" aria-pressed="false"><span class="dot"></span><span>Track <b id="tracktxt">open</b></span></button>
     </div>
   <div class="bctl" id="bctl" hidden><div class="bctl-h">Switches</div><div class="bctl-sw" id="bctlsw"></div><div class="bctl-h">Sensors and track</div><div class="bctl-ana" id="bctlana"></div></div>
   <div class="bwfoot">
-    <button id="play" class="btn small" disabled>Play</button><select id="speed" class="sel small" aria-label="Playback and Live mode speed" title="Playback and Live mode speed"><option value="0.25">¼×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select><span class="vsep"></span>
-    <button id="startmatch" class="btn small primary" title="Live mode: close the track for 40 s">Start Live Match</button>
+    <button id="play" class="btn small" disabled>Play</button><select id="speed" class="sel small" aria-label="Playback and simulation speed" title="Playback and simulation speed"><option value="0.25">¼×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select><span class="vsep"></span>
+    <button id="startmatch" class="btn small primary" title="Simulate: close the track for 40 s">Start Match</button>
     <button id="resetbtn" class="btn small" title="Restart the Teensy: rerun setup() with fresh variables">Reset Teensy</button>
     <button id="tracktog" class="btn small" style="display:none">Toggle track</button>
     <span class="grow"></span>
@@ -1287,7 +1288,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <li><b>Code</b> holds a sketch typed by hand or pasted from the Arduino IDE.</li>
     <li><b>Analysis</b> holds the results of a run: the Timeline with the Findings and Stress tests under it, the Serial Monitor, Variables, the Input script and the Hardware view of a real Teensy. Quick Match and Stress tests open it.</li>
   </ul>
-  <p>The <b>Simulate</b> switch on the Analysis page and on the board picks which program the board and the Analysis page show: the State Builder diagram or the Code sketch. Pressing <b>Quick Match</b> or <b>Stress tests</b> on the State Builder or Code page runs that page's program, sets the switch to match, and opens the Analysis page. Each program keeps its own last run, so the switch flips between them without running again. The input script is shared by both, so the same match can be compared one against the other.</p>
+  <p>The <b>Program</b> switch on the Analysis page and on the board picks which program the board and the Analysis page show: the State Builder diagram or the Code sketch. Pressing <b>Quick Match</b> or <b>Stress tests</b> on the State Builder or Code page runs that page's program, sets the switch to match, and opens the Analysis page. Each program keeps its own last run, so the switch flips between them without running again. The input script is shared by both, so the same match can be compared one against the other.</p>
   <h3>Basic workflow</h3>
   <ol>
     <li>Draw the diagram on the State Builder page, or paste a sketch on the Code page.</li>
@@ -1300,13 +1301,13 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <li>While typing code, suggestions appear for library functions, Arduino functions and the sketch's own names. Arrow keys choose, Enter or Tab accepts, Esc closes, and Ctrl+Space opens the list on demand.</li>
     <li><b>Copy for Arduino IDE</b> on either page copies the program to paste into the Arduino IDE.</li>
   </ol>
-  <h3>Live mode</h3>
-  <p>On the Analysis page. Runs in real time. Toggle switches, move sliders, and press <b>Start Live Match</b> on the board to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed. Live mode keeps running on the other pages, so the diagram or the code can be watched while it runs.</p>
+  <h3>Simulate</h3>
+  <p>On the Analysis page. Runs in real time. Toggle switches, move sliders, and press <b>Start Match</b> on the board to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed. The simulation keeps running on the other pages, so the diagram or the code can be watched while it runs.</p>
   <h3>Hardware: a real Teensy, live</h3>
   <p>On the Analysis page, <b>Hardware</b> tab. With the me2110 library v1.2.0, a sketch that calls <code>robot.telemetry(true)</code> streams the running robot over USB: what the code commanded, the competition gate, the track, the inputs the sketch read, the encoder, and the variables named with <code>robot.watch()</code>. The board, timeline, Serial Monitor and the State Builder diagram follow the robot as they do in a simulation.</p>
   <ul>
     <li>Upload from the Arduino IDE, close its Serial Monitor, then press <b>Connect Teensy</b>. Chrome or Edge on a computer.</li>
-    <li>Enum states show by name when the code on the page picked by the <b>Simulate</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
+    <li>Enum states show by name when the code on the page picked by the <b>Program</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
     <li>State Builder sketches include the telemetry and watch lines by default. Uncheck <b>Telemetry</b> in the ⚙ settings for a sketch without them, for example with library v1.1.0.</li>
     <li>A commanded output that does not move the robot, with the gate open, points to wiring, power or the mechanism rather than the code.</li>
   </ul>
@@ -1319,7 +1320,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <ul>
     <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>
     <li>Arduino and Teensy basics: millis(), micros(), delay(), elapsedMillis, IntervalTimer (four timers; competition mode uses one), attachInterrupt(), Serial print/println/printf, String.</li>
-    <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a Live mode toggle, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch sees each one, as it would on the real Teensy.</li>
+    <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a toggle while simulating, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch sees each one, as it would on the real Teensy.</li>
     <li>Realistic waits: readUltrasonic() takes about 58 µs per cm, or 30 ms when nothing echoes; readLIDAR() takes about 33 ms per reading. With noise on, ultrasonic reads vary by ±0.5 cm and about 2% return −1 (missed echo); LIDAR reads vary by ±1 mm plus 2% of the distance.</li>
   </ul>
   <h3>Limits</h3>
@@ -8761,7 +8762,7 @@ void loop() {
       anim: 'tracklive',
       body: `<p>On the competition track, two contacts under the robot close a circuit when the match starts and open it when the match ends. The program reads this as the <b>track circuit</b> input.</p>
         <p>With <b>competition mode</b> on, the library blocks every output while the track is open. A robot can be powered on the track during setup without moving until the match begins.</p>
-        <p>The board is in <b>Live mode</b> for this step, so the track switch works the way the real track does. The trace shows what the program reads.</p>`,
+        <p>The board is simulating for this step, so the track switch works the way the real track does. The trace shows what the program reads.</p>`,
       task: 'Click the <b>Track</b> switch on the board to close the track, then click it again to open it.',
       learn: [['competitionMode', 'competitionMode()'], ['trackCircuit', 'trackCircuit()']],
       enter() { buildTour(); H.setPage('builder'); H.board('show'); H.live(true); ctx.tClosed = false; ctx.tOpened = false; },
@@ -8835,7 +8836,7 @@ void loop() {
     {
       title: 'Close the track',
       anim: 'statelive',
-      body: `<p>Time to see the program work. The board is in <b>Live mode</b> again: the program runs nonstop, as on a real Teensy, and the diagram marks the state the machine is in right now.</p>
+      body: `<p>Time to see the program work. The board is simulating again: the program runs nonstop, as on a real Teensy, and the diagram marks the state the machine is in right now.</p>
         <p>Close the track with the button below. The arrow's condition turns true, the machine moves to <b>FORWARD</b>, and Motor 1 turns on.</p>
         <p>Then open the track. Motor 1 stops, because competition mode blocks outputs, but the machine stays in FORWARD: no arrow leads back.</p>`,
       task: () => (popOpen() ? 'Close the editor with its <b>×</b> to see the whole diagram.' : 'Press <b>Close track circuit</b> and watch the diagram.'),
@@ -8908,7 +8909,7 @@ void loop() {
     {
       title: 'Run a whole match',
       body: `<p>The diagram is fixed. Time to run a whole match.</p>
-        <p>Live mode runs at the speed of a real clock. <b>Quick Match</b> runs a complete match in under a second instead: power on, 2 s of setup, the track closed for 40 s, then open again. Same program, same board, much faster.</p>
+        <p><b>Simulate</b> runs at the speed of a real clock. <b>Quick Match</b> runs a complete match in under a second instead: power on, 2 s of setup, the track closed for 40 s, then open again. Same program, same board, much faster.</p>
         <p>When it finishes, the <b>Analysis</b> page opens: the timeline of the whole match, and under it the <b>Findings</b>, anything to fix or check. No errors and nothing to check means the checks found nothing wrong.</p>`,
       pointDone: true,
       task: 'Press <b>Quick Match</b>, then read the Findings under the timeline.',
@@ -8934,7 +8935,7 @@ void loop() {
     {
       title: 'It runs, but STOP never happens',
       body: `<p>The match ran, yet the <b>driveState</b> row never reaches <b>STOP</b>. On the State Builder page, the diagram marks STOP as <b>never entered</b>. The program is correct, so why?</p>
-        <p>Nothing pressed switch 4. In the simulator, switches only change when something changes them: the checkbox on the board, Live mode, or an <b>input script</b> that plays the part of the track and the robot. The next step scripts the bumper.</p>`,
+        <p>Nothing pressed switch 4. In the simulator, switches only change when something changes them: the checkbox on the board while simulating, or an <b>input script</b> that plays the part of the track and the robot. The next step scripts the bumper.</p>`,
       enter() { if (H.state().dirty || !H.state().sim) { H.run(); } H.setPage('sim'); H.setDock('timeline'); },
       target: () => H.tlRows(['B4', 'driveState']) || H.tlRows(['driveState']) || $('#timeline'),
     },
@@ -8981,8 +8982,8 @@ void loop() {
     {
       title: 'The same program, as code',
       body: `<p>Every diagram is also a normal Arduino sketch. The tour copied this one to the <b>Code</b> page, the page for sketches written by hand.</p>
-        <p>The board can run either program. The <b>Simulate</b> switch on the board picks which: the State Builder diagram or the Code page.</p>`,
-      task: 'Open the <b>Code</b> page, show the <b>Board</b>, and set the board\'s <b>Simulate</b> switch to <b>Code</b>.',
+        <p>The board can run either program. The <b>Program</b> switch on the board picks which: the State Builder diagram or the Code page.</p>`,
+      task: 'Open the <b>Code</b> page, show the <b>Board</b>, and set the board\'s <b>Program</b> switch to <b>Code</b>.',
       enter() { H.live(false); H.codeFromDiagram(); },
       done: () => H.state().page === 'code' && H.boardShown() && H.state().src === 'code',
       doIt() { H.setPage('code'); H.board('show'); H.setSource('code'); },
@@ -9001,13 +9002,13 @@ void loop() {
     {
       title: 'Change the code, watch the board',
       anim: null,
-      body: `<p>The board is in <b>Live mode</b>, running the Code page. <b>Start Live Match</b> closes the track for 40 s, as the real track does: the machine moves to FORWARD and Motor 1 turns. The highlighted lines in the editor are the ones running right now.</p>
+      body: `<p>The board is simulating the Code page. <b>Start Match</b> closes the track for 40 s, as the real track does: the machine moves to FORWARD and Motor 1 turns. The highlighted lines in the editor are the ones running right now.</p>
         <p>Now change the program. In the FORWARD line <code>robot.moveMotor(1, 1, 200);</code> change the first <b>1</b> to <b>2</b>. Then press <b>Reset Teensy</b> on the board to load the change, the way an upload would, and start the match again. Motor 2 turns instead.</p>`,
       task() {
-        if (!hasM2() && !ctx.m1) return 'Press <b>Start Live Match</b> on the board and watch Motor 1.';
+        if (!hasM2() && !ctx.m1) return 'Press <b>Start Match</b> on the board and watch Motor 1.';
         if (!hasM2()) return 'Change <code>moveMotor(1,</code> to <code>moveMotor(2,</code> in the FORWARD line.';
         if (H.liveStale()) return 'Press <b>Reset Teensy</b> on the board to load the change.';
-        return 'Press <b>Start Live Match</b> again and watch Motor 2.';
+        return 'Press <b>Start Match</b> again and watch Motor 2.';
       },
       learn: [['moveMotor', 'moveMotor()']],
       enter() { H.setPage('code'); H.board('show'); H.live(true, 'code'); ctx.m1 = false; ctx.m2 = false; setTimeout(() => H.revealLine(m1Line()), 60); },
@@ -9051,7 +9052,7 @@ void loop() {
     {
       title: 'Back to the Arduino IDE',
       body: `<p><b>Copy for Arduino IDE</b> copies the whole sketch to paste into the Arduino IDE and upload to the Teensy. The diagram rides along in a comment at the end, so pasting the sketch back into the sandbox reopens it.</p>
-        <p>The <b>Code</b> page is for sketches written by hand. The <b>Simulate</b> switch on the Analysis page and on the board picks which one runs.</p>`,
+        <p>The <b>Code</b> page is for sketches written by hand. The <b>Program</b> switch on the Analysis page and on the board picks which one runs.</p>`,
       enter() { H.live(false); H.board('hide'); H.setPage('builder'); H.setSource('builder'); H.showCode(true); },
       target: () => $('#bcopy'),
       point: () => [{ el: $('#bcopy'), dir: 'down' }],
@@ -9097,7 +9098,7 @@ void loop() {
   let liveBuf = [], liveNow = 0, liveFor = -1;
   function liveRows(c, w, rows) {
     const x = 92, tw = w - x - 76, rowH = 26, y0 = 8, t0 = liveNow - LIVE_SPAN, X = tt => x + Math.max(0, (tt - t0) / LIVE_SPAN) * tw;
-    if (!liveBuf.length) { label(c, 'Waiting for Live mode…', x, y0 + 12, '#5b6472', 500, 11.5); return; }
+    if (!liveBuf.length) { label(c, 'Waiting for the simulation…', x, y0 + 12, '#5b6472', 500, 11.5); return; }
     const last = liveBuf[liveBuf.length - 1];
     rows.forEach(([name, key, col, fmt], i) => {
       const y = y0 + i * (rowH + 10);
@@ -9159,17 +9160,17 @@ void loop() {
         wheel(c, w - 16, y0 + 2 * (rowH + 8) + rowH / 2, 12, track(s) ? t * 9 : 0, track(s));
       },
     },
-    // live traces from the running program (tour steps in Live mode)
+    // live traces from the running program (tour steps that simulate)
     tracklive: {
       h: 92, live: true,
-      alt: 'Live trace of the track circuit as the program reads it, and of whether outputs are allowed. Both step up while the track is closed.',
+      alt: 'Running trace of the track circuit as the program reads it, and of whether outputs are allowed. Both step up while the track is closed.',
       cap: 'Live: what the program reads right now. Outputs are allowed only while the track is closed.',
       sample: () => ({ track: !!H.liveTrack() }),
       draw(c, t, w) { liveRows(c, w, [['Track', 'track', NAVY, v => (v ? 'closed' : 'open')], ['Outputs allowed', 'track', GREEN, v => (v ? 'yes' : 'no')]]); },
     },
     statelive: {
       h: 128, live: true,
-      alt: 'Live trace of the track circuit, the state of the DRIVE machine and Motor 1. When the track closes, the state changes from WAIT to FORWARD and Motor 1 runs.',
+      alt: 'Running trace of the track circuit, the state of the DRIVE machine and Motor 1. When the track closes, the state changes from WAIT to FORWARD and Motor 1 runs.',
       cap: 'Live: the track, the machine\'s state and Motor 1, as the program runs.',
       sample() {
         const m = mach(), f = fwdState(), a = m && H.liveActive(m.id), st = m && m.states.find(x => x.id === a), tr = !!H.liveTrack();
@@ -9342,7 +9343,7 @@ void loop() {
     const txt = t ? 'Open track circuit' : 'Close track circuit';
     if (b.textContent !== txt) b.textContent = txt;
     b.disabled = blocked; b.classList.toggle('primary', !blocked && !t); b.classList.toggle('pulse', !blocked && !t && !doneShown);
-    const sp = card.querySelector('.ttrackst'), st = t === null ? 'Starting Live mode…' : 'Track: ' + (t ? 'closed' : 'open');
+    const sp = card.querySelector('.ttrackst'), st = t === null ? 'Starting the simulation…' : 'Track: ' + (t ? 'closed' : 'open');
     if (sp.textContent !== st) sp.textContent = st;
   }
   // Bounding box of a target: one element, a list of elements, or a rectangle {left, top, width, height}.
@@ -10368,7 +10369,7 @@ void loop() {
       const p = B.SWITCH_POS[b];
       const d = document.createElement('div'); d.className = 'ovl swc';
       d.style.cssText = `left:${((p.x - X0) / VW * 100).toFixed(3)}%;top:${(p.y / VH * 100).toFixed(3)}%;width:${(p.w / VW * 100).toFixed(3)}%;height:${(p.h / VH * 100).toFixed(3)}%`;
-      d.innerHTML = `<button class="tog" data-b="${b}" aria-pressed="false" title="Switch ${b} on pin ${p.pin}: click to close or open"><span class="dot"></span>SW ${b} <span class="pn">${p.pin}</span></button><button class="mom" data-b="${b}" title="Pulse switch ${b} for 100 ms (Live mode)" aria-label="Pulse switch ${b}">${pulseIc}</button>`;
+      d.innerHTML = `<button class="tog" data-b="${b}" aria-pressed="false" title="Switch ${b} on pin ${p.pin}: click to close or open"><span class="dot"></span>SW ${b} <span class="pn">${p.pin}</span></button><button class="mom" data-b="${b}" title="Pulse switch ${b} for 100 ms (while simulating)" aria-label="Pulse switch ${b}">${pulseIc}</button>`;
       bwrap.appendChild(d);
     }
     bwrap.querySelectorAll('.tog').forEach(btn => btn.addEventListener('click', () => {
@@ -10380,7 +10381,7 @@ void loop() {
     bwrap.querySelectorAll('.mom').forEach(btn => btn.addEventListener('click', () => {
       const b = +btn.dataset.b;
       if (app.live) app.live.sim.applyAction({ input: 'B' + b, action: 'pulse', dur: 100 }, 'user');
-      else setStatus('Pulse buttons work in Live mode. For a scripted pulse, add a row to the input script.', 'warn');
+      else setStatus('Pulse buttons work while simulating. For a scripted pulse, add a row to the input script.', 'warn');
     }));
     const bind = (id, get, set) => { const e = $(id); e.addEventListener('input', () => { set(e.type === 'checkbox' ? e.checked : +e.value); syncInputs(); saveInputs(e.type === 'checkbox'); }); e.addEventListener('change', () => saveInputs(true)); };
     bind('#pot', () => i.pot, v => { i.pot = v; if (app.live) app.live.sim.setAnalog('POT', v, 'user'); });
@@ -10519,9 +10520,9 @@ void loop() {
     app.live = { sim, last: performance.now(), raf: 0, src: isB() ? null : ta.value };
     app.sim = sim; app.mainSim = sim; app.viewing = null; app.mode = 'live';
     app.findings = C.staticChecks(srcText(), c); renderFindings(); app.stress = []; renderStress(); renderBanner();
-    $('#livebtn').querySelector('span').textContent = 'Stop live'; $('#livebtn').classList.add('on');
+    $('#livebtn').querySelector('span').textContent = 'Stop'; $('#liveic').setAttribute('d', 'M7 7h10v10H7z'); $('#livebtn').classList.add('on');
     document.body.classList.add('islive');
-    setStatus('Live: power is connected, as during the setup window. Press Start Live Match to close the track for 40 s, or toggle inputs.', 'good');
+    setStatus('Live: power is connected, as during the setup window. Press Start Match to close the track for 40 s, or toggle inputs.', 'good');
     syncInputs();
     const frame = now => {
       if (!app.live) return;
@@ -10550,7 +10551,7 @@ void loop() {
     const sim = app.live.sim;
     app.live = null; app.activeLines = null;
     document.body.classList.remove('islive');
-    $('#livebtn').querySelector('span').textContent = 'Live mode'; $('#livebtn').classList.remove('on');
+    $('#livebtn').querySelector('span').textContent = 'Simulate'; $('#liveic').setAttribute('d', 'M8 5v14l11-7z'); $('#livebtn').classList.remove('on');
     app.mode = 'replay'; app.fromLive = true;
     app.view = { t0: 0, t1: Math.max(sim.now, 5 * S) };
     if (sim.tl.matches.length && app.compiled) {
@@ -10558,7 +10559,7 @@ void loop() {
       renderFindings();
     }
     renderGutter(); syncInputs(); draw();
-    if (!keep) setStatus('Live run stopped. Drag the timeline to replay it.');
+    if (!keep) setStatus('Simulation stopped. Drag the timeline to replay it.');
   }
   $('#livebtn').addEventListener('click', () => (app.live ? stopLive() : startLive()));
   $('#startmatch').addEventListener('click', () => {
@@ -10573,13 +10574,13 @@ void loop() {
   });
   $('#trackchip').addEventListener('click', () => $('#tracktog').click());
   $('#tracktog').addEventListener('click', () => {
-    if (!app.live) { setStatus('The track toggle works in Live mode. Quick Match closes it automatically from 2 s to 42 s.', 'warn'); return; }
+    if (!app.live) { setStatus('The track toggle works while simulating. Quick Match closes it automatically from 2 s to 42 s.', 'warn'); return; }
     const sim = app.live.sim; sim.setTrack(!sim.buttons[1], 'user');
   });
   $('#bwsim').addEventListener('click', () => { runMatch(); });
   $('#resetbtn').addEventListener('click', () => { if (app.live) startLive(); else runMatch(); });
   $('#speed').addEventListener('change', e => { app.speed = +e.target.value; });
-  $('#speed').title = 'Playback and Live mode speed';
+  $('#speed').title = 'Playback and simulation speed';
 
   // ------------------------------------------------------------------ playback
   $('#play').addEventListener('click', () => {
@@ -11506,7 +11507,7 @@ void loop() {
   // ------------------------------------------------------------------ hardware: live telemetry from a Teensy (library v1.2.0)
   // The link fills an HwSession, which has the same timeline (tl) as a simulation. While the
   // Hardware view is followed, app.sim is that session and the board, timeline, Serial Monitor
-  // and diagram show the robot. A Quick Match or Live run takes the display back; "Show live data" returns to it.
+  // and diagram show the robot. A Quick Match or A simulation takes the display back; "Show live data" returns to it.
   const TMX = window.SandboxTelemetry;
   const hw = { link: null, session: null, follow: false, status: 'idle', detail: '', names: null, info: null, lastDraw: 0, raf: 0 };
   const isHw = () => !!(app.sim && app.sim.hw);
@@ -11613,8 +11614,9 @@ void loop() {
     }[st] || st;
     $('#hwstatus').textContent = txt;
     const live = st === 'streaming' && !!sess, waiting = ['opening', 'connected', 'reconnected', 'waiting', 'nohello', 'lost'].includes(st);
-    $('#hwchip').hidden = !(live || waiting);
-    $('#hwchip').querySelector('.hwdot').className = 'hwdot ' + (live ? 'on' : 'wait');
+    $('#hwchip').querySelector('.hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : 'off');
+    $('#hwchip').classList.toggle('lit', live);
+    $('#hwchip').title = live ? 'Live data from the Teensy: open Analysis, Hardware' : waiting ? 'Teensy connected: open Analysis, Hardware' : 'Connect a Teensy: open Analysis, Hardware';
     $('#hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : '');
     // notices
     const notes = [];
@@ -11625,7 +11627,7 @@ void loop() {
     if (st === 'lost') notes.push(['', esc(hw.detail || 'Connection lost.') + ' Data recorded so far stays on the timeline.']);
     if (sess && hw.names) {
       const where = isB() ? 'the State Builder diagram' : 'the sketch on the Code page';
-      if (hw.names.mismatch.length && (hw.info || isB())) notes.push(['', `The running sketch does not match ${where}: ${hw.names.mismatch.map(esc).join(', ')} ${hw.names.mismatch.length > 1 ? 'are' : 'is'} not in it. Those values show as numbers or typed names. Switch the Simulate toggle, or load the uploaded sketch, to name them.`]);
+      if (hw.names.mismatch.length && (hw.info || isB())) notes.push(['', `The running sketch does not match ${where}: ${hw.names.mismatch.map(esc).join(', ')} ${hw.names.mismatch.length > 1 ? 'are' : 'is'} not in it. Those values show as numbers or typed names. Switch the Program toggle, or load the uploaded sketch, to name them.`]);
       const ch = Object.entries(hw.names.byName).filter(([, r]) => r.changed && r.changed.length);
       for (const [n, r] of ch) notes.push(['', `${esc(n)}: the sketch's names replace the typed ones (${r.changed.map(esc).join(', ')}).`]);
     }
@@ -11726,8 +11728,8 @@ void loop() {
     tlRows: ids => tlRowsRect(ids),
     zoomTo: (a, b, c) => { if (!app.sim) return; app.view = { t0: a * S, t1: b * S }; app.cursor = c * S; draw(); },
     showCode: on => setBside(on),
-    // Live mode for the tour's track steps: the student flips the track and watches the program follow
-    live: (on, src) => { if (on) { const t = src || 'builder'; if (app.tab !== t) setSource(t); if (!app.live) startLive(); } else if (app.live) { stopLive(true); setStatus('Live mode stopped.'); } },
+    // Simulate mode for the tour's track steps: the student flips the track and watches the program follow
+    live: (on, src) => { if (on) { const t = src || 'builder'; if (app.tab !== t) setSource(t); if (!app.live) startLive(); } else if (app.live) { stopLive(true); setStatus('Simulation stopped.'); } },
     liveMotor: k => { if (!app.live) return false; const sim = app.live.sim; return !!valAt(sim.tl.sig[k], sim.now); },
     liveStale: () => !!(app.live && app.live.src !== null && app.live.src !== ta.value),
     boardShown: () => BW.open && !BW.min,

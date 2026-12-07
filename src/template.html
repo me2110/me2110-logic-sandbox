@@ -935,7 +935,6 @@ body.page-sim #main { display: none; }
 .srctog.sm { padding: 2px; margin-left: 10px; }
 .srctog.sm .srcb { height: 22px; padding: 0 8px; font-size: 11.5px; }
 @media (max-width: 760px) { .docktabs .srclbl { display: none; } .docktabs .srctog { padding-left: 3px; } }
-body:not(.page-sim):not(.islive) #livebtn { display: none; }
 /* State Builder: diagram beside its generated code */
 .bmain { flex: 1; min-height: 0; display: flex; }
 .bleft { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -1073,6 +1072,8 @@ body.touring #tourbtn { background: var(--accent-weak); color: var(--accent); }
 .hwdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: transparent; vertical-align: 1px; margin-left: 4px; }
 .hwdot.on { background: #1e7b44; } .hwdot.wait { background: #c98a00; } .hwdot.off { background: #9aa1ab; }
 .hwchip .hwdot { margin: 0 2px 0 0; }
+#hwchip.lit { background: #1e7b44; border-color: #1e7b44; color: #fff; }
+#hwchip.lit .hwdot { background: #fff; }
 .bwhw { display: none; align-items: center; gap: 10px; flex: 1; min-width: 0; font-size: 12.5px; color: var(--text2); }
 body.ishw .bwfoot > :not(.bwhw) { display: none !important; }
 body.ishw .bwhw { display: flex; }
@@ -1110,10 +1111,10 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button class="segb" id="tab-sim" role="tab" aria-selected="false" aria-controls="dock" tabindex="-1">Analysis</button>
   </nav>
   <div class="runbar" id="simbar">
-    <button id="run" class="btn primary" title="Ctrl+Enter"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Quick Match</button>
+    <button id="run" class="btn primary" title="Ctrl+Enter"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg>Quick Match</button>
     <button id="stressbtn" class="btn gold" title="Stress tests: rerun the program under rough competition conditions"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6v2h-1v4.6l5.2 8.9A1.7 1.7 0 0 1 17.7 21H6.3a1.7 1.7 0 0 1-1.5-2.5L10 9.6V5H9zm3 7.4L9.4 15h5.2z"/></svg>Stress tests</button>
-    <button id="hwchip" class="btn hwchip" hidden title="Live data from the Teensy: open Analysis, Hardware"><span class="hwdot on" aria-hidden="true"></span><span id="hwchiptxt">Hardware</span></button>
-    <button id="livebtn" class="btn" title="Live mode: run the program continuously and change inputs by hand"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg><span>Live mode</span></button>
+    <button id="hwchip" class="btn hwchip" title="Connect a Teensy: open Analysis, Hardware"><span class="hwdot off" aria-hidden="true"></span><span id="hwchiptxt">Hardware</span></button>
+    <button id="livebtn" class="btn" title="Simulate: run the program nonstop in the simulator and change inputs by hand"><svg class="ic" viewBox="0 0 24 24"><path id="liveic" d="M8 5v14l11-7z"/></svg><span>Simulate</span></button>
   </div>
   <div class="grow"></div>
   <button id="tourbtn" class="tbtn" title="Guided tour: build a small robot program step by step"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>Tour</button>
@@ -1186,7 +1187,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     </div>
     <div class="grow"></div>
     <div class="srctog" role="radiogroup" aria-labelledby="srclbl" title="Which program the board, timeline and results come from">
-      <span id="srclbl" class="srclbl">Simulate</span>
+      <span id="srclbl" class="srclbl">Program</span>
       <button class="srcb on" id="src-builder" data-src="builder" role="radio" aria-checked="true">State Builder</button>
       <button class="srcb" id="src-code" data-src="code" role="radio" aria-checked="false" tabindex="-1">Code</button>
     </div>
@@ -1227,7 +1228,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 <div id="boardwin" class="bwin" role="dialog" aria-label="Virtual driver board">
   <div class="bwhead" id="bwhead">
     <span class="bwtitle">Driver board</span>
-    <div class="srctog sm" role="radiogroup" aria-label="Simulate" title="Which program runs on the board">
+    <div class="srctog sm" role="radiogroup" aria-label="Program" title="Which program runs on the board">
       <button class="srcb on" id="bsrc-builder" data-src="builder" role="radio" aria-checked="true">State Builder</button>
       <button class="srcb" id="bsrc-code" data-src="code" role="radio" aria-checked="false" tabindex="-1">Code</button>
     </div>
@@ -1258,16 +1259,16 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <div id="boardsr" class="sr-only"></div><div class="bstage" id="bstage">
       <svg id="board" role="img" aria-label="ME2110 driver board" aria-describedby="boardsr"></svg>
       <div id="btns" class="ovlayer" aria-label="Switches"></div>
-      <div class="ovl ana2" style="left:0.926%;top:21.132%;width:15.741%;height:10.943%"><div class="a2h"><span>Ultrasonic</span><span class="v" id="uscmv"></span></div><input id="uscm" type="range" aria-label="Ultrasonic" min="2" max="400" step="1"></div>
+      <div class="ovl ana2" style="left:0.926%;top:21.132%;width:15.741%;height:10.943%"><div class="a2h"><span>Ultrasonic</span><span class="v" id="uscmv"></span></div><input id="uscm" type="range" aria-label="Ultrasonic" min="2" max="100" step="1"></div>
       <div class="ovl ana2" style="left:0.926%;top:56.226%;width:15.741%;height:10.943%"><div class="a2h"><span>Potentiometer</span><span class="v" id="potv"></span></div><input id="pot" type="range" aria-label="Potentiometer" min="0" max="1023" step="1"></div>
       <div class="ovl ana2" style="left:0.926%;top:68.302%;width:15.741%;height:10.943%"><div class="a2h"><span>LIDAR</span><span class="v" id="lmmv"></span></div><input id="lmm" type="range" aria-label="LIDAR" min="30" max="1000" step="5"></div>
       <div class="ovl ana2" style="left:83.333%;top:34.340%;width:15.741%;height:10.943%"><div class="a2h"><span>Encoder</span><span class="v" id="encv"></span></div><input id="enc" type="range" aria-label="Encoder spin rate" min="-2000" max="2000" step="50"></div>
-      <button id="trackchip" class="ovl trackchip" style="left:42.778%;top:88.302%;width:15.741%;height:6.415%" title="Live mode: open or close the track by hand" aria-pressed="false"><span class="dot"></span><span>Track <b id="tracktxt">open</b></span></button>
+      <button id="trackchip" class="ovl trackchip" style="left:42.778%;top:88.302%;width:15.741%;height:6.415%" title="Simulate: open or close the track by hand" aria-pressed="false"><span class="dot"></span><span>Track <b id="tracktxt">open</b></span></button>
     </div>
   <div class="bctl" id="bctl" hidden><div class="bctl-h">Switches</div><div class="bctl-sw" id="bctlsw"></div><div class="bctl-h">Sensors and track</div><div class="bctl-ana" id="bctlana"></div></div>
   <div class="bwfoot">
-    <button id="play" class="btn small" disabled>Play</button><select id="speed" class="sel small" aria-label="Playback and Live mode speed" title="Playback and Live mode speed"><option value="0.25">¼×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select><span class="vsep"></span>
-    <button id="startmatch" class="btn small primary" title="Live mode: close the track for 40 s">Start Live Match</button>
+    <button id="play" class="btn small" disabled>Play</button><select id="speed" class="sel small" aria-label="Playback and simulation speed" title="Playback and simulation speed"><option value="0.25">¼×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select><span class="vsep"></span>
+    <button id="startmatch" class="btn small primary" title="Simulate: close the track for 40 s">Start Match</button>
     <button id="resetbtn" class="btn small" title="Restart the Teensy: rerun setup() with fresh variables">Reset Teensy</button>
     <button id="tracktog" class="btn small" style="display:none">Toggle track</button>
     <span class="grow"></span>
@@ -1287,7 +1288,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <li><b>Code</b> holds a sketch typed by hand or pasted from the Arduino IDE.</li>
     <li><b>Analysis</b> holds the results of a run: the Timeline with the Findings and Stress tests under it, the Serial Monitor, Variables, the Input script and the Hardware view of a real Teensy. Quick Match and Stress tests open it.</li>
   </ul>
-  <p>The <b>Simulate</b> switch on the Analysis page and on the board picks which program the board and the Analysis page show: the State Builder diagram or the Code sketch. Pressing <b>Quick Match</b> or <b>Stress tests</b> on the State Builder or Code page runs that page's program, sets the switch to match, and opens the Analysis page. Each program keeps its own last run, so the switch flips between them without running again. The input script is shared by both, so the same match can be compared one against the other.</p>
+  <p>The <b>Program</b> switch on the Analysis page and on the board picks which program the board and the Analysis page show: the State Builder diagram or the Code sketch. Pressing <b>Quick Match</b> or <b>Stress tests</b> on the State Builder or Code page runs that page's program, sets the switch to match, and opens the Analysis page. Each program keeps its own last run, so the switch flips between them without running again. The input script is shared by both, so the same match can be compared one against the other.</p>
   <h3>Basic workflow</h3>
   <ol>
     <li>Draw the diagram on the State Builder page, or paste a sketch on the Code page.</li>
@@ -1300,13 +1301,13 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <li>While typing code, suggestions appear for library functions, Arduino functions and the sketch's own names. Arrow keys choose, Enter or Tab accepts, Esc closes, and Ctrl+Space opens the list on demand.</li>
     <li><b>Copy for Arduino IDE</b> on either page copies the program to paste into the Arduino IDE.</li>
   </ol>
-  <h3>Live mode</h3>
-  <p>On the Analysis page. Runs in real time. Toggle switches, move sliders, and press <b>Start Live Match</b> on the board to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed. Live mode keeps running on the other pages, so the diagram or the code can be watched while it runs.</p>
+  <h3>Simulate</h3>
+  <p>On the Analysis page. Runs in real time. Toggle switches, move sliders, and press <b>Start Match</b> on the board to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed. The simulation keeps running on the other pages, so the diagram or the code can be watched while it runs.</p>
   <h3>Hardware: a real Teensy, live</h3>
   <p>On the Analysis page, <b>Hardware</b> tab. With the me2110 library v1.2.0, a sketch that calls <code>robot.telemetry(true)</code> streams the running robot over USB: what the code commanded, the competition gate, the track, the inputs the sketch read, the encoder, and the variables named with <code>robot.watch()</code>. The board, timeline, Serial Monitor and the State Builder diagram follow the robot as they do in a simulation.</p>
   <ul>
     <li>Upload from the Arduino IDE, close its Serial Monitor, then press <b>Connect Teensy</b>. Chrome or Edge on a computer.</li>
-    <li>Enum states show by name when the code on the page picked by the <b>Simulate</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
+    <li>Enum states show by name when the code on the page picked by the <b>Program</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
     <li>State Builder sketches include the telemetry and watch lines by default. Uncheck <b>Telemetry</b> in the ⚙ settings for a sketch without them, for example with library v1.1.0.</li>
     <li>A commanded output that does not move the robot, with the gate open, points to wiring, power or the mechanism rather than the code.</li>
   </ul>
@@ -1319,7 +1320,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <ul>
     <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>
     <li>Arduino and Teensy basics: millis(), micros(), delay(), elapsedMillis, IntervalTimer (four timers; competition mode uses one), attachInterrupt(), Serial print/println/printf, String.</li>
-    <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a Live mode toggle, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch sees each one, as it would on the real Teensy.</li>
+    <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a toggle while simulating, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch sees each one, as it would on the real Teensy.</li>
     <li>Realistic waits: readUltrasonic() takes about 58 µs per cm, or 30 ms when nothing echoes; readLIDAR() takes about 33 ms per reading. With noise on, ultrasonic reads vary by ±0.5 cm and about 2% return −1 (missed echo); LIDAR reads vary by ±1 mm plus 2% of the distance.</li>
   </ul>
   <h3>Limits</h3>

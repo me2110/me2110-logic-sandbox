@@ -408,7 +408,7 @@
       const p = B.SWITCH_POS[b];
       const d = document.createElement('div'); d.className = 'ovl swc';
       d.style.cssText = `left:${((p.x - X0) / VW * 100).toFixed(3)}%;top:${(p.y / VH * 100).toFixed(3)}%;width:${(p.w / VW * 100).toFixed(3)}%;height:${(p.h / VH * 100).toFixed(3)}%`;
-      d.innerHTML = `<button class="tog" data-b="${b}" aria-pressed="false" title="Switch ${b} on pin ${p.pin}: click to close or open"><span class="dot"></span>SW ${b} <span class="pn">${p.pin}</span></button><button class="mom" data-b="${b}" title="Pulse switch ${b} for 100 ms (Live mode)" aria-label="Pulse switch ${b}">${pulseIc}</button>`;
+      d.innerHTML = `<button class="tog" data-b="${b}" aria-pressed="false" title="Switch ${b} on pin ${p.pin}: click to close or open"><span class="dot"></span>SW ${b} <span class="pn">${p.pin}</span></button><button class="mom" data-b="${b}" title="Pulse switch ${b} for 100 ms (while simulating)" aria-label="Pulse switch ${b}">${pulseIc}</button>`;
       bwrap.appendChild(d);
     }
     bwrap.querySelectorAll('.tog').forEach(btn => btn.addEventListener('click', () => {
@@ -420,7 +420,7 @@
     bwrap.querySelectorAll('.mom').forEach(btn => btn.addEventListener('click', () => {
       const b = +btn.dataset.b;
       if (app.live) app.live.sim.applyAction({ input: 'B' + b, action: 'pulse', dur: 100 }, 'user');
-      else setStatus('Pulse buttons work in Live mode. For a scripted pulse, add a row to the input script.', 'warn');
+      else setStatus('Pulse buttons work while simulating. For a scripted pulse, add a row to the input script.', 'warn');
     }));
     const bind = (id, get, set) => { const e = $(id); e.addEventListener('input', () => { set(e.type === 'checkbox' ? e.checked : +e.value); syncInputs(); saveInputs(e.type === 'checkbox'); }); e.addEventListener('change', () => saveInputs(true)); };
     bind('#pot', () => i.pot, v => { i.pot = v; if (app.live) app.live.sim.setAnalog('POT', v, 'user'); });
@@ -559,9 +559,9 @@
     app.live = { sim, last: performance.now(), raf: 0, src: isB() ? null : ta.value };
     app.sim = sim; app.mainSim = sim; app.viewing = null; app.mode = 'live';
     app.findings = C.staticChecks(srcText(), c); renderFindings(); app.stress = []; renderStress(); renderBanner();
-    $('#livebtn').querySelector('span').textContent = 'Stop live'; $('#livebtn').classList.add('on');
+    $('#livebtn').querySelector('span').textContent = 'Stop'; $('#liveic').setAttribute('d', 'M7 7h10v10H7z'); $('#livebtn').classList.add('on');
     document.body.classList.add('islive');
-    setStatus('Live: power is connected, as during the setup window. Press Start Live Match to close the track for 40 s, or toggle inputs.', 'good');
+    setStatus('Live: power is connected, as during the setup window. Press Start Match to close the track for 40 s, or toggle inputs.', 'good');
     syncInputs();
     const frame = now => {
       if (!app.live) return;
@@ -590,7 +590,7 @@
     const sim = app.live.sim;
     app.live = null; app.activeLines = null;
     document.body.classList.remove('islive');
-    $('#livebtn').querySelector('span').textContent = 'Live mode'; $('#livebtn').classList.remove('on');
+    $('#livebtn').querySelector('span').textContent = 'Simulate'; $('#liveic').setAttribute('d', 'M8 5v14l11-7z'); $('#livebtn').classList.remove('on');
     app.mode = 'replay'; app.fromLive = true;
     app.view = { t0: 0, t1: Math.max(sim.now, 5 * S) };
     if (sim.tl.matches.length && app.compiled) {
@@ -598,7 +598,7 @@
       renderFindings();
     }
     renderGutter(); syncInputs(); draw();
-    if (!keep) setStatus('Live run stopped. Drag the timeline to replay it.');
+    if (!keep) setStatus('Simulation stopped. Drag the timeline to replay it.');
   }
   $('#livebtn').addEventListener('click', () => (app.live ? stopLive() : startLive()));
   $('#startmatch').addEventListener('click', () => {
@@ -613,13 +613,13 @@
   });
   $('#trackchip').addEventListener('click', () => $('#tracktog').click());
   $('#tracktog').addEventListener('click', () => {
-    if (!app.live) { setStatus('The track toggle works in Live mode. Quick Match closes it automatically from 2 s to 42 s.', 'warn'); return; }
+    if (!app.live) { setStatus('The track toggle works while simulating. Quick Match closes it automatically from 2 s to 42 s.', 'warn'); return; }
     const sim = app.live.sim; sim.setTrack(!sim.buttons[1], 'user');
   });
   $('#bwsim').addEventListener('click', () => { runMatch(); });
   $('#resetbtn').addEventListener('click', () => { if (app.live) startLive(); else runMatch(); });
   $('#speed').addEventListener('change', e => { app.speed = +e.target.value; });
-  $('#speed').title = 'Playback and Live mode speed';
+  $('#speed').title = 'Playback and simulation speed';
 
   // ------------------------------------------------------------------ playback
   $('#play').addEventListener('click', () => {
@@ -1546,7 +1546,7 @@
   // ------------------------------------------------------------------ hardware: live telemetry from a Teensy (library v1.2.0)
   // The link fills an HwSession, which has the same timeline (tl) as a simulation. While the
   // Hardware view is followed, app.sim is that session and the board, timeline, Serial Monitor
-  // and diagram show the robot. A Quick Match or Live run takes the display back; "Show live data" returns to it.
+  // and diagram show the robot. A Quick Match or A simulation takes the display back; "Show live data" returns to it.
   const TMX = window.SandboxTelemetry;
   const hw = { link: null, session: null, follow: false, status: 'idle', detail: '', names: null, info: null, lastDraw: 0, raf: 0 };
   const isHw = () => !!(app.sim && app.sim.hw);
@@ -1653,8 +1653,9 @@
     }[st] || st;
     $('#hwstatus').textContent = txt;
     const live = st === 'streaming' && !!sess, waiting = ['opening', 'connected', 'reconnected', 'waiting', 'nohello', 'lost'].includes(st);
-    $('#hwchip').hidden = !(live || waiting);
-    $('#hwchip').querySelector('.hwdot').className = 'hwdot ' + (live ? 'on' : 'wait');
+    $('#hwchip').querySelector('.hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : 'off');
+    $('#hwchip').classList.toggle('lit', live);
+    $('#hwchip').title = live ? 'Live data from the Teensy: open Analysis, Hardware' : waiting ? 'Teensy connected: open Analysis, Hardware' : 'Connect a Teensy: open Analysis, Hardware';
     $('#hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : '');
     // notices
     const notes = [];
@@ -1665,7 +1666,7 @@
     if (st === 'lost') notes.push(['', esc(hw.detail || 'Connection lost.') + ' Data recorded so far stays on the timeline.']);
     if (sess && hw.names) {
       const where = isB() ? 'the State Builder diagram' : 'the sketch on the Code page';
-      if (hw.names.mismatch.length && (hw.info || isB())) notes.push(['', `The running sketch does not match ${where}: ${hw.names.mismatch.map(esc).join(', ')} ${hw.names.mismatch.length > 1 ? 'are' : 'is'} not in it. Those values show as numbers or typed names. Switch the Simulate toggle, or load the uploaded sketch, to name them.`]);
+      if (hw.names.mismatch.length && (hw.info || isB())) notes.push(['', `The running sketch does not match ${where}: ${hw.names.mismatch.map(esc).join(', ')} ${hw.names.mismatch.length > 1 ? 'are' : 'is'} not in it. Those values show as numbers or typed names. Switch the Program toggle, or load the uploaded sketch, to name them.`]);
       const ch = Object.entries(hw.names.byName).filter(([, r]) => r.changed && r.changed.length);
       for (const [n, r] of ch) notes.push(['', `${esc(n)}: the sketch's names replace the typed ones (${r.changed.map(esc).join(', ')}).`]);
     }
@@ -1766,8 +1767,8 @@
     tlRows: ids => tlRowsRect(ids),
     zoomTo: (a, b, c) => { if (!app.sim) return; app.view = { t0: a * S, t1: b * S }; app.cursor = c * S; draw(); },
     showCode: on => setBside(on),
-    // Live mode for the tour's track steps: the student flips the track and watches the program follow
-    live: (on, src) => { if (on) { const t = src || 'builder'; if (app.tab !== t) setSource(t); if (!app.live) startLive(); } else if (app.live) { stopLive(true); setStatus('Live mode stopped.'); } },
+    // Simulate mode for the tour's track steps: the student flips the track and watches the program follow
+    live: (on, src) => { if (on) { const t = src || 'builder'; if (app.tab !== t) setSource(t); if (!app.live) startLive(); } else if (app.live) { stopLive(true); setStatus('Simulation stopped.'); } },
     liveMotor: k => { if (!app.live) return false; const sim = app.live.sim; return !!valAt(sim.tl.sig[k], sim.now); },
     liveStale: () => !!(app.live && app.live.src !== null && app.live.src !== ta.value),
     boardShown: () => BW.open && !BW.min,

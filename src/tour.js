@@ -108,7 +108,7 @@
       anim: 'tracklive',
       body: `<p>On the competition track, two contacts under the robot close a circuit when the match starts and open it when the match ends. The program reads this as the <b>track circuit</b> input.</p>
         <p>With <b>competition mode</b> on, the library blocks every output while the track is open. A robot can be powered on the track during setup without moving until the match begins.</p>
-        <p>The board is in <b>Live mode</b> for this step, so the track switch works the way the real track does. The trace shows what the program reads.</p>`,
+        <p>The board is simulating for this step, so the track switch works the way the real track does. The trace shows what the program reads.</p>`,
       task: 'Click the <b>Track</b> switch on the board to close the track, then click it again to open it.',
       learn: [['competitionMode', 'competitionMode()'], ['trackCircuit', 'trackCircuit()']],
       enter() { buildTour(); H.setPage('builder'); H.board('show'); H.live(true); ctx.tClosed = false; ctx.tOpened = false; },
@@ -182,7 +182,7 @@
     {
       title: 'Close the track',
       anim: 'statelive',
-      body: `<p>Time to see the program work. The board is in <b>Live mode</b> again: the program runs nonstop, as on a real Teensy, and the diagram marks the state the machine is in right now.</p>
+      body: `<p>Time to see the program work. The board is simulating again: the program runs nonstop, as on a real Teensy, and the diagram marks the state the machine is in right now.</p>
         <p>Close the track with the button below. The arrow's condition turns true, the machine moves to <b>FORWARD</b>, and Motor 1 turns on.</p>
         <p>Then open the track. Motor 1 stops, because competition mode blocks outputs, but the machine stays in FORWARD: no arrow leads back.</p>`,
       task: () => (popOpen() ? 'Close the editor with its <b>×</b> to see the whole diagram.' : 'Press <b>Close track circuit</b> and watch the diagram.'),
@@ -255,7 +255,7 @@
     {
       title: 'Run a whole match',
       body: `<p>The diagram is fixed. Time to run a whole match.</p>
-        <p>Live mode runs at the speed of a real clock. <b>Quick Match</b> runs a complete match in under a second instead: power on, 2 s of setup, the track closed for 40 s, then open again. Same program, same board, much faster.</p>
+        <p><b>Simulate</b> runs at the speed of a real clock. <b>Quick Match</b> runs a complete match in under a second instead: power on, 2 s of setup, the track closed for 40 s, then open again. Same program, same board, much faster.</p>
         <p>When it finishes, the <b>Analysis</b> page opens: the timeline of the whole match, and under it the <b>Findings</b>, anything to fix or check. No errors and nothing to check means the checks found nothing wrong.</p>`,
       pointDone: true,
       task: 'Press <b>Quick Match</b>, then read the Findings under the timeline.',
@@ -281,7 +281,7 @@
     {
       title: 'It runs, but STOP never happens',
       body: `<p>The match ran, yet the <b>driveState</b> row never reaches <b>STOP</b>. On the State Builder page, the diagram marks STOP as <b>never entered</b>. The program is correct, so why?</p>
-        <p>Nothing pressed switch 4. In the simulator, switches only change when something changes them: the checkbox on the board, Live mode, or an <b>input script</b> that plays the part of the track and the robot. The next step scripts the bumper.</p>`,
+        <p>Nothing pressed switch 4. In the simulator, switches only change when something changes them: the checkbox on the board while simulating, or an <b>input script</b> that plays the part of the track and the robot. The next step scripts the bumper.</p>`,
       enter() { if (H.state().dirty || !H.state().sim) { H.run(); } H.setPage('sim'); H.setDock('timeline'); },
       target: () => H.tlRows(['B4', 'driveState']) || H.tlRows(['driveState']) || $('#timeline'),
     },
@@ -328,8 +328,8 @@
     {
       title: 'The same program, as code',
       body: `<p>Every diagram is also a normal Arduino sketch. The tour copied this one to the <b>Code</b> page, the page for sketches written by hand.</p>
-        <p>The board can run either program. The <b>Simulate</b> switch on the board picks which: the State Builder diagram or the Code page.</p>`,
-      task: 'Open the <b>Code</b> page, show the <b>Board</b>, and set the board\'s <b>Simulate</b> switch to <b>Code</b>.',
+        <p>The board can run either program. The <b>Program</b> switch on the board picks which: the State Builder diagram or the Code page.</p>`,
+      task: 'Open the <b>Code</b> page, show the <b>Board</b>, and set the board\'s <b>Program</b> switch to <b>Code</b>.',
       enter() { H.live(false); H.codeFromDiagram(); },
       done: () => H.state().page === 'code' && H.boardShown() && H.state().src === 'code',
       doIt() { H.setPage('code'); H.board('show'); H.setSource('code'); },
@@ -348,13 +348,13 @@
     {
       title: 'Change the code, watch the board',
       anim: null,
-      body: `<p>The board is in <b>Live mode</b>, running the Code page. <b>Start Live Match</b> closes the track for 40 s, as the real track does: the machine moves to FORWARD and Motor 1 turns. The highlighted lines in the editor are the ones running right now.</p>
+      body: `<p>The board is simulating the Code page. <b>Start Match</b> closes the track for 40 s, as the real track does: the machine moves to FORWARD and Motor 1 turns. The highlighted lines in the editor are the ones running right now.</p>
         <p>Now change the program. In the FORWARD line <code>robot.moveMotor(1, 1, 200);</code> change the first <b>1</b> to <b>2</b>. Then press <b>Reset Teensy</b> on the board to load the change, the way an upload would, and start the match again. Motor 2 turns instead.</p>`,
       task() {
-        if (!hasM2() && !ctx.m1) return 'Press <b>Start Live Match</b> on the board and watch Motor 1.';
+        if (!hasM2() && !ctx.m1) return 'Press <b>Start Match</b> on the board and watch Motor 1.';
         if (!hasM2()) return 'Change <code>moveMotor(1,</code> to <code>moveMotor(2,</code> in the FORWARD line.';
         if (H.liveStale()) return 'Press <b>Reset Teensy</b> on the board to load the change.';
-        return 'Press <b>Start Live Match</b> again and watch Motor 2.';
+        return 'Press <b>Start Match</b> again and watch Motor 2.';
       },
       learn: [['moveMotor', 'moveMotor()']],
       enter() { H.setPage('code'); H.board('show'); H.live(true, 'code'); ctx.m1 = false; ctx.m2 = false; setTimeout(() => H.revealLine(m1Line()), 60); },
@@ -398,7 +398,7 @@
     {
       title: 'Back to the Arduino IDE',
       body: `<p><b>Copy for Arduino IDE</b> copies the whole sketch to paste into the Arduino IDE and upload to the Teensy. The diagram rides along in a comment at the end, so pasting the sketch back into the sandbox reopens it.</p>
-        <p>The <b>Code</b> page is for sketches written by hand. The <b>Simulate</b> switch on the Analysis page and on the board picks which one runs.</p>`,
+        <p>The <b>Code</b> page is for sketches written by hand. The <b>Program</b> switch on the Analysis page and on the board picks which one runs.</p>`,
       enter() { H.live(false); H.board('hide'); H.setPage('builder'); H.setSource('builder'); H.showCode(true); },
       target: () => $('#bcopy'),
       point: () => [{ el: $('#bcopy'), dir: 'down' }],
@@ -444,7 +444,7 @@
   let liveBuf = [], liveNow = 0, liveFor = -1;
   function liveRows(c, w, rows) {
     const x = 92, tw = w - x - 76, rowH = 26, y0 = 8, t0 = liveNow - LIVE_SPAN, X = tt => x + Math.max(0, (tt - t0) / LIVE_SPAN) * tw;
-    if (!liveBuf.length) { label(c, 'Waiting for Live mode…', x, y0 + 12, '#5b6472', 500, 11.5); return; }
+    if (!liveBuf.length) { label(c, 'Waiting for the simulation…', x, y0 + 12, '#5b6472', 500, 11.5); return; }
     const last = liveBuf[liveBuf.length - 1];
     rows.forEach(([name, key, col, fmt], i) => {
       const y = y0 + i * (rowH + 10);
@@ -506,17 +506,17 @@
         wheel(c, w - 16, y0 + 2 * (rowH + 8) + rowH / 2, 12, track(s) ? t * 9 : 0, track(s));
       },
     },
-    // live traces from the running program (tour steps in Live mode)
+    // live traces from the running program (tour steps that simulate)
     tracklive: {
       h: 92, live: true,
-      alt: 'Live trace of the track circuit as the program reads it, and of whether outputs are allowed. Both step up while the track is closed.',
+      alt: 'Running trace of the track circuit as the program reads it, and of whether outputs are allowed. Both step up while the track is closed.',
       cap: 'Live: what the program reads right now. Outputs are allowed only while the track is closed.',
       sample: () => ({ track: !!H.liveTrack() }),
       draw(c, t, w) { liveRows(c, w, [['Track', 'track', NAVY, v => (v ? 'closed' : 'open')], ['Outputs allowed', 'track', GREEN, v => (v ? 'yes' : 'no')]]); },
     },
     statelive: {
       h: 128, live: true,
-      alt: 'Live trace of the track circuit, the state of the DRIVE machine and Motor 1. When the track closes, the state changes from WAIT to FORWARD and Motor 1 runs.',
+      alt: 'Running trace of the track circuit, the state of the DRIVE machine and Motor 1. When the track closes, the state changes from WAIT to FORWARD and Motor 1 runs.',
       cap: 'Live: the track, the machine\'s state and Motor 1, as the program runs.',
       sample() {
         const m = mach(), f = fwdState(), a = m && H.liveActive(m.id), st = m && m.states.find(x => x.id === a), tr = !!H.liveTrack();
@@ -689,7 +689,7 @@
     const txt = t ? 'Open track circuit' : 'Close track circuit';
     if (b.textContent !== txt) b.textContent = txt;
     b.disabled = blocked; b.classList.toggle('primary', !blocked && !t); b.classList.toggle('pulse', !blocked && !t && !doneShown);
-    const sp = card.querySelector('.ttrackst'), st = t === null ? 'Starting Live mode…' : 'Track: ' + (t ? 'closed' : 'open');
+    const sp = card.querySelector('.ttrackst'), st = t === null ? 'Starting the simulation…' : 'Track: ' + (t ? 'closed' : 'open');
     if (sp.textContent !== st) sp.textContent = st;
   }
   // Bounding box of a target: one element, a list of elements, or a rectangle {left, top, width, height}.
