@@ -120,13 +120,13 @@
     terminalBlock(g, 518, 330, 4, 'R', ['SCK1', 'MOSI1', 'MISO1', 'CS1'].map(l => ({ label: l, color: '#27ae60' })));
     el('text', { x: 640, y: 366, class: 'conn', 'text-anchor': 'middle' }, g, '#8');
 
-    // Bottom: #1 track, #5 Teensy supply switch
+    // Bottom: #1 track; #5 is a switch that is disconnected on current boards
     terminalBlock(g, 180, 420, 2, 'B', [{ color: '#222' }, { color: '#c0392b' }]);
     el('text', { x: 197, y: 476, class: 'pinlbl', 'text-anchor': 'middle' }, g, 'GND  D37');
     el('text', { x: 197, y: 498, class: 'conn', 'text-anchor': 'middle' }, g, '#1 TRACK');
     el('rect', { x: 400, y: 418, width: 44, height: 22, rx: 3, class: 'switch' }, g);
     el('rect', { x: 404, y: 421, width: 16, height: 16, rx: 2, class: 'switchon' }, g);
-    el('text', { x: 422, y: 460, class: 'connsub', 'text-anchor': 'middle' }, g, '#5 SUPPLY');
+    el('text', { x: 422, y: 460, class: 'connsub', 'text-anchor': 'middle' }, g, '#5 NOT USED');
 
     // LEDs (Fig. 31 mapping)
     const ledg = el('g', {}, g);

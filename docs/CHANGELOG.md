@@ -3,7 +3,7 @@
 ## v0.5 preview (December 2026)
 
 ### Board drawing labels
-- Connector numbers match the Mechatronics Manual, Fig. 2: track input **#1**, one 12 V input **#2**, Teensy supply switch **#5**. The second 12 V block and the old #0 label from the earlier board mapping are gone.
+- Connector numbers match the Mechatronics Manual, Fig. 2: track input **#1**, one 12 V input **#2**. Switch **#5** reads NOT USED: it is disconnected on current boards. The second 12 V block and the old #0 label from the earlier board mapping are gone.
 
 ### State Builder: switch edges
 - Switch and Track conditions add **just closed (rising edge)** and **just opened (falling edge)**. Each is true for one pass of loop(), the moment the switch changes, so holding a switch closed fires once. The generated code keeps the previous reading (`button2Before`) and starts it from the current reading in `setup()`, so a switch already closed at power on is not a change.
