@@ -2,6 +2,9 @@
 
 ## v0.6 preview (December 2026)
 
+### Address
+- The sandbox now opens at [me2110.github.io/me2110-logic-sandbox](https://me2110.github.io/me2110-logic-sandbox/), from `index.html`. `dist/logic-sandbox.html` stays as a copy so old links keep working.
+
 ### The State Builder moved to its own app
 - The State Builder page, its guided tour and the Program switch are gone. The [ME2110 State Builder](https://me2110.github.io/me2110-state-builder/) now holds them, with a new Timeline mode for beginners. Its diagrams, examples and tours carry on there.
 - A **State Builder** link in the top bar opens it in a new tab.

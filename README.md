@@ -8,8 +8,9 @@ Current version: **v0.6 preview**. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Use it
 
-1. Download [dist/logic-sandbox.html](dist/logic-sandbox.html) (open the file, then the download button).
-2. Open it in a current web browser. It is one self-contained file and runs offline.
+Open [me2110.github.io/me2110-logic-sandbox](https://me2110.github.io/me2110-logic-sandbox/) in a current web browser. The old address, `dist/logic-sandbox.html`, still works.
+
+To run it offline, download [index.html](index.html) (open the file, then the download button). It is one self-contained file.
 
 The **?** button in the top bar explains every part of the screen. The guided tours live in the State Builder. The **Learn** button opens the library reference and the mechatronics concepts, each with a live demo.
 
@@ -34,7 +35,7 @@ The **?** button in the top bar explains every part of the screen. The guided to
 Requires Node.js 18 or later. No packages to install.
 
 ```
-node build.js     # writes dist/logic-sandbox.html
+node build.js     # writes index.html and dist/logic-sandbox.html (the same file)
 npm test          # compiler, Learn and Arduino IDE checks, Learn sync with the State Builder
 npm run report    # findings and stress results for every example sketch
 ```
