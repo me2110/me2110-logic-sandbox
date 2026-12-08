@@ -550,7 +550,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
 .srcpane { border-right: 1px solid var(--line); }
 .srcview { display: none; flex-direction: column; flex: 1; min-height: 0; }
-body.page-code #codeview, body.page-builder #builder { display: flex; }
+body.page-code #codeview { display: flex; }
 .phead { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 46px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
 .ptitle { font-weight: 650; font-size: 13px; color: var(--text); padding: 0 6px 0 4px; }
 /* code editor fills its pane */
@@ -976,7 +976,7 @@ header.appbar .btn, .segb, .srcb, header.appbar .tbtn { white-space: nowrap; }
 .runbar { margin-left: 2px; }
 @media (max-width: 1600px) { .libver { display: none; } }
 @media (max-width: 1440px) { .brand .ver { display: none; } }
-@media (max-width: 1520px) and (min-width: 761px) { .brand h1 { font-size: 0; } .brand h1::after { content: 'ME2110'; font-size: 15px; } }
+@media (max-width: 1180px) and (min-width: 761px) { .brand h1 { font-size: 0; } .brand h1::after { content: 'ME2110'; font-size: 15px; } }
 @media (max-width: 1360px) and (min-width: 761px) { #learnbtn, #boardbtn, #tourbtn { font-size: 0; gap: 0; padding: 0 7px; } }
 
 /* v0.4 guided tour */
@@ -1098,16 +1098,21 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 .bctl .ana2 input[type=range] { height: 22px; }
 .bctl .trackchip { font-size: 12.5px; min-height: 36px; border-radius: 999px; }
 .bwin.bsmall .swc .tog .pn { display: inline; }
+
+/* v0.6: link to the State Builder app */
+.btn.sblink { display: inline-flex; align-items: center; text-decoration: none; background: var(--buzz); border-color: var(--buzz); color: #1b1e23; font-weight: 650; white-space: nowrap; }
+.btn.sblink:hover { background: #f5bd22; }
+.btn.sblink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sblink .ic.ext { width: 14px; height: 14px; }
 </style>
 </head>
 <body>
 <div id="app">
 <header class="appbar">
   <svg class="logo" viewBox="82 134 448 389" role="img" aria-label="ME2110 logo"><polygon fill="#fff" points="414.98 137.92 197.14 137.92 88.22 326.58 197.14 515.24 414.98 515.24 523.91 326.58 414.98 137.92"/><path fill="#231f20" d="M414.98,519.24h-217.85c-1.43,0-2.75-.76-3.46-2l-108.92-188.66c-.71-1.24-.71-2.76,0-4l108.92-188.66c.71-1.24,2.03-2,3.46-2h217.85c1.43,0,2.75.76,3.46,2l108.92,188.66c.71,1.24.71,2.76,0,4l-108.92,188.66c-.71,1.24-2.04,2-3.46,2ZM199.45,511.24h213.23l106.61-184.66-106.61-184.66h-213.23l-106.61,184.66,106.61,184.66Z"/><polygon fill="#3e57a7" points="306.06 326.58 306.06 198.28 267.79 236.55 216.03 184.79 164.28 236.55 216.03 288.31 177.76 326.58 306.06 326.58"/><path fill="#231f20" d="M306.06,329.58h-128.3c-1.21,0-2.31-.73-2.77-1.85s-.21-2.41.65-3.27l36.15-36.15-49.64-49.64c-1.17-1.17-1.17-3.07,0-4.24l51.76-51.76c1.17-1.17,3.07-1.17,4.24,0l49.64,49.64,36.15-36.15c.86-.86,2.15-1.12,3.27-.65,1.12.46,1.85,1.56,1.85,2.77v128.3c0,1.66-1.34,3-3,3ZM185,323.58h118.06v-118.06l-33.15,33.15c-1.13,1.13-3.12,1.13-4.24,0l-49.64-49.64-47.51,47.51,49.64,49.64c1.17,1.17,1.17,3.07,0,4.24l-33.15,33.15Z"/><polygon fill="#fff" points="306.06 326.58 177.76 326.58 216.03 364.85 164.28 416.61 216.03 468.36 267.79 416.61 306.06 454.88 306.06 326.58"/><path fill="#231f20" d="M216.03,471.36c-.77,0-1.54-.29-2.12-.88l-51.76-51.76c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-36.15-36.15c-.86-.86-1.11-2.15-.65-3.27s1.56-1.85,2.77-1.85h128.3c1.66,0,3,1.34,3,3v128.3c0,1.21-.73,2.31-1.85,2.77-1.12.47-2.41.21-3.27-.65l-36.15-36.15-49.64,49.64c-.59.59-1.35.88-2.12.88ZM168.52,416.61l47.51,47.52,49.64-49.64c1.17-1.17,3.07-1.17,4.24,0l33.15,33.15v-118.06h-118.06l33.15,33.15c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64Z"/><polygon fill="#cec46e" points="306.06 326.58 306.06 454.88 344.33 416.61 396.09 468.36 447.85 416.61 396.09 364.85 434.36 326.58 306.06 326.58"/><path fill="#231f20" d="M396.09,471.36c-.8,0-1.56-.32-2.12-.88l-49.64-49.64-36.15,36.15c-.86.86-2.15,1.12-3.27.65-1.12-.46-1.85-1.56-1.85-2.77v-128.3c0-1.66,1.34-3,3-3h128.3c1.21,0,2.31.73,2.77,1.85.46,1.12.21,2.41-.65,3.27l-36.15,36.15,49.64,49.64c.56.56.88,1.33.88,2.12s-.32,1.56-.88,2.12l-51.76,51.76c-.56.56-1.33.88-2.12.88ZM344.33,413.61c.77,0,1.54.29,2.12.88l49.64,49.64,47.52-47.52-49.64-49.64c-.56-.56-.88-1.33-.88-2.12s.32-1.56.88-2.12l33.15-33.15h-118.06v118.06l33.15-33.15c.59-.59,1.35-.88,2.12-.88Z"/><polygon fill="#231f20" points="306.06 326.58 434.36 326.58 396.09 288.31 447.85 236.55 396.09 184.79 344.33 236.55 306.06 198.28 306.06 326.58"/><path fill="#231f20" d="M434.36,329.58h-128.3c-1.66,0-3-1.34-3-3v-128.3c0-1.21.73-2.31,1.85-2.77,1.12-.47,2.41-.21,3.27.65l36.15,36.15,49.64-49.64c1.12-1.13,3.12-1.13,4.24,0l51.76,51.76c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64,36.15,36.15c.86.86,1.12,2.15.65,3.27-.46,1.12-1.56,1.85-2.77,1.85ZM309.06,323.58h118.06l-33.15-33.15c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-47.51-47.51-49.64,49.64c-1.17,1.17-3.07,1.17-4.24,0l-33.15-33.15v118.06Z"/></svg>
-  <div class="brand"><h1>ME2110 Logic Sandbox</h1><span class="ver">v0.5 preview</span></div>
+  <div class="brand"><h1>ME2110 Logic Sandbox</h1><span class="ver">v0.6 preview</span></div>
   <nav class="seg" role="tablist" aria-label="Pages">
-    <button class="segb on" id="tab-builder" role="tab" aria-selected="true" aria-controls="builder">State Builder</button>
-    <button class="segb" id="tab-code" role="tab" aria-selected="false" aria-controls="codeview" tabindex="-1">Code</button>
+    <button class="segb on" id="tab-code" role="tab" aria-selected="true" aria-controls="codeview">Code</button>
     <button class="segb" id="tab-sim" role="tab" aria-selected="false" aria-controls="dock" tabindex="-1">Analysis</button>
   </nav>
   <div class="runbar" id="simbar">
@@ -1117,7 +1122,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button id="livebtn" class="btn" title="Simulate: run the program nonstop in the simulator and change inputs by hand"><svg class="ic" viewBox="0 0 24 24"><path id="liveic" d="M8 5v14l11-7z"/></svg><span>Simulate</span></button>
   </div>
   <div class="grow"></div>
-  <button id="tourbtn" class="tbtn" title="Guided tour: build a small robot program step by step"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>Tour</button>
+  <a id="sblink" class="btn sblink" href="https://me2110.github.io/me2110-state-builder/" target="_blank" rel="noopener" title="The ME2110 State Builder: build a program on a timeline or as state machines, with guided tours"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h6v4H3zm12 0h6v4h-6zM9 15h6v4H9zM6 9v3h12V9h-2v1H8V9zm5 3h2v3h-2z"/></svg>State Builder<svg class="ic ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><span class="sr-only"> (opens in a new tab)</span></a>
   <button id="learnbtn" class="tbtn" title="Library reference and concepts with live demos" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5a.5.5 0 0 0 0 1H20v3H7.5A2.5 2.5 0 0 1 5 19.5zm2 0v12.55A2.5 2.5 0 0 1 7.5 17H18V4H7.5a.5.5 0 0 0-.5.5zM9 7h7v2H9z"/></svg>Learn</button>
   <button id="boardbtn" class="tbtn" title="Show or hide the driver board window" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zm2 2h4v6H7zm6 0h4v2h-4zm0 4h4v2h-4z"/></svg>Board</button>
   <span class="libver" title="Simulated library and controller">me2110 v1.2.0 · Teensy 4.1</span>
@@ -1136,43 +1141,9 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
         <div class="grow"></div>
         <div id="covbar" class="covbar"><span class="cov-key"><i class="k-ran"></i>ran</span><span class="cov-key"><i class="k-never"></i>never ran</span><span id="covcount"></span><label class="covt"><input id="covtoggle" type="checkbox" checked>Show coverage</label></div>
       </div>
-      <div id="importbanner" class="genbanner"><span>This sketch contains a State Builder diagram.</span><button id="imp-open" class="btn small">Open in Builder</button></div>
+      <div id="importbanner" class="genbanner"><span>This sketch was made in the ME2110 State Builder and carries its timeline or diagram.</span><button id="imp-open" class="btn small">Open in the State Builder</button></div>
       <div class="ed"><div class="gw"><div id="gutter"></div></div><div class="edwrap"><div id="hl"></div><pre id="codehl" aria-hidden="true"></pre><div id="ltags" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Sketch code" aria-describedby="edhelp"></textarea><span id="edhelp" class="edhint">Tab indents · Esc then Tab leaves the editor</span></div></div>
       <div id="fsum-code" class="fsum" role="region" aria-label="Run results" hidden></div>
-    </div>
-    <div id="builder" class="srcview" role="tabpanel" aria-labelledby="tab-builder">
-      <div class="phead">
-        <input id="bpname" class="bpname" type="text" maxlength="60" aria-label="Diagram: project name" title="Project name: appears at the top of the generated code">
-        <span class="vsep"></span>
-        <button id="baddm" class="tbtn">+ Machine</button><button id="badds" class="tbtn">+ State</button><button id="baddv" class="tbtn">+ Variable</button>
-        <button id="bundo" class="tbtn icon" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic" viewBox="0 0 24 24"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z"/></svg></button><button id="bredo" class="tbtn icon" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic" viewBox="0 0 24 24"><path d="M11.5 8c2.6 0 5 1 6.9 2.6L22 7v9h-9l3.6-3.6A8 8 0 0 0 3.9 16l-2.4-.8A10.5 10.5 0 0 1 11.5 8z"/></svg></button>
-        <div class="grow"></div>
-        <button id="bcodebtn" class="tbtn" aria-pressed="true" aria-controls="bside" title="Show or hide the generated code beside the diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6z"/></svg>Code</button>
-        <select id="bexamples" class="sel" aria-label="Load an example diagram"><option value="">Examples…</option></select>
-        <button id="bcopy" class="tbtn accent" title="Copy the generated sketch, including the saved diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v11h-2V5H9zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>Copy for Arduino IDE</button>
-        <div class="menuwrap"><button class="tbtn icon" data-menu="bsetmenu" title="Project settings" aria-label="Project settings"><svg class="ic" viewBox="0 0 24 24"><path d="M18.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L14 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
-          <div id="bsetmenu" class="menu" role="group" aria-label="Project settings"><div class="mtitle">Project settings</div><div id="bsettings" class="bsettings"></div></div></div>
-        <div class="menuwrap"><button class="tbtn icon" data-menu="bkeymenu" title="Reading the diagram" aria-label="Reading the diagram"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h10v2H4zm0 6h16v2H4zm13-7l4 2-4 2z"/></svg></button>
-          <div id="bkeymenu" class="menu wide" role="dialog"><div class="mtitle">Reading the diagram</div><div id="bkey" class="bkeygrid"></div>
-          <div class="mhint">Click a state or arrow to edit it · drag from + to draw an arrow · double-click empty space for a new state · Esc closes the editor</div><div class="mhint">Keyboard: Tab into the diagram, arrow keys move between items, Enter edits, Shift + arrow keys move a state, Delete removes. New arrows: open a state and use "+ Arrow to".</div></div></div>
-        <div class="menuwrap"><button class="tbtn icon" data-menu="bmenu" title="More" aria-label="More file actions"><svg class="ic" viewBox="0 0 24 24"><path d="M6 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></button>
-          <div id="bmenu" class="menu" role="group" aria-label="File actions">
-            <button id="bsave" class="mitem">Save diagram (.json)</button>
-            <label class="mitem filebtn">Open diagram or sketch…<input id="bopen" type="file" accept=".json,.ino,.cpp,.txt"></label>
-            <button id="bascode" class="mitem">Edit as code</button>
-            <button id="bnew" class="mitem">New diagram</button>
-            <button id="brestore" class="mitem" style="display:none">Restore previous diagram</button>
-          </div></div>
-      </div>
-      <div id="bprobs" tabindex="0" role="region" aria-label="Diagram problems"></div>
-      <div class="bmain"><div class="bleft">
-      <div id="bcanvas" aria-label="State diagram"><svg id="bsvg" tabindex="-1" role="group" aria-label="State diagram" aria-describedby="bkbhelp"></svg><span id="bkbhelp" class="sr-only">Arrow keys move between machines, states and arrows. Enter opens the editor for the item. Shift plus an arrow key moves a state. Delete removes the item. In the editor, Escape returns to the diagram.</span></div>
-      <div id="bpop" class="bpop" role="dialog" aria-label="Edit selection"><div class="bpophead"><b id="bpoptitle"></b><span id="bpopsub"></span><button id="bpopclose" class="bdel" title="Close (Esc)" aria-label="Close">×</button></div><div id="binsp"></div></div>
-      <div id="bvars" class="bvarstrip" aria-label="Variables"></div>
-      </div>
-      <aside id="bside" class="bside" aria-label="Generated code"><div class="bsidehead"><span>Generated code</span><span class="bsidesub">Click a line to find its state or arrow</span></div><div id="bcode" class="bcode" role="region" tabindex="0" aria-label="Generated code"></div></aside>
-      </div>
-      <div id="fsum-builder" class="fsum" role="region" aria-label="Run results" hidden></div>
     </div>
   </section>
 </main>
@@ -1186,11 +1157,6 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button class="dtab" data-dock="hw" role="tab">Hardware <span class="hwdot" id="hwdot" aria-hidden="true"></span></button>
     </div>
     <div class="grow"></div>
-    <div class="srctog" role="radiogroup" aria-labelledby="srclbl" title="Which program the board, timeline and results come from">
-      <span id="srclbl" class="srclbl">Program</span>
-      <button class="srcb on" id="src-builder" data-src="builder" role="radio" aria-checked="true">State Builder</button>
-      <button class="srcb" id="src-code" data-src="code" role="radio" aria-checked="false" tabindex="-1">Code</button>
-    </div>
     <div class="dtools" data-for="timeline"><button id="tltablebtn" class="btn small" aria-pressed="false" title="Show the timeline as a table of events">Table</button><span class="vsep"></span><button id="zoommatch" class="btn small" title="Zoom to the match">Match</button><button id="zoomfit" class="btn small" title="Zoom to the whole run">Fit</button><button id="zoomin" class="btn small" aria-label="Zoom in">+</button><button id="zoomout" class="btn small" aria-label="Zoom out">−</button></div>
   </div>
   <div class="dockbody">
@@ -1212,10 +1178,10 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div id="hwwatch" class="hwwatch"></div>
       <details class="hwhow"><summary>How to connect a Teensy</summary>
         <ol>
-          <li>Use the me2110 library v1.2.0 or later. Add <code>robot.telemetry(true);</code> to <code>setup()</code>, plus <code>robot.watch("name", variable);</code> for each state or variable to see. State Builder sketches include these lines by default (<b>Telemetry</b> in the ⚙ settings).</li>
+          <li>Use the me2110 library v1.2.0 or later. Add <code>robot.telemetry(true);</code> to <code>setup()</code>, plus <code>robot.watch("name", variable);</code> for each state or variable to see. Sketches from the ME2110 State Builder include these lines.</li>
           <li>Upload from the Arduino IDE as usual, then close the Arduino IDE Serial Monitor. Only one program can use the port.</li>
           <li>Press <b>Connect Teensy</b> and pick the Teensy once. After each upload the sandbox reconnects on its own.</li>
-          <li>The board, timeline, Serial Monitor and the State Builder diagram follow the robot. Names for enum states come from the code on the page picked by the Simulate switch, or can be typed here.</li>
+          <li>The board, timeline and Serial Monitor follow the robot. Names for enum states come from the sketch on the Code page, or can be typed here.</li>
         </ol>
         <p>Works in Chrome and Edge on a computer. Telemetry shows what the code commanded and what it read. A motor that is commanded on with the gate open but does not turn points to wiring, power or the mechanism.</p>
       </details>
@@ -1228,10 +1194,6 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 <div id="boardwin" class="bwin" role="dialog" aria-label="Virtual driver board">
   <div class="bwhead" id="bwhead">
     <span class="bwtitle">Driver board</span>
-    <div class="srctog sm" role="radiogroup" aria-label="Program" title="Which program runs on the board">
-      <button class="srcb on" id="bsrc-builder" data-src="builder" role="radio" aria-checked="true">State Builder</button>
-      <button class="srcb" id="bsrc-code" data-src="code" role="radio" aria-checked="false" tabindex="-1">Code</button>
-    </div>
     <div class="bwclock"><span class="clock" id="matchclock">—</span><span class="clocksub" id="simclock"></span></div>
     <span id="gatestate" class="gate"></span>
     <span id="looprate" class="lr"></span>
@@ -1279,43 +1241,39 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <div class="bwgrip" id="bwgrip" title="Drag to resize" aria-hidden="true"></div>
 </div>
 <div id="help" role="dialog" aria-modal="true" aria-label="How the Logic Sandbox works"><div class="card">
-  <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.5 preview</span></h2>
-  <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.1.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
-  <p><b>New here?</b> The <b>Tour</b> button in the top bar walks through a first robot program in about 10 minutes: inputs and outputs, states and arrows, a deliberate mistake and its fix, the timeline, the input script and contact bounce.</p>
-  <h3>Three pages</h3>
+  <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.6 preview</span></h2>
+  <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.2.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
+  <p><b>New here?</b> Start in the <a href="https://me2110.github.io/me2110-state-builder/" target="_blank" rel="noopener">ME2110 State Builder</a>. It builds a program without typing code, on a timeline or as state machines, and has a guided tour for each. Its <b>Open in Logic Sandbox</b> button sends the sketch here.</p>
+  <h3>Two pages</h3>
   <ul>
-    <li><b>State Builder</b> builds the robot logic as a state diagram. The generated Arduino code sits beside it (<b>Code</b> button shows or hides it).</li>
-    <li><b>Code</b> holds a sketch typed by hand or pasted from the Arduino IDE.</li>
+    <li><b>Code</b> holds a sketch typed by hand, pasted from the Arduino IDE, or sent from the State Builder.</li>
     <li><b>Analysis</b> holds the results of a run: the Timeline with the Findings and Stress tests under it, the Serial Monitor, Variables, the Input script and the Hardware view of a real Teensy. Quick Match and Stress tests open it.</li>
   </ul>
-  <p>The <b>Program</b> switch on the Analysis page and on the board picks which program the board and the Analysis page show: the State Builder diagram or the Code sketch. Pressing <b>Quick Match</b> or <b>Stress tests</b> on the State Builder or Code page runs that page's program, sets the switch to match, and opens the Analysis page. Each program keeps its own last run, so the switch flips between them without running again. The input script is shared by both, so the same match can be compared one against the other.</p>
+  <p>A sketch made in the State Builder carries its timeline or diagram in a comment at the end. <b>Open in the State Builder</b>, above the editor, sends it back there to edit. Changes typed here stay here: the State Builder rebuilds the code from the timeline or diagram.</p>
   <h3>Basic workflow</h3>
   <ol>
-    <li>Draw the diagram on the State Builder page, or paste a sketch on the Code page.</li>
+    <li>Paste a sketch on the Code page, or send one from the State Builder.</li>
     <li>Set the starting conditions on the board (switch positions, sensor distances). The <b>Board</b> button shows or hides it on every page.</li>
     <li>Add input script rows on the Analysis page for anything that changes during a match. For example, close Button 4 1.5 s after Motor 2 starts, to stand in for an arm reaching its limit switch.</li>
     <li>Press <b>Quick Match</b>. Power is connected at 0 s, as during the 3:00 setup window, so setup() runs while the robot sits on the track. The track closes from 2 s to 42 s (one 40 s match). On the track, the wait between power and activation is usually minutes; the <i>Long wait before activation</i> stress test covers that case.</li>
     <li>The bar under the editor sums up the run and lists the top findings. Click a finding to see its lines or states, or <b>Open Analysis</b> for everything.</li>
-    <li>On the timeline, click any change to see what caused it, then <b>Show line</b> to jump to that line in the code or the diagram. The mouse wheel zooms, Shift + wheel or a sideways trackpad swipe scrolls, and the bar under the timeline scrolls by dragging, clicking or with the arrow keys.</li>
+    <li>On the timeline, click any change to see what caused it, then <b>Show line</b> to jump to that line in the code. The mouse wheel zooms, Shift + wheel or a sideways trackpad swipe scrolls, and the bar under the timeline scrolls by dragging, clicking or with the arrow keys.</li>
     <li>Press <b>Stress tests</b> to repeat the match under seven competition conditions and compare the results.</li>
     <li>While typing code, suggestions appear for library functions, Arduino functions and the sketch's own names. Arrow keys choose, Enter or Tab accepts, Esc closes, and Ctrl+Space opens the list on demand.</li>
-    <li><b>Copy for Arduino IDE</b> on either page copies the program to paste into the Arduino IDE.</li>
+    <li><b>Copy for Arduino IDE</b> copies the sketch to paste into the Arduino IDE.</li>
   </ol>
   <h3>Simulate</h3>
-  <p>On the Analysis page. Runs in real time. Toggle switches, move sliders, and press <b>Start Match</b> on the board to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed. The simulation keeps running on the other pages, so the diagram or the code can be watched while it runs.</p>
+  <p>On the Analysis page. Runs in real time. Toggle switches, move sliders, and press <b>Start Match</b> on the board to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed. The simulation keeps running on the Code page, where the lines running now are highlighted.</p>
   <h3>Hardware: a real Teensy, live</h3>
-  <p>On the Analysis page, <b>Hardware</b> tab. With the me2110 library v1.2.0, a sketch that calls <code>robot.telemetry(true)</code> streams the running robot over USB: what the code commanded, the competition gate, the track, the inputs the sketch read, the encoder, and the variables named with <code>robot.watch()</code>. The board, timeline, Serial Monitor and the State Builder diagram follow the robot as they do in a simulation.</p>
+  <p>On the Analysis page, <b>Hardware</b> tab. With the me2110 library v1.2.0, a sketch that calls <code>robot.telemetry(true)</code> streams the running robot over USB: what the code commanded, the competition gate, the track, the inputs the sketch read, the encoder, and the variables named with <code>robot.watch()</code>. The board, timeline and Serial Monitor follow the robot as they do in a simulation.</p>
   <ul>
     <li>Upload from the Arduino IDE, close its Serial Monitor, then press <b>Connect Teensy</b>. Chrome or Edge on a computer.</li>
-    <li>Enum states show by name when the code on the page picked by the <b>Program</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
-    <li>State Builder sketches include the telemetry and watch lines by default. Uncheck <b>Telemetry</b> in the ⚙ settings for a sketch without them, for example with library v1.1.0.</li>
+    <li>Enum states show by name when the sketch on the Code page matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
+    <li>Sketches from the State Builder include the telemetry and watch lines. Timeline sketches always do. For a diagram, <b>Telemetry</b> in its ⚙ settings turns them off, for example for library v1.1.0.</li>
     <li>A commanded output that does not move the robot, with the gate open, points to wiring, power or the mechanism rather than the code.</li>
   </ul>
-  <h3>State Builder</h3>
-  <p>Builds a sketch from a state diagram instead of typed code. Each <b>machine</b> is one job that runs side by side with the others. Each <b>state</b> lists the outputs that are on while the machine is in it. Each <b>arrow</b> moves the machine to the next state when its conditions are true. The Builder writes plain Arduino code with switch/case and millis(), never delay().</p>
-  <p>The current state of each machine lights up on the diagram as the timeline plays, and states that never ran are marked. Clicking a finding flashes the states and arrows it points to. <b>Copy for Arduino IDE</b> copies the sketch with the diagram and the input script saved in a comment block at the end, so pasting the sketch back reopens the diagram. <b>Edit as code</b> (in the ⋯ menu) moves the generated code to the Code page to change by hand.</p>
-  <h3>Learn</h3>
-  <p><b>Learn</b> in the top bar opens a reference window that can be moved, resized and minimized like the board. <b>Library</b> covers every me2110 function and the Arduino basics used with it. <b>Concepts</b> covers loop timing, state machines, edge detection, debouncing, smoothing, hysteresis and timeouts. Each page has a live demo, notes on what to watch for, an example sketch that opens on the Code page, and for concepts a pattern that opens in the State Builder.</p>
+<h3>Learn</h3>
+  <p><b>Learn</b> in the top bar opens a reference window that can be moved, resized and minimized like the board. <b>Library</b> covers every me2110 function and the Arduino basics used with it. <b>Concepts</b> covers loop timing, state machines, edge detection, debouncing, smoothing, hysteresis and timeouts. Each page has a live demo, notes on what to watch for, an example sketch that opens on the Code page, and for concepts a pattern that opens in the State Builder app.</p>
   <h3>What is simulated</h3>
   <ul>
     <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>

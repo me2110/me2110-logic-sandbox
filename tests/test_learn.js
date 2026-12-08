@@ -1,8 +1,8 @@
-// Compiles and runs every Learn example sketch, and generates, compiles and runs every Builder pattern.
+// Compiles and runs every Learn example sketch. State Builder patterns are tested in the me2110-state-builder repo.
 global.window = globalThis; global.document = undefined;
-require('../src/buildergen.js'); require('../src/learn.js'); require('../src/learn_lib.js'); require('../src/learn_concepts.js');
+require('../src/learn.js'); require('../src/learn_lib.js'); require('../src/learn_concepts.js');
 const { compile } = require('../src/compiler.js'); const { Sim, S } = require('../src/runtime.js');
-const L = window.SandboxLearn, G = window.SandboxBuilderGen;
+const L = window.SandboxLearn;
 let bad = 0;
 function run(name, src, script) {
   const c = compile(src);
@@ -16,11 +16,6 @@ function run(name, src, script) {
 }
 for (const e of [...L.lib, ...L.con]) {
   if (e.code) run(e.id, e.code, e.script);
-  if (e.builder && e.builder.make) {
-    const p = e.builder.make(G), probs = G.validate(p).filter(x => x.level === 'error' || x.sev === 'error');
-    if (probs.length) { console.log('PATTERN PROBLEMS', e.id, JSON.stringify(probs)); bad++; }
-    run(e.id + ' (pattern)', G.generate(p).code, p.script);
-  }
 }
 console.log(bad ? `${bad} failed` : 'all passed');
 
@@ -29,7 +24,6 @@ const CK = require('../src/checks.js');
 for (const e of [...L.lib, ...L.con]) {
   const srcs = [];
   if (e.code) srcs.push([e.id, e.code, e.script]);
-  if (e.builder && e.builder.make) { const p = e.builder.make(G); srcs.push([e.id + ' (pattern)', G.generate(p).code, p.script]); }
   for (const [n, src, script] of srcs) {
     const c = compile(src), M = CK.standardMatch(2);
     const f = CK.staticChecks(src, c).map(x => `static ${x.sev}: ${x.title}`);

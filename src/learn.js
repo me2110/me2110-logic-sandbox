@@ -284,7 +284,7 @@ LEARN.mount = function (hooks) {
   function codeBlock(src, opts = {}) {
     const pre = h('pre', { class: 'lcode', tabindex: '0', 'aria-label': 'Example sketch', html: hooks.highlight(src) });
     const copy = kit.btn('Copy', async () => { try { await navigator.clipboard.writeText(src); copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy', 1400); } catch (_) { copy.textContent = 'Copy blocked'; } });
-    const open = opts.open ? kit.btn('Open on the Code page', () => { hooks.openSketch(src, opts.script || [], opts.title); S.min = true; place(); save(); }, 'primary') : null;
+    const open = opts.open ? kit.btn(hooks.codeLabel || 'Open on the Code page', () => { hooks.openSketch(src, opts.script || [], opts.title); S.min = true; place(); save(); }, 'primary') : null;
     return h('div', { class: 'lcodewrap' }, pre, h('div', { class: 'lcodebar' }, open, copy, opts.note ? h('span', { class: 'lcodenote', html: md(opts.note) }) : null));
   }
   function show(e) {
@@ -322,7 +322,8 @@ LEARN.mount = function (hooks) {
     if (e.builder) {
       art.append(h('h3', null, 'In the State Builder'));
       for (const p of [].concat(e.builder.text)) art.append(h('p', { html: md(p) }));
-      if (e.builder.make) art.append(h('div', { class: 'lcodebar' }, kit.btn('Open this pattern in the State Builder', () => { hooks.openDiagram(e.builder.make(hooks.G)); S.min = true; place(); save(); }, 'primary')));
+      // with the State Builder in this page the pattern opens here, otherwise it is sent to the State Builder app
+      if (e.builder.make && (hooks.G || hooks.openPattern)) art.append(h('div', { class: 'lcodebar' }, kit.btn('Open this pattern in the State Builder', () => { if (hooks.G) hooks.openDiagram(e.builder.make(hooks.G)); else hooks.openPattern(e.id, e.title); S.min = true; place(); save(); }, 'primary')));
     }
     if (e.see) art.append(h('div', { class: 'lsee' }, h('span', null, 'See also'), e.see.map(id => { const t = byId(id); return t ? h('a', { href: '#', class: 'lchip' + (t.kind === 'lib' ? ' fn' : ''), 'data-go': id }, t.nav || t.title) : null; })));
     doc.innerHTML = ''; doc.append(art); doc.scrollTop = 0;

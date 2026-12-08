@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6 preview (December 2026)
+
+### The State Builder moved to its own app
+- The State Builder page, its guided tour and the Program switch are gone. The [ME2110 State Builder](https://me2110.github.io/me2110-state-builder/) now holds them, with a new Timeline mode for beginners. Its diagrams, examples and tours carry on there.
+- A **State Builder** link in the top bar opens it in a new tab.
+- A sketch sent with **Open in Logic Sandbox** in the State Builder opens on the Code page, ready for Quick Match. **Restore previous** brings back the sketch it replaced.
+- A sketch made in the State Builder shows a banner: **Open in the State Builder** sends it back there to edit its timeline or diagram.
+- Learn: State Builder patterns open in the State Builder app.
+- Hardware: enum state names come from the sketch on the Code page, or from names typed or pasted in the Hardware tab.
+- The input script is stored on its own. A script saved with a v0.5 State Builder project carries over once.
+
 ## v0.5 preview (December 2026)
 
 ### Board drawing labels

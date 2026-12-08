@@ -1,7 +1,7 @@
 // ME2110 Logic Sandbox: live telemetry from a Teensy running me2110 library v1.2.0.
 // Web Serial transport, the protocol parser (version 1), and HwSession, which fills the same
-// timeline structure (tl) the simulator fills, so the board, timeline, STATE readout and the
-// State Builder's run marks show hardware data without knowing where it came from.
+// timeline structure (tl) the simulator fills, so the board, timeline, STATE readout and
+// Serial Monitor show hardware data without knowing where it came from.
 // Telemetry Architecture v0.4, phases 1 and 2.
 'use strict';
 (function () {

@@ -1,5 +1,7 @@
 # ME2110 Logic Sandbox: Accessibility Notes (v0.3 preview)
 
+Since v0.6 the State Builder is its own app, the ME2110 State Builder, and its accessibility notes moved with it. The State Builder rows below describe the sandbox up to v0.5.
+
 Target: WCAG 2.1 Level AA, the technical standard of the ADA Title II web rule. The default interface is built to conform. There is no separate accessible mode: the Title II rule allows a separate "conforming alternate version" only when the main version cannot be made accessible for technical or legal reasons (28 CFR 35.202).
 
 ## What changed

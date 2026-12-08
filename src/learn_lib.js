@@ -943,7 +943,7 @@ void loop() {
   robot.moveMotor(1, 1, driveState == FORWARD ? 200 : 0);
 }
 `,
-  builder: { text: 'On by default: every generated sketch calls `robot.telemetry(true)` and watches every machine and variable. Uncheck **Telemetry** in the diagram settings (⚙) for a sketch without these lines, for example with library v1.1.0.' },
+  builder: { text: 'Every Timeline sketch calls `robot.telemetry(true)` and watches every block. Diagrams do too, unless **Telemetry** is unchecked in the diagram settings (⚙), for example for library v1.1.0.' },
   see: ['watch', 'competitionMode', 'serial'],
 });
 
@@ -955,7 +955,7 @@ add({
   how: [
     'Call in `setup()`, once per variable. The library remembers where the variable lives and sends its value whenever it changes.',
     'Enums show by member name, such as `FORWARD`, when the sketch is open in the sandbox. Without the sketch, the Hardware tab can name the states: type a name for each value, or paste the enum line.',
-    'An enum variable becomes a state row on the timeline and lights up the matching state on the State Builder diagram.',
+    'An enum variable becomes a state row on the timeline of the Logic Sandbox Hardware view, named from the enum in the sketch on the Code page.',
   ],
   watch: [
     'A value that changes and changes back between two library calls is never seen. In practice every state makes a library call.',

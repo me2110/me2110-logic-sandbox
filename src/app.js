@@ -22,8 +22,6 @@
     watchVars: new Set(store.get('watchVars', [])),
     inputs: store.get('inputs', null),
   };
-  // results per source (see setSource); the one not selected waits here
-  const tabState = { code: {}, builder: {} };
   const defaultInputs = () => ({ buttons: { 2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false, 9: false }, pot: 512, us: { cm: 100, noTarget: false, unplugged: false, noise: true }, lidar: { mm: 500, noTarget: false, unplugged: false, noise: true }, enc: 0, chatter: true, v2: true, v3: true });
   if (!app.inputs) app.inputs = defaultInputs();
   // Contact bounce became the default in v1.1 of the sandbox; apply it once to saved settings.
@@ -84,9 +82,8 @@
   function lineCount() { return ta.value.split('\n').length; }
   function renderGutter() {
     const n = lineCount();
-    // the editor always shows the Code source's results, even while the toggle is set to the State Builder
-    const st = isB() ? { sim: null, compiled: null, stmtSet: null, dirty: true, sel: { lines: [], err: 0 }, ...tabState.code } : app;
-    const live = isB() ? null : app.live, act = isB() ? null : app.activeLines;
+    const st = app;
+    const live = app.live, act = app.activeLines;
     const showCov = app.showCov !== false && st.sim && !st.sim.error && !live && !st.dirty;
     const cov = showCov ? st.sim.cov : null;
     const stmt = st.compiled ? st.stmtSet : null;
@@ -152,7 +149,7 @@
     if (ta.scrollLeft !== (app.lastScrollLeft || 0)) { app.lastScrollLeft = ta.scrollLeft; placeTags(); }
   }
   ta.addEventListener('scroll', syncScroll);
-  ta.addEventListener('input', () => { checkImport(); renderCode(); store.set('src', ta.value); try { hwRenameSoon(); } catch (_) { } if (isB()) { tabState.code.dirty = true; tabState.code.sel = { lines: [], err: 0 }; } else { app.dirty = true; app.sel = { lines: [], err: 0 }; setStatus('Edited. Run a match to test the new code.'); } renderGutter(); });
+  ta.addEventListener('input', () => { checkImport(); renderCode(); store.set('src', ta.value); try { hwRenameSoon(); } catch (_) { } app.dirty = true; app.sel = { lines: [], err: 0 }; setStatus('Edited. Run a match to test the new code.'); renderGutter(); });
   ta.addEventListener('keydown', e => {
     if (e.key === 'Escape') { ta._tabOut = true; return; }
     if (e.key === 'Tab') { if (ta._tabOut) { ta._tabOut = false; return; } e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
@@ -163,7 +160,6 @@
   window.SandboxAutocomplete.install(ta, { lineHeight: LH });
   gutter.addEventListener('click', e => { const l = +e.target.dataset.l; if (l) selectLines([l], false); });
   function selectLines(lines, scroll = true, err = 0) {
-    if (isB()) { app.sel = { lines: lines.filter(Boolean), err }; SB.showLines([...lines, err].filter(Boolean)); return; }
     app.sel = { lines: lines.filter(Boolean), err };
     renderGutter();
     if (scroll && (lines[0] || err)) {
@@ -188,7 +184,6 @@
   });
   $('#restore').addEventListener('click', () => { if (!app.undo) return; loadSketch(app.undo.src, app.undo.script); app.undo = null; $('#restore').style.display = 'none'; });
   function loadSketch(src, script) {
-    if (isB()) setSource('code');   // a sketch loaded into the editor is the program to run next
     stopLive();
     ta.value = src; ta.scrollTop = 0; store.set('src', src); renderCode();
     checkImport();
@@ -242,16 +237,10 @@
   // One status bar; each tab remembers its own last message.
   function setStatus(msg, kind) { app._st = [msg, kind || '']; showStatus(); }
   function showStatus() { const s = $('#status'), m = app._st || ['', '']; s.textContent = m[0]; s.title = m[0]; s.className = 'status ' + m[1]; }
-  const isB = () => app.tab === 'builder';
-  function srcText() { return isB() ? SB.generated().code : ta.value; }
+  function srcText() { return ta.value; }
 
   // ------------------------------------------------------------------ compile & run
   function doCompile() {
-    if (isB()) {
-      SB.fresh();
-      const errs = SB.problems().filter(x => x.sev === 'error');
-      if (errs.length) { setStatus(`Fix ${errs.length} problem${errs.length > 1 ? 's' : ''} in the diagram first: ${SG.plain(errs[0].msg)}`, 'bad'); SB.select(errs[0].ref); return null; }
-    }
     try {
       const c = compile(srcText());
       app.compiled = c; app.stmtSet = C.stmtLines(c.js); app.dirty = false;
@@ -285,7 +274,7 @@
   }
   function runMatch() {
     stopLive();
-    if (!isB() && tryScenarioPaste()) setStatus('Scenario restored from pasted text.');
+    if (tryScenarioPaste()) setStatus('Scenario restored from pasted text.');
     const c = doCompile(); if (!c) return;
     const M = C.standardMatch(2);
     const cfg = scenarioCfg(M, END_US);
@@ -321,12 +310,11 @@
     const p = $('#dp-timeline'); if (p) p.scrollTop = 0;
     setStatus((app._st || [''])[0].replace('The Analysis page has the timeline and full results.', 'Drag the timeline or press Play to replay.'), (app._st || [])[1]);
   }
-  function runFromPage() { if (app.page !== 'sim' && app.page !== app.tab) setSource(app.page); runMatch(); showResults(); }
+  function runFromPage() { runMatch(); showResults(); }
   $('#run').addEventListener('click', runFromPage);
 
   // ------------------------------------------------------------------ stress tests
   $('#stressbtn').addEventListener('click', () => {
-    if (app.page !== 'sim' && app.page !== app.tab) setSource(app.page);
     stopLive();
     const c = doCompile(); if (!c) return;
     setStatus('Running stress tests…');
@@ -381,7 +369,7 @@
     return html.replace(/\b([Ll]ines?) (\d+(?:\s*[–-]\s*\d+)?(?:(?:,| and) \d+(?:\s*[–-]\s*\d+)?)*)/g, (m, word, list) => word + ' ' + list.replace(/\d+/g, n => `<a class="lref" data-l="${n}">${n}</a>`));
   }
   // Select lines and show them: on the Analysis page this opens the page that holds the source.
-  function goLines(lines, scroll = true) { selectLines(lines, scroll); if (app.page === 'sim') setPage(app.tab); }
+  function goLines(lines, scroll = true) { selectLines(lines, scroll); if (app.page === 'sim') setPage('code'); }
   function renderFindings() {
     updCounts(); renderFsum();
     const box = $('#findings');
@@ -534,13 +522,9 @@
       body.appendChild(d);
     });
   }
-  function saveScript() { SB.saveScript(); if (app.sim && !app.live && !app.viewing) { clearTimeout(rerunTimer); rerunTimer = setTimeout(runMatch, 500); } }
-  // One input script for both sources: it describes the match and the robot, not the program.
-  // It lives in the State Builder project so it also travels inside the generated sketch.
+  function saveScript() { store.set('script', app.script); if (app.sim && !app.live && !app.viewing) { clearTimeout(rerunTimer); rerunTimer = setTimeout(runMatch, 500); } }
   function setSharedScript(rows) {
-    const s = SB.scriptRef(); s.splice(0, s.length, ...JSON.parse(JSON.stringify(rows || [])));
-    app.script = s; SB.saveScript();
-    for (const k of ['code', 'builder']) if (tabState[k]) tabState[k].dirty = true;
+    app.script = JSON.parse(JSON.stringify(rows || [])); store.set('script', app.script);
     app.dirty = true; renderScript();
   }
   $('#addrow').addEventListener('click', () => { app.script.push({ ref: 'match', t: 3, input: 'B4', action: 'on' }); saveScript(); renderScript(); });
@@ -556,7 +540,7 @@
     sim.loadScript(app.script.filter(r => r.ref !== 'match'), []);
     sim.tl.matches = [];
     if (i.enc) sim.setAnalog('ENC', i.enc, 'init');
-    app.live = { sim, last: performance.now(), raf: 0, src: isB() ? null : ta.value };
+    app.live = { sim, last: performance.now(), raf: 0, src: ta.value };
     app.sim = sim; app.mainSim = sim; app.viewing = null; app.mode = 'live';
     app.findings = C.staticChecks(srcText(), c); renderFindings(); app.stress = []; renderStress(); renderBanner();
     $('#livebtn').querySelector('span').textContent = 'Stop'; $('#liveic').setAttribute('d', 'M7 7h10v10H7z'); $('#livebtn').classList.add('on');
@@ -1095,7 +1079,7 @@
       const line = hit.serial ? hit.serial[2] : hit.read ? hit.read[2] : (hit.edge || hit.during)[2];
       if (line) selectLines([line]);
       const info = $('#tlinfo'); info.textContent = describeEdge(r, hit);
-      if (line) { const b = document.createElement('button'); b.className = 'btn small tlgo'; b.textContent = isB() ? `Show line ${line} in the State Builder` : `Show line ${line} in the Code page`; b.addEventListener('click', () => goLines([line])); info.appendChild(b); }
+      if (line) { const b = document.createElement('button'); b.className = 'btn small tlgo'; b.textContent = `Show line ${line} in the Code page`; b.addEventListener('click', () => goLines([line])); info.appendChild(b); }
     } else $('#tlinfo').textContent = `${(t / S).toFixed(3)} s`;
     draw();
   });
@@ -1250,7 +1234,7 @@
     if (drawQueued) return; drawQueued = true;
     requestAnimationFrame(() => {
       drawQueued = false;
-      drawTimeline(); updScroll(); renderBoardAndWatch(); renderSerial(); markDiagram(); updateA11y(); renderTlTable();
+      drawTimeline(); updScroll(); renderBoardAndWatch(); renderSerial(); updateA11y(); renderTlTable();
       $('#play').disabled = !app.sim || !!app.live;
     });
   }
@@ -1396,70 +1380,26 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.menu.open')) closeMenus(true); });
   document.addEventListener('focusin', e => { document.querySelectorAll('.menu.open').forEach(m => { const b = document.querySelector(`[data-menu="${m.id}"]`); if (!m.contains(e.target) && e.target !== b) { m.classList.remove('open'); if (b) b.setAttribute('aria-expanded', 'false'); } }); });
 
-  // ------------------------------------------------------------------ State Builder
-  // Both tabs share one set of simulation panels. They move into the open tab, and each tab
-  // keeps its own run, findings, stress results and input script.
-  const SB = window.SandboxBuilder, SG = window.SandboxBuilderGen;
-  // app.tab is the SOURCE that runs (the toggle in the top bar); app.page is the page on screen.
-  // Each source keeps its own run, findings and stress results. The input script is shared.
-  const TABKEYS = ['compiled', 'stmtSet', 'sim', 'mainSim', 'findings', 'stress', 'viewing', 'cursor', 'view', 'mode', 'fromLive', 'dirty', 'sel', '_st'];
-  function defaults() {
-    return { compiled: null, stmtSet: null, sim: null, mainSim: null, findings: [], stress: [], viewing: null, cursor: 0, view: { t0: 0, t1: END_US }, mode: 'replay', dirty: true, sel: { lines: [], err: 0 } };
-  }
-  function setSource(t) {
-    const prev = app.tab, b = t === 'builder';
-    if (prev && prev !== t) {
-      stopLive(); app.playing = false; $('#play').textContent = 'Play';
-      for (const k of TABKEYS) tabState[prev][k] = app[k];
-      const next = { ...defaults(), ...tabState[t] };
-      for (const k of TABKEYS) app[k] = next[k];
-    }
-    app.tab = t;
-    app.script = SB.scriptRef();
-    if (typeof hw !== 'undefined' && hw.follow && hw.session) { app.sim = hw.session; app.mainSim = hw.session; app.mode = 'hw'; app.viewing = null; hwResolve(); hwRender(); }
-    document.body.classList.toggle('src-builder', b);
-    document.querySelectorAll('.srcb').forEach(e => { const on = (e.dataset.src === 'builder') === b; e.classList.toggle('on', on); e.setAttribute('aria-checked', on ? 'true' : 'false'); e.tabIndex = on ? 0 : -1; });
-    store.set('src2', t);
-    if (!b) SB.markRun(null);
-    showStatus();
-    renderScript(); renderFindings(); renderStress(); renderBanner();
-    requestAnimationFrame(() => { renderGutter(); draw(); });
-  }
+  // ------------------------------------------------------------------ pages: Code and Analysis
   function setPage(pg) {
     app.page = pg;
-    document.body.classList.remove('page-builder', 'page-code', 'page-sim');
+    document.body.classList.remove('page-code', 'page-sim');
     document.body.classList.add('page-' + pg);
-    for (const t of ['builder', 'code', 'sim']) { const e = $('#tab-' + t), on = t === pg; e.classList.toggle('on', on); e.setAttribute('aria-selected', on ? 'true' : 'false'); e.tabIndex = on ? 0 : -1; }
+    for (const t of ['code', 'sim']) { const e = $('#tab-' + t), on = t === pg; e.classList.toggle('on', on); e.setAttribute('aria-selected', on ? 'true' : 'false'); e.tabIndex = on ? 0 : -1; }
     store.set('page', pg);
-    if (pg === 'builder') { SB.show(); if (isB() && app.sel.lines.length) SB.showLines(app.sel.lines); }
     renderFsum();
     requestAnimationFrame(() => {
-      if (pg === 'code') { renderGutter(); const l = app.sel.err || app.sel.lines[0]; if (!isB() && l) { const top = (l - 1) * LH, h = ta.clientHeight; if (top < ta.scrollTop + 10 || top > ta.scrollTop + h - 40) ta.scrollTop = Math.max(0, top - h / 3); syncScroll(); } }
-      if (pg === 'builder') markDiagram();
+      if (pg === 'code') { renderGutter(); const l = app.sel.err || app.sel.lines[0]; if (l) { const top = (l - 1) * LH, h = ta.clientHeight; if (top < ta.scrollTop + 10 || top > ta.scrollTop + h - 40) ta.scrollTop = Math.max(0, top - h / 3); syncScroll(); } }
       draw();
     });
   }
-  $('#tab-builder').addEventListener('click', () => setPage('builder'));
   $('#tab-code').addEventListener('click', () => setPage('code'));
   $('#tab-sim').addEventListener('click', () => setPage('sim'));
-  // The Simulate switch: one on the Analysis page, one on the board. Both pick the same source.
-  document.querySelectorAll('.srcb').forEach(e => e.addEventListener('click', () => { if (app.tab !== e.dataset.src) setSource(e.dataset.src); }));
-  // radio group: arrow keys move the choice
-  document.querySelectorAll('.srctog').forEach(g => g.addEventListener('keydown', e => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-    e.preventDefault(); const t = app.tab === 'builder' ? 'code' : 'builder'; setSource(t); const f = g.querySelector(`.srcb[data-src="${t}"]`); if (f) f.focus();
-  }));
-  // generated code beside the diagram: shown by default on wide screens
-  function setBside(on) { $('#bside').hidden = !on; $('#bcodebtn').setAttribute('aria-pressed', on ? 'true' : 'false'); store.set('bside', on); }
-  $('#bcodebtn').addEventListener('click', () => setBside($('#bside').hidden));
-  setBside(store.get('bside', window.innerWidth >= 1100));
-  // Show a page and make it the source when it holds a program
-  function go(t) { setSource(t); setPage(t); }
   // Run summary under each editor: counts, the top findings, and the way to the Analysis page
   function renderFsum() {
-    for (const t of ['code', 'builder']) {
+    for (const t of ['code']) {
       const box = $('#fsum-' + t); if (!box) continue;
-      const st = t === app.tab ? app : tabState[t] || {};
+      const st = app;
       const f = st.findings || [], sr = st.stress || [];
       if (!st.sim && !f.length && !sr.length) { box.hidden = true; box.innerHTML = ''; continue; }
       box.hidden = false;
@@ -1475,69 +1415,56 @@
       parts.push(err ? `<span class="sev error">${err} error${err > 1 ? 's' : ''}</span>` : '', warn ? `<span class="sev warn">${warn} to check</span>` : '', info ? `<span class="sev info">${info} note${info > 1 ? 's' : ''}</span>` : '');
       if (!err && !warn && st.sim) parts.push('No problems found');
       if (sr.length) parts.push(`Stress tests: ${flags ? `<b>${flags} to check</b>, ` : ''}${pass} passed`);
-      const live = t === app.tab;
-      box.innerHTML = `<div class="fshead">${parts.filter(Boolean).join(' ')}<span class="grow"></span>${live ? '' : '<span class="muted">Results from the last run of this page. The toggle is set to the other source.</span>'}<button class="btn small fsopen">Open Analysis</button></div>`;
+      box.innerHTML = `<div class="fshead">${parts.filter(Boolean).join(' ')}<span class="grow"></span><button class="btn small fsopen">Open Analysis</button></div>`;
       const top = f.filter(x => x.sev !== 'info').slice(0, 3);
       for (const x of top) {
         const r = document.createElement('button'); r.className = 'fsrow';
         r.innerHTML = `<span class="sev ${x.sev}">${{ error: 'Error', warn: 'Check' }[x.sev]}</span><span>${esc(x.title)}</span>`;
-        r.addEventListener('click', () => { if (t !== app.tab) setSource(t); if (x.t !== undefined && app.sim) { app.cursor = x.t; draw(); } if (x.lines && x.lines.length) selectLines(x.lines.slice(0, 200)); });
+        r.addEventListener('click', () => { if (x.t !== undefined && app.sim) { app.cursor = x.t; draw(); } if (x.lines && x.lines.length) selectLines(x.lines.slice(0, 200)); });
         box.appendChild(r);
       }
-      box.querySelector('.fsopen').addEventListener('click', () => { if (t !== app.tab) setSource(t); setPage('sim'); setDock(err || warn ? 'findings' : sr.length && flags ? 'stress' : 'timeline'); });
+      box.querySelector('.fsopen').addEventListener('click', () => { setPage('sim'); setDock(err || warn ? 'findings' : sr.length && flags ? 'stress' : 'timeline'); });
     }
   }
-  function checkImport() { $('#importbanner').classList.toggle('show', ta.value.includes('ME2110 State Builder diagram') && !!SG.readDiagram(ta.value)); }
-  // Current state of each machine at the timeline cursor, drawn on the diagram itself
-  function markDiagram() {
-    if (!isB()) return;
-    const p = SB.project(), g = SB.generated(), sim = app.sim;
-    if (!sim || (app.dirty && !sim.hw)) { SB.markRun(null); return; }
-    const act = {}, tin = {}, visited = new Set();
-    for (const m of p.machines) {
-      const meta = g.meta[m.id]; if (!meta) continue;
-      const hist = sim.tl.state[meta.stateVar] || [];
-      const e = hist.length ? lastEdge(hist, app.cursor) : null;
-      act[m.id] = e ? meta.states[e[1]] : (app.cursor > 0 ? m.init : null);
-      tin[m.id] = e ? app.cursor - e[0] : null;
-      visited.add(m.id + ':' + m.init);
-      for (const h of hist) if (meta.states[h[1]]) visited.add(m.id + ':' + meta.states[h[1]]);
-    }
-    const ran = new Set(); if (sim.cov) for (const l in sim.cov) if (sim.cov[l]) ran.add(+l);
-    SB.markRun({ active: act, timeIn: tin, visited, ran, stmts: sim.hw ? null : app.stmtSet });   // hardware does not report lines
-  }
+  // A sketch made in the State Builder app carries its timeline or diagram in a comment at the end
+  const SB_URL = 'https://me2110.github.io/me2110-state-builder/';
+  const SB_TAGS = ['/* ME2110 State Builder diagram.', '/* ME2110 Timeline.'];
+  function checkImport() { $('#importbanner').classList.toggle('show', SB_TAGS.some(t => ta.value.includes(t))); }
+  // Both apps live on me2110.github.io and share browser storage: a hand-off waits there for the other tab
+  function handOff(msg) { try { localStorage.setItem('me2110handoff', JSON.stringify({ to: 'state-builder', from: 'logic-sandbox', at: Date.now(), ...msg })); return true; } catch (_) { return false; } }
   $('#imp-open').addEventListener('click', () => {
-    const p = SG.readDiagram(ta.value); if (!p) return;
-    SB.open(p, `Opened "${p.name}" from the pasted sketch. Edit the diagram, then press Quick Match.`);
-    go('builder');
+    handOff({ code: ta.value });
+    window.open(SB_URL + '#from-logic-sandbox', '_blank', 'noopener');
+    setStatus('Opened the State Builder in a new tab with this sketch. Changes made there come back here only by opening the sketch in the Logic Sandbox again.', 'good');
   });
-  $('#bascode').addEventListener('click', () => {
-    const code = SB.fresh().code, script = JSON.parse(JSON.stringify(SB.scriptRef()));
-    go('code');
-    if (ta.value.trim() && ta.value !== code) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
-    loadSketch(code, script);
-    setStatus('The generated code is now in the editor, ready to change by hand. The diagram stays in the State Builder. Restore previous sketch brings back the code that was here.', 'good');
-  });
+  // a sketch sent from the State Builder: load it once, with Restore previous for the sketch it replaces
+  function pickUp() {
+    let h = null;
+    try { h = JSON.parse(localStorage.getItem('me2110handoff') || 'null'); } catch (_) { }
+    if (!h || h.to !== 'logic-sandbox' || !h.code || Date.now() - (+h.at || 0) > 5 * 60 * 1000) return false;
+    try { localStorage.removeItem('me2110handoff'); } catch (_) { }
+    if (ta.value.trim() && ta.value !== h.code) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
+    setPage('code'); loadSketch(h.code, null);
+    setStatus('Sketch received from the State Builder. Press Quick Match. Restore previous brings back the sketch it replaced.', 'good');
+    return true;
+  }
+  window.addEventListener('storage', e => { if (e.key === 'me2110handoff' && e.newValue) pickUp(); });
   document.addEventListener('keydown', e => { if (app.page !== 'code' && (e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.target.closest('textarea')) { e.preventDefault(); runFromPage(); } });
-  SB.mount({
-    highlight, store,
-    status: (msg, kind) => setStatus(msg, kind),
-    onChange: () => { if (isB()) { app.dirty = true; SB.markRun(null); } else tabState.builder.dirty = true; try { hwRenameSoon(); } catch (_) { } },
-    onReplace: () => { app.script = SB.scriptRef(); renderScript(); if (isB()) app.dirty = true; else tabState.builder.dirty = true; try { hwRenameSoon(); } catch (_) { } },
-  });
 
   // ------------------------------------------------------------------ Learn window
   window.SandboxLearn.mount({
-    store, highlight, G: SG,
+    store, highlight,
     openSketch(src, script, title) {
-      go('code');
+      setPage('code');
       if (ta.value.trim() && ta.value !== src) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
       loadSketch(src, script || []);
       setStatus(`Loaded the example for ${title} into the Code page. Press Quick Match. Restore previous sketch brings back the code that was replaced.`, 'good');
     },
-    openDiagram(p) {
-      go('builder');
-      SB.open(p, `Opened "${p.name}". ${p.desc || ''} Restore previous diagram brings back the one that was replaced.`);
+    // State Builder patterns open in the State Builder app
+    openPattern(id, title) {
+      handOff({ pattern: id });
+      window.open(SB_URL + '#from-logic-sandbox', '_blank', 'noopener');
+      setStatus(`Opened the "${title}" pattern in the State Builder, in a new tab.`, 'good');
     },
   });
   $('#learnbtn').addEventListener('click', () => window.SandboxLearn.toggle());
@@ -1662,12 +1589,11 @@
     const notes = [];
     if (st === 'unsupported' || !TMX.supported()) notes.push(['bad', 'Connecting a Teensy needs Chrome or Edge on a Windows, Mac, Linux or ChromeOS computer. Firefox, Safari, phones and tablets cannot open USB serial ports. Saved sketches and the simulator work in any browser.']);
     if (st === 'busy') notes.push(['bad', `The Teensy port is in use${hw.detail ? ` (${esc(hw.detail)})` : ''}. Close the Arduino IDE Serial Monitor, then press Connect Teensy again.`]);
-    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0). State Builder sketches include it unless <b>Telemetry</b> is unchecked in the ⚙ settings. Until then the Serial Monitor tab shows the sketch\'s Serial.print text, and sensors, outputs and states stay blank. The sandbox checks for telemetry every 10 s, so a sketch that reads commands from Serial sees a few stray characters then.']);
+    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0). Sketches from the ME2110 State Builder include it (Timeline sketches always, diagrams unless <b>Telemetry</b> is unchecked in the ⚙ settings). Until then the Serial Monitor tab shows the sketch\'s Serial.print text, and sensors, outputs and states stay blank. The sandbox checks for telemetry every 10 s, so a sketch that reads commands from Serial sees a few stray characters then.']);
     if (st === 'protocol' && hw.detail) notes.push(['bad', `Library ${esc(hw.detail.lib)} speaks telemetry protocol ${hw.detail.protocol}. This Logic Sandbox reads protocol 1. Update the Logic Sandbox.`]);
     if (st === 'lost') notes.push(['', esc(hw.detail || 'Connection lost.') + ' Data recorded so far stays on the timeline.']);
     if (sess && hw.names) {
-      const where = isB() ? 'the State Builder diagram' : 'the sketch on the Code page';
-      if (hw.names.mismatch.length && (hw.info || isB())) notes.push(['', `The running sketch does not match ${where}: ${hw.names.mismatch.map(esc).join(', ')} ${hw.names.mismatch.length > 1 ? 'are' : 'is'} not in it. Those values show as numbers or typed names. Switch the Program toggle, or load the uploaded sketch, to name them.`]);
+      if (hw.names.mismatch.length && hw.info) notes.push(['', `The running sketch does not match the sketch on the Code page: ${hw.names.mismatch.map(esc).join(', ')} ${hw.names.mismatch.length > 1 ? 'are' : 'is'} not in it. Those values show as numbers or typed names. Paste the uploaded sketch on the Code page to name them.`]);
       const ch = Object.entries(hw.names.byName).filter(([, r]) => r.changed && r.changed.length);
       for (const [n, r] of ch) notes.push(['', `${esc(n)}: the sketch's names replace the typed ones (${r.changed.map(esc).join(', ')}).`]);
     }
@@ -1750,78 +1676,24 @@
   });
   hwRender();
 
-  // ------------------------------------------------------------------ guided tour
-  const TOUR = window.SandboxTour;
-  TOUR.mount({
-    SB, SG, store,
-    setPage, setDock,
-    setSource,
-    state: () => ({ page: app.page, src: app.tab, sim: !!app.sim && !app.dirty, dirty: app.dirty, live: !!app.live, dock: app.dock }),
-    setCode: text => { ta.value = text; ta.dispatchEvent(new Event('input')); },
-    runs: () => app.runs || 0,
-    run: () => { setPage(app.page === 'code' ? 'builder' : app.page); setSource('builder'); runMatch(); },
-    quick: () => { runFromPage(); },
-    statusText: () => (app._st || [''])[0],
-    status: (m, k) => setStatus(m, k),
-    board: mode => { if (mode === 'show') { BW.open = true; BW.min = false; } else if (mode === 'hide') { BW.open = false; } bwPlace(); bwSave(); },
-    addScriptRow: row => { app.script.push(row); saveScript(); renderScript(); },
-    tlRows: ids => tlRowsRect(ids),
-    zoomTo: (a, b, c) => { if (!app.sim) return; app.view = { t0: a * S, t1: b * S }; app.cursor = c * S; draw(); },
-    showCode: on => setBside(on),
-    // Simulate mode for the tour's track steps: the student flips the track and watches the program follow
-    live: (on, src) => { if (on) { const t = src || 'builder'; if (app.tab !== t) setSource(t); if (!app.live) startLive(); } else if (app.live) { stopLive(true); setStatus('Simulation stopped.'); } },
-    liveMotor: k => { if (!app.live) return false; const sim = app.live.sim; return !!valAt(sim.tl.sig[k], sim.now); },
-    liveStale: () => !!(app.live && app.live.src !== null && app.live.src !== ta.value),
-    boardShown: () => BW.open && !BW.min,
-    codeText: () => ta.value,
-    codeLineEl: n => gutter.querySelector(`.gl[data-l="${n}"]`),
-    revealLine: n => { if (!n) return; ta.scrollTop = Math.max(0, (n - 1) * LH - ta.clientHeight * 0.18); syncScroll(); },
-    runCode: () => { setPage('code'); setSource('code'); runMatch(); },
-    // put the diagram's sketch on the Code page without changing the page or the source
-    codeFromDiagram: () => {
-      const code = SB.fresh().code; if (ta.value === code) return;
-      if (ta.value.trim()) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
-      const prev = app.tab; loadSketch(code, null); if (prev !== 'code') setSource(prev);
-      setStatus('The tour copied the diagram\'s sketch to the Code page. Restore previous sketch, on the Code page, brings back the code that was there.', 'good');
-    },
-    // zoom the timeline on the first time input k turns on in the current run
-    zoomEdge: (k, before, after) => {
-      const sim = app.sim; if (!sim || app.dirty || app.live) return null;
-      const e = (sim.tl.inp[k] || []).find(x => x[1]); if (!e) return null;
-      app.view = { t0: Math.max(0, e[0] - before * S), t1: e[0] + after * S }; app.cursor = e[0]; draw(); return sim;
-    },
-    simRef: () => app.sim,
-    liveTrack: () => (app.live ? !!app.live.sim.buttons[1] : null),
-    setTrack: v => { if (app.live) app.live.sim.setTrack(!!v, 'user'); },
-    liveActive: mid => {
-      if (!app.live) return null;
-      const meta = SB.generated().meta[mid], sim = app.live.sim; if (!meta) return null;
-      const v = sim.stateNow ? sim.stateNow[meta.stateVar] : undefined;
-      return v === undefined ? null : meta.states[v];
-    },
-    learn: id => window.SandboxLearn.open(id),
-  });
-  $('#tourbtn').addEventListener('click', () => { if (TOUR.active()) TOUR.close(); else TOUR.resume(); });
 
   // ------------------------------------------------------------------ init
   const saved = store.get('src', null);
   const first = EX[0];
   ta.value = typeof saved === 'string' && saved.length > 8 ? saved : first.src;
   checkImport();
-  // The input script is shared and stored with the State Builder project. Bring an older code-only script across once.
-  app.script = SB.scriptRef();
-  const oldScript = store.get('script', null);
-  if (!app.script.length && Array.isArray(oldScript) && oldScript.length && !store.get('scriptMerged', false)) { app.script.push(...oldScript); SB.saveScript(); }
-  store.set('scriptMerged', true);
+  // The input script is stored on its own. Up to v0.5 it lived in the State Builder project: bring it across once.
+  if (!Array.isArray(app.script)) app.script = [];
+  if (!store.get('scriptFromBuilder', false)) {
+    const p = store.get('builder', null);
+    if (p && Array.isArray(p.script) && p.script.length && store.get('scriptMerged', false)) { app.script = JSON.parse(JSON.stringify(p.script)); store.set('script', app.script); }
+    store.set('scriptFromBuilder', true);
+  }
   renderCode(); renderInputs(); bwPlace(); renderScript(); renderGutter(); renderFindings(); renderStress(); draw();
   setDock(['timeline', 'findings', 'stress', 'serial', 'watch', 'script', 'hw'].includes(store.get('dock', 'timeline')) ? store.get('dock', 'timeline') : 'timeline');
-  // v0.3 kept the open tab under 'tab'; v0.4 stores the page and the source separately
-  const oldTab = store.get('tab', null);
-  const startPage = store.get('page', null) || (oldTab === 'code' ? 'code' : 'builder');
-  const startSrc = store.get('src2', null) || (startPage === 'code' ? 'code' : startPage === 'builder' ? 'builder' : (oldTab || 'builder'));
-  app.tab = startSrc;
-  setSource(startSrc);
-  setPage(startPage);
-  setTimeout(() => TOUR.boot(), 400);
-  setStatus(startSrc === 'builder' ? 'Build the robot logic as a state diagram, then press Quick Match to run it on the virtual board.' : 'Paste a sketch or pick an example, then press Quick Match (Ctrl+Enter).');
+  app.tab = 'code';
+  setPage(store.get('page', null) === 'sim' ? 'sim' : 'code');
+  setStatus('Paste a sketch or pick an example, then press Quick Match (Ctrl+Enter). Build a new program without code in the ME2110 State Builder.');
+  if (!pickUp() && location.hash === '#from-state-builder') setTimeout(pickUp, 300);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 })();
