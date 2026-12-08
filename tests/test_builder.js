@@ -35,4 +35,22 @@ for (const p of projects) {
   if (!round || G.generate(round).code !== g.code) { console.log('  DIAGRAM ROUND TRIP FAILED'); fail++; }
   console.log('  code lines', g.code.split('\n').length, 'embedded block lines', G.withDiagram(g.code, p).split('\n').length - g.code.split('\n').length);
 }
+// Edge conditions: 'rise' fires once per close and 'fall' once per open, however long the switch is held.
+for (const is of ['rise', 'fall']) {
+  const p = JSON.parse(JSON.stringify(G.EXAMPLES.find(e => e.name === 'Count switch presses')));
+  p.machines = [p.machines[0]];
+  p.machines[0].trans[0].conds = [{ k: 'button', n: 2, is }];
+  p.machines[0].trans[1].conds = [];
+  p.script = [{ ref: 'match', t: 2, input: 'B2', action: 'pulse', dur: 200 }, { ref: 'match', t: 4, input: 'B2', action: 'pulse', dur: 200 },
+    { ref: 'match', t: 6, input: 'B2', action: 'pulse', dur: 200 }, { ref: 'match', t: 10, input: 'B2', action: 'pulse', dur: 5000 }];
+  const g = G.generate(p);
+  const need = is === 'rise' ? 'button2 == 1 && button2Before == 0' : 'button2 == 0 && button2Before == 1';
+  if (!g.code.includes(need) || !g.code.includes('button2Before = button2;')) { console.log('  EDGE CODE MISSING', is); fail++; continue; }
+  const c = compile(g.code), M = C.standardMatch(1), sim = new Sim(c, { pot: 512, buttons: {} });
+  sim.scheduleMatches(M, 0); sim.loadScript(p.script, M); sim.runUntil(45 * S);
+  const n = sim.prog.globals().presses;
+  console.log(`\n===== switch 2 ${is === 'rise' ? 'just closed' : 'just opened'}: ${n} counted for 4 presses, one held 5 s`);
+  if (n !== 4 || sim.error) { console.log('  EDGE COUNT WRONG', n, sim.error && sim.error.message); fail++; }
+  if (G.descTrans ? !/just (closed|opened)/.test(G.descTrans(p, p.machines[0].trans[0])) : false) { console.log('  EDGE LABEL WRONG'); fail++; }
+}
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');

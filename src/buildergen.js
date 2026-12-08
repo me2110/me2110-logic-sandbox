@@ -252,12 +252,15 @@
   }
   const ascii = t => String(t).replace(/÷/g, '/').replace(/×/g, '*').replace(/−/g, '-');
   const dynSpeed = a => a.k === 'motor' && a.spdFrom && a.spdFrom !== 'num';
-  const held = c => +c.ms > 0 ? ` for ${Math.round(+c.ms)} ms` : '';
+  const held = c => +c.ms > 0 && !isEdge(c) ? ` for ${Math.round(+c.ms)} ms` : '';
+  // a switch condition can also fire on a change: 'rise' is the pass it closes, 'fall' the pass it opens
+  const isEdge = c => c.is === 'rise' || c.is === 'fall';
+  const swState = c => c.is === 'rise' ? 'just closed' : c.is === 'fall' ? 'just opened' : c.is;
   function descCond(p, c) {
     switch (c.k) {
       case 'time': return `after ${fmtSec(c.sec)}`;
-      case 'track': return `track ${c.is}${held(c)}`;
-      case 'button': return `switch ${c.n} ${c.is}${held(c)}`;
+      case 'track': return `track ${swState(c)}${held(c)}`;
+      case 'button': return `switch ${c.n} ${swState(c)}${held(c)}`;
       case 'sensor': { const S = SENS[c.s]; if (c.vv) { const v = varById(p, c.vv); return `${S.v} ${c.op} ${v ? v.name : '?'}`; } return `${S.v} ${c.op} ${c.val}${S.unit && S.unit !== 'counts' ? ' ' + S.unit : ''}`; }
       case 'var': { const v = varById(p, c.v); if (!v) return '(missing variable)'; return v.type === 'bool' ? `${v.name} is ${c.val ? 'true' : 'false'}` : `${v.name} ${c.op} ${c.val}`; }
       case 'machine': { const m = machineById(p, c.m), s = stateById(m, c.st); if (!m || !s) return '(missing machine)'; return `${Mn(m)} ${c.is === 'in' ? 'is in' : 'is not in'} ${Sn(s)}`; }
@@ -280,12 +283,12 @@
 
   // ------------------------------------------------------------------ usage scan
   function usage(p) {
-    const u = { track: false, buttons: new Set(), sensors: new Set(), time: new Set(), held: new Set() };
+    const u = { track: false, buttons: new Set(), sensors: new Set(), time: new Set(), held: new Set(), edge: new Set() };
     const touchVal = k => { if (SENS[k]) u.sensors.add(k); };
     for (const m of p.machines) {
       for (const t of m.trans) for (const c of t.conds) {
-        if (c.k === 'track') { u.track = true; if (+c.ms > 0) u.held.add('track'); }
-        if (c.k === 'button') { u.buttons.add(+c.n); if (+c.ms > 0) u.held.add('b' + c.n); }
+        if (c.k === 'track') { u.track = true; if (isEdge(c)) u.edge.add('track'); else if (+c.ms > 0) u.held.add('track'); }
+        if (c.k === 'button') { u.buttons.add(+c.n); if (isEdge(c)) u.edge.add('b' + c.n); else if (+c.ms > 0) u.held.add('b' + c.n); }
         if (c.k === 'sensor') u.sensors.add(c.s);
         if (c.k === 'time') u.time.add(m.id);
       }
@@ -401,10 +404,14 @@
     // each input: declarations [code, comment] and the lines that read it in loop()
     const inputs = [];
     const digitalIn = (v, label, read, key) => {
-      if (!u.held.has(key)) return { decl: [[`int ${v} = 0;`, `${label}: 1 = closed, 0 = open`]], read: [`${v} = ${read};`] };
+      const edge = u.edge.has(key);
+      const decl = [[`int ${v} = 0;`, `${label}: 1 = closed, 0 = open`]];
+      if (edge) decl.push([`int ${v}Before = 0;`, `${label} on the previous pass, to catch the change`]);
+      const keep = edge ? [`${v}Before = ${v};`] : [];
+      if (!u.held.has(key)) return { decl, read: [...keep, `${v} = ${read};`], init: edge ? [`${v} = ${read};`] : [] };
       const nv = 'new' + v[0].toUpperCase() + v.slice(1);
-      return { decl: [[`int ${v} = 0;`, `${label}: 1 = closed, 0 = open`], [`unsigned long ${v}Changed = 0;`, `millis() when ${label} last opened or closed`]],
-        read: [`int ${nv} = ${read};`, `if (${nv} != ${v}) ${v}Changed = millis();`, `${v} = ${nv};`] };
+      decl.push([`unsigned long ${v}Changed = 0;`, `millis() when ${label} last opened or closed`]);
+      return { decl, read: [...keep, `int ${nv} = ${read};`, `if (${nv} != ${v}) ${v}Changed = millis();`, `${v} = ${nv};`], init: edge ? [`${v} = ${read};`] : [] };
     };
     if (u.track) inputs.push(digitalIn('track', 'track circuit', 'robot.trackCircuit()', 'track'));
     for (const n of [...u.buttons].sort((a, b) => a - b)) inputs.push(digitalIn('button' + n, 'switch ' + n, `robot.readButton(${n})`, 'b' + n));
@@ -565,6 +572,7 @@
     if (u.sensors.has('enc')) { C('  attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);', 'encoder channel A', 'in', 66); C('  attachInterrupt(digitalPinToInterrupt(3), encHandler, CHANGE);', 'encoder channel B', 'in', 66); }
     if (p.settings.debounceOn !== false && +p.settings.debounce > 0) C(`  robot.debounceInputs(${Math.round(+p.settings.debounce)});`, `a switch must hold steady ${Math.round(+p.settings.debounce)} ms to count`, 'p', 38);
     if (p.settings.compMode) C('  robot.competitionMode(true);', 'outputs run only while the track is closed', 'p', 38);
+    for (const r of inputs) for (const l of r.init || []) C('  ' + l, 'start from the current reading, so a switch already closed is not a change', 'in', 38);
     if (p.settings.telemetry !== false) {   // on unless turned off in ⚙ settings
       C('  robot.telemetry(true);', 'the Logic Sandbox Hardware view can stream this robot', 'p', 38);
       for (const m of p.machines) if (m.states.length) C(`  robot.watch("${names[m.id].stateVar}", ${names[m.id].stateVar});`, `${m.name} state, live in the Hardware view`, 'm:' + m.id, 38);
@@ -602,11 +610,17 @@
     if (t.join === 'or' && parts.length > 1) return parts.map(x => x.includes('&&') ? `(${x})` : x).join(' || ');
     return parts.join(' && ');
   }
+  function swCode(v, c) {
+    if (c.is === 'rise') return `${v} == 1 && ${v}Before == 0`;
+    if (c.is === 'fall') return `${v} == 0 && ${v}Before == 1`;
+    const e = `${v} == ${c.is === 'open' ? 0 : 1}`;
+    return +c.ms > 0 ? `${e} && millis() - ${v}Changed >= ${Math.round(+c.ms)}` : e;
+  }
   function condCode(p, c, names) {
     switch (c.k) {
       case 'time': return `timeInState >= ${Math.max(0, Math.round(+c.sec * 1000))}`;
-      case 'track': return +c.ms > 0 ? `track == ${c.is === 'open' ? 0 : 1} && millis() - trackChanged >= ${Math.round(+c.ms)}` : `track == ${c.is === 'open' ? 0 : 1}`;
-      case 'button': return +c.ms > 0 ? `button${c.n} == ${c.is === 'open' ? 0 : 1} && millis() - button${c.n}Changed >= ${Math.round(+c.ms)}` : `button${c.n} == ${c.is === 'open' ? 0 : 1}`;
+      case 'track': return swCode('track', c);
+      case 'button': return swCode('button' + c.n, c);
       case 'sensor': { const S = SENS[c.s], vv = c.vv && varById(p, c.vv), e = `${S.v} ${c.op} ${vv ? vv.name : Math.round(+c.val || 0)}`; return S.guard ? (c.s === 'lidar' ? `${S.v} >= 0 && ${S.v} < 8190 && ${e}` : `${S.v} >= 0 && ${e}`) : e; }
       case 'var': { const v = varById(p, c.v); if (!v) return 'false'; return v.type === 'bool' ? `${v.name} == ${c.val ? 'true' : 'false'}` : `${v.name} ${c.op} ${Math.round(+c.val || 0)}`; }
       case 'machine': { const m = machineById(p, c.m), s = stateById(m, c.st); if (!m || !s) return 'false'; return `${names[m.id].stateVar} ${c.is === 'in' ? '==' : '!='} ${names[m.id].member(s)}`; }

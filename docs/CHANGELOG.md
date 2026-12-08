@@ -2,6 +2,9 @@
 
 ## v0.5 preview (December 2026)
 
+### State Builder: switch edges
+- Switch and Track conditions add **just closed (rising edge)** and **just opened (falling edge)**. Each is true for one pass of loop(), the moment the switch changes, so holding a switch closed fires once. The generated code keeps the previous reading (`button2Before`) and starts it from the current reading in `setup()`, so a switch already closed at power on is not a change.
+
 ### Hardware: a real Teensy, live
 - Hardware tab on the Analysis page. With me2110 library v1.2.0 and `robot.telemetry(true)`, a running Teensy streams over USB (Web Serial, Chrome or Edge): commanded outputs, the competition gate, the track, the inputs the sketch read, the encoder, and variables named with `robot.watch()`.
 - The board, timeline, Serial Monitor, Variables panel and State Builder diagram follow the real robot. Enum states show by name from the sketch on the page, or from names typed or pasted in the Hardware tab.

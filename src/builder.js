@@ -562,8 +562,12 @@
     if (k === 'time') put(f, 'after', numIn(c.sec, (v, h) => upd(() => c.sec = Math.max(0, v), { hist: h }), { step: 0.1, min: 0, w: 74, label: 'Seconds' }), 's in this state');
     else if (k === 'track' || k === 'button') {
       if (k === 'track') put(f, 'track is'); else put(f, select([2, 3, 4, 5, 6, 7, 8, 9].map(n => [n, 'switch ' + n]), c.n, v => upd(() => c.n = +v), { class: 'bsel narrow' , 'aria-label': 'Switch' }), 'is');
-      put(f, select([['closed', 'closed'], ['open', 'open']], c.is, v => upd(() => c.is = v), { class: 'bsel narrow' , 'aria-label': 'Closed or open' }),
-        'for at least', numIn(c.ms || 0, (v, h) => upd(() => c.ms = Math.max(0, Math.round(v)), { hist: h }), { min: 0, step: 10, w: 72, label: 'Held for ms' }), el('span', { class: 'bunit' }, 'ms'),
+      const edge = c.is === 'rise' || c.is === 'fall';
+      put(f, select([['closed', 'closed'], ['open', 'open'], ['rise', 'just closed (rising edge)'], ['fall', 'just opened (falling edge)']], c.is, v => upd(() => { c.is = v; if (v === 'rise' || v === 'fall') delete c.ms; }, { insp: true }), { class: 'bsel' , 'aria-label': 'Closed, open, or the moment it changes' }));
+      if (edge) put(f, el('div', { class: 'bhint' }, c.is === 'rise'
+        ? 'True for one pass of loop(), the moment it changes from open to closed. Holding it closed does not fire again: it must open and close again.'
+        : 'True for one pass of loop(), the moment it changes from closed to open. Holding it open does not fire again: it must close and open again.'));
+      else put(f, 'for at least', numIn(c.ms || 0, (v, h) => upd(() => c.ms = Math.max(0, Math.round(v)), { hist: h }), { min: 0, step: 10, w: 72, label: 'Held for ms' }), el('span', { class: 'bunit' }, 'ms'),
         el('div', { class: 'bhint' }, +c.ms > 0 ? `True once it has stayed ${c.is} for ${c.ms} ms without changing. Short bumps do not count.` : '0 ms: true the moment it reads ' + c.is + '. Set a time to ignore short bumps.'));
     }
     else if (G.SENS[k]) {
