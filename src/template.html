@@ -1104,6 +1104,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 .btn.sblink:hover { background: #f5bd22; }
 .btn.sblink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sblink .ic.ext { width: 14px; height: 14px; }
+.dtools .tbtn.figbtn { height: 30px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -1157,7 +1158,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button class="dtab" data-dock="hw" role="tab">Hardware <span class="hwdot" id="hwdot" aria-hidden="true"></span></button>
     </div>
     <div class="grow"></div>
-    <div class="dtools" data-for="timeline"><button id="tlsvgbtn" class="btn small" title="Save this timeline as a page for a report (SVG, landscape 11 x 8.5 in): the rows and the time range on screen">Export SVG</button><button id="tltablebtn" class="btn small" aria-pressed="false" title="Show the timeline as a table of events">Table</button><span class="vsep"></span><button id="zoommatch" class="btn small" title="Zoom to the match">Match</button><button id="zoomfit" class="btn small" title="Zoom to the whole run">Fit</button><button id="zoomin" class="btn small" aria-label="Zoom in">+</button><button id="zoomout" class="btn small" aria-label="Zoom out">−</button></div>
+    <div class="dtools" data-for="timeline"><button id="tlsvgbtn" class="tbtn figbtn" title="Preview this run as a report figure and save it as an SVG page: the rows and the time range on screen"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM7 12v2h3v-2zm0 4v2h3v-2zm5-4v2h5v-2zm0 4v2h5v-2z"/></svg>Report figure</button><button id="tltablebtn" class="btn small" aria-pressed="false" title="Show the timeline as a table of events">Table</button><span class="vsep"></span><button id="zoommatch" class="btn small" title="Zoom to the match">Match</button><button id="zoomfit" class="btn small" title="Zoom to the whole run">Fit</button><button id="zoomin" class="btn small" aria-label="Zoom in">+</button><button id="zoomout" class="btn small" aria-label="Zoom out">−</button></div>
   </div>
   <div class="dockbody">
     <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200" tabindex="0" role="slider" aria-label="Timeline cursor" aria-describedby="tlkbhelp"></canvas><div id="tlscroll" class="tlscroll"><div class="tltrack" id="tltrack"><div id="tlthumb" class="tlthumb" tabindex="0" role="scrollbar" aria-controls="timeline" aria-orientation="horizontal" aria-label="Timeline scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><span id="tlkbhelp" class="sr-only">Left and right arrow keys jump to the previous or next change. Page Up and Page Down move one second. Home and End go to the start and end of the run. The Table button lists every change as text.</span><div id="tltable" class="tltable" hidden></div><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see what changed and which line did it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div>
@@ -1273,7 +1274,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <li>A commanded output that does not move the robot, with the gate open, points to wiring, power or the mechanism rather than the code.</li>
   </ul>
 <h3>Report figures</h3>
-  <p><b>Export SVG</b>, above the Analysis timeline, saves the run as a landscape 11 x 8.5 in page for a report. It shows the rows and time range on screen, so check the variables to plot in the Variables tab and zoom first. Time counts from the match start. Every color has a pattern or line style too, so the page reads in black and white.</p>
+  <p><b>Report figure</b>, above the Analysis timeline, saves the run as a landscape 11 x 8.5 in page for a report. It shows the rows and time range on screen, so check the variables to plot in the Variables tab and zoom first. Time counts from the match start. Every color has a pattern or line style too, so the page reads in black and white.</p>
 <h3>Learn</h3>
   <p><b>Learn</b> in the top bar opens a reference window that can be moved, resized and minimized like the board. <b>Library</b> covers every me2110 function and the Arduino basics used with it. <b>Concepts</b> covers loop timing, state machines, edge detection, debouncing, smoothing, hysteresis and timeouts. Each page has a live demo, notes on what to watch for, an example sketch that opens on the Code page, and for concepts a pattern that opens in the State Builder app.</p>
   <h3>What is simulated</h3>

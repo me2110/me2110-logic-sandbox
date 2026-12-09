@@ -21,7 +21,7 @@ The **?** button in the top bar explains every part of the screen. The guided to
 - **Findings:** compile errors with suggestions, common logic mistakes, lines that never ran, and code the Arduino IDE will refuse to compile.
 - **Stress tests:** the same sketch under bad conditions, such as contact bounce, a track dropout, an unplugged range sensor and a second match without a reset.
 - **Live mode:** run in real time and flip switches, move sliders and open the track by hand.
-- **Export SVG:** save the Analysis timeline of a run as a landscape 8.5 x 11 in page for a report, with the rows and time range on screen. It reads in black and white.
+- **Report figure:** preview and save the Analysis timeline of a run as a landscape 8.5 x 11 in page for a report, with the rows and time range on screen. It reads in black and white.
 - **Hardware:** with library v1.2.0 and `robot.telemetry(true)`, watch a real Teensy on the same board and timeline (Chrome or Edge). State Builder sketches include the telemetry lines.
 - **Accessibility:** built to WCAG 2.1 AA with full keyboard use, screen reader labels and a text table of the timeline. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 

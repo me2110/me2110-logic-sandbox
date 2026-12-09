@@ -3,7 +3,7 @@
 ## v0.6 preview (December 2026)
 
 ### Export a run for a report
-- **Export SVG** above the Analysis timeline previews and saves the run as a landscape 11 x 8.5 in SVG page: the rows on screen (including plotted variables and states) over the time range on screen, with time counted from the match start, and a key. **Crop to the figure** (on by default) trims the empty page around it. Patterns and line styles back up the colors for black and white prints.
+- **Report figure** above the Analysis timeline previews and saves the run as a landscape 11 x 8.5 in SVG page: the rows on screen (including plotted variables and states) over the time range on screen, with time counted from the match start, and a key. **Crop to the figure** (on by default) trims the empty page around it. Patterns and line styles back up the colors for black and white prints.
 
 ### Address
 - The sandbox now opens at [me2110.github.io/me2110-logic-sandbox](https://me2110.github.io/me2110-logic-sandbox/), from `index.html`. `dist/logic-sandbox.html` stays as a copy so old links keep working.
