@@ -1122,20 +1122,29 @@
   const REPORT_TITLE = () => { const m = /^\s*\/\/\s*(.{3,60})$/m.exec(ta.value.split('\n').slice(0, 4).join('\n')); return m ? m[1].trim() : 'Robot sketch'; };
   // ------------------------------------------------------------------ report figure of a run
   // The rows and time range on screen, on a landscape page. Time counts from the match start in view.
-  $('#tlsvgbtn').addEventListener('click', () => {
-    const sim = app.sim;
+  // sim: the run to draw. On the Timeline tab it is the run on screen, in the time range on screen.
+  // From the Hardware tab it is the Teensy's recording: the zoom on screen when the timeline shows it,
+  // otherwise the whole recording.
+  function exportRun(sim) {
     if (!sim) { setStatus('Run a match first. Report figure saves the timeline of a run.', 'warn'); return; }
-    buildRows();
-    const t0 = app.view.t0, t1 = Math.min(app.view.t1, Math.max(sim.now, app.view.t0 + S));
+    const onScreen = sim === app.sim;
+    const keep = app.sim; app.sim = sim; buildRows(); const rws = rows.slice(); app.sim = keep; buildRows();
+    const t0 = onScreen ? app.view.t0 : 0, t1 = onScreen ? Math.min(app.view.t1, Math.max(sim.now, app.view.t0 + S)) : Math.max(sim.now, S);
     const ms = sim.tl.matches || [], m = ms.find(x => x.end >= t0 && x.start <= t1) || ms[0];
-    const kind = sim.hw ? 'Robot run, recorded from a Teensy' : app.viewing ? `Simulated: stress test "${app.viewing}"` : app.fromLive ? 'Simulated: live run' : 'Simulated: Quick Match';
-    const title = REPORT_TITLE();
+    const kind = sim.hw ? `Robot run, recorded from a Teensy (sketch built ${fmtBuild(sim.hello.built)})` : app.viewing ? `Simulated: stress test "${app.viewing}"` : app.fromLive ? 'Simulated: live run' : 'Simulated: Quick Match';
+    // a Teensy recording takes its title from the Code page only when that sketch is the one running
+    const title = sim.hw && hw.names && hw.names.mismatch && hw.names.mismatch.length ? 'Robot run' : REPORT_TITLE();
     const slug = (title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot') + '-run';
     window.SandboxReport.preview({
-      title: 'Report figure: run timeline', sub: `${rows.filter(r => !r.sep && r.kind !== 'loops').length} rows, ${((t1 - t0) / S).toFixed(1)} s shown`, name: slug, orient: 'landscape',
-      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
+      title: 'Report figure: run timeline', sub: `${rws.filter(r => !r.sep && r.kind !== 'loops').length} rows, ${((t1 - t0) / S).toFixed(1)} s shown`, name: slug, orient: 'landscape',
+      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows: rws, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
       onSave: f => setStatus(`Saved ${f}. Insert it in a report as a picture.`, 'good'),
     });
+  }
+  $('#tlsvgbtn').addEventListener('click', () => exportRun(app.sim));
+  $('#hwfig').addEventListener('click', () => {
+    if (!hw.session) { setStatus('Connect a Teensy first. Report figure on this tab saves the recording of the robot.', 'warn'); return; }
+    exportRun(hw.session);
   });
   $('#zoomfit').addEventListener('click', () => { if (app.sim) { app.view = { t0: 0, t1: Math.max(app.sim.now, 5 * S) }; draw(); } });
   $('#zoommatch').addEventListener('click', () => { if (app.sim && app.sim.tl.matches.length) { const m = app.sim.tl.matches[app.sim.tl.matches.length - 1]; app.view = { t0: Math.max(0, m.start - 0.5 * S), t1: m.end + 1 * S }; draw(); } });

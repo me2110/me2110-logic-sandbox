@@ -1104,7 +1104,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 .btn.sblink:hover { background: #f5bd22; }
 .btn.sblink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sblink .ic.ext { width: 14px; height: 14px; }
-.dtools .tbtn.figbtn { height: 30px; font-size: 13px; }
+.dtools .tbtn.figbtn, .hwbar .tbtn.figbtn { height: 30px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -1171,6 +1171,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
       <div class="hwbar">
         <button id="hwconnect" class="btn primary">Connect Teensy</button>
         <button id="hwshow" class="btn" hidden>Show live data</button>
+        <button id="hwfig" class="tbtn figbtn" title="Preview the Teensy's recording as a report figure and save it as an SVG page"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM7 12v2h3v-2zm0 4v2h3v-2zm5-4v2h5v-2zm0 4v2h5v-2z"/></svg>Report figure</button>
         <button id="hwraw" class="btn" hidden title="Download the frames and text received from the Teensy, for a bug report">Save raw data</button>
         <span id="hwstatus" class="hwstatus" role="status" aria-live="polite">Not connected</span>
       </div>
@@ -1274,7 +1275,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <li>A commanded output that does not move the robot, with the gate open, points to wiring, power or the mechanism rather than the code.</li>
   </ul>
 <h3>Report figures</h3>
-  <p><b>Report figure</b>, above the Analysis timeline, saves the run as a landscape 11 x 8.5 in page for a report. It shows the rows and time range on screen, so check the variables to plot in the Variables tab and zoom first. Time counts from the match start. Every color has a pattern or line style too, so the page reads in black and white.</p>
+  <p><b>Report figure</b>, above the Analysis timeline, saves the run as a landscape 11 x 8.5 in page for a report. It shows the rows and time range on screen, so check the variables to plot in the Variables tab and zoom first. The Hardware tab has its own <b>Report figure</b> for a run recorded from a Teensy. Time counts from the match start. Every color has a pattern or line style too, so the page reads in black and white.</p>
 <h3>Learn</h3>
   <p><b>Learn</b> in the top bar opens a reference window that can be moved, resized and minimized like the board. <b>Library</b> covers every me2110 function and the Arduino basics used with it. <b>Concepts</b> covers loop timing, state machines, edge detection, debouncing, smoothing, hysteresis and timeouts. Each page has a live demo, notes on what to watch for, an example sketch that opens on the Code page, and for concepts a pattern that opens in the State Builder app.</p>
   <h3>What is simulated</h3>
