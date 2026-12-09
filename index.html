@@ -8720,7 +8720,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     const kind = sim.hw ? `Robot run, recorded from a Teensy (sketch built ${fmtBuild(sim.hello.built)})` : app.viewing ? `Simulated: stress test "${app.viewing}"` : app.fromLive ? 'Simulated: live run' : 'Simulated: Quick Match';
     // a Teensy recording takes its title from the Code page only when that sketch is the one running
     const title = sim.hw && hw.names && hw.names.mismatch && hw.names.mismatch.length ? 'Robot run' : REPORT_TITLE();
-    const slug = (title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot') + '-run';
+    const slug = (title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot').replace(/(-run)?$/, '-run');
     window.SandboxReport.preview({
       title: 'Report figure: run timeline', sub: `${rws.filter(r => !r.sep && r.kind !== 'loops').length} rows, ${((t1 - t0) / S).toFixed(1)} s shown`, name: slug, orient: 'landscape',
       render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows: rws, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
