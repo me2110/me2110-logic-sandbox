@@ -1172,6 +1172,8 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
         <button id="hwconnect" class="btn primary">Connect Teensy</button>
         <button id="hwshow" class="btn" hidden>Show live data</button>
         <button id="hwfig" class="tbtn figbtn" title="Preview the Teensy's recording as a report figure and save it as an SVG page"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM7 12v2h3v-2zm0 4v2h3v-2zm5-4v2h5v-2zm0 4v2h5v-2z"/></svg>Report figure</button>
+        <button id="hwopen" class="btn" title="Open a log from the Teensy's SD card (RUN_0001.TXT) or a saved raw data file">Open SD log</button>
+        <input id="hwfile" type="file" accept=".txt,.TXT,text/plain" hidden>
         <button id="hwraw" class="btn" hidden title="Download the frames and text received from the Teensy, for a bug report">Save raw data</button>
         <span id="hwstatus" class="hwstatus" role="status" aria-live="polite">Not connected</span>
       </div>
@@ -1185,6 +1187,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
           <li>Press <b>Connect Teensy</b> and pick the Teensy once. After each upload the sandbox reconnects on its own.</li>
           <li>The board, timeline and Serial Monitor follow the robot. Names for enum states come from the sketch on the Code page, or can be typed here.</li>
         </ol>
+        <p><b>SD card logs.</b> With me2110 v1.3.0 or later and a microSD card in the Teensy's slot at power-up, every session is saved to the card as RUN_0001.TXT, RUN_0002.TXT and so on, with or without a computer attached. Move the card to a computer and press <b>Open SD log</b>. The run shows on the timeline exactly as a USB recording does. Opening a log works in any browser.</p>
         <p>Works in Chrome and Edge on a computer. Telemetry shows what the code commanded and what it read. A motor that is commanded on with the gate open but does not turn points to wiring, power or the mechanism.</p>
       </details>
     </div>
@@ -1237,7 +1240,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button id="tracktog" class="btn small" style="display:none">Toggle track</button>
     <span class="grow"></span>
     <span id="inputnote" class="snote"></span>
-    <div class="bwhw"><span>Showing the Teensy. Inputs come from the robot. Power cycle the Teensy to reset it.</span><span class="grow"></span><button id="bwsim" class="btn small" title="Run a Quick Match on the simulator. The Teensy stays connected: Show live data on the Hardware tab returns to it.">Back to simulator</button></div>
+    <div class="bwhw"><span id="bwhwtxt">Showing the Teensy. Inputs come from the robot. Power cycle the Teensy to reset it.</span><span class="grow"></span><button id="bwsim" class="btn small" title="Run a Quick Match on the simulator. The Teensy stays connected: Show live data on the Hardware tab returns to it.">Back to simulator</button></div>
   </div>
   </div>
   <div class="bwgrip" id="bwgrip" title="Drag to resize" aria-hidden="true"></div>

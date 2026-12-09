@@ -1435,7 +1435,7 @@
       const flags = sr.filter(r => r.status === 'flag' || r.status === 'error').length, pass = sr.filter(r => r.status === 'pass').length;
       const parts = [];
       if (st.sim && st.sim.hw) {
-        box.innerHTML = '<div class="fshead"><b>Showing the Teensy</b> <span>Live data over USB. Quick Match runs the simulator again.</span><span class="grow"></span><button class="btn small fsopen">Open Analysis</button></div>';
+        box.innerHTML = (hw.session && hw.session.offline) ? `<div class="fshead"><b>Showing ${esc(hw.session.fileName)}</b> <span>Recorded on the SD card. Quick Match runs the simulator again.</span><span class="grow"></span><button class="btn small fsopen">Open Analysis</button></div>` : '<div class="fshead"><b>Showing the Teensy</b> <span>Live data over USB. Quick Match runs the simulator again.</span><span class="grow"></span><button class="btn small fsopen">Open Analysis</button></div>';
         box.querySelector('.fsopen').addEventListener('click', () => { setPage('sim'); setDock('hw'); });
         continue;
       }
@@ -1539,6 +1539,8 @@
       if (!hw.raf) hw.raf = requestAnimationFrame(hwFrame);
     }
     document.body.classList.toggle('ishw', on && !!hw.session);
+    const off = !!(hw.session && hw.session.offline);
+    $('#bwhwtxt').textContent = off ? `Showing ${hw.session.fileName}, recorded on the Teensy's SD card. Drag the timeline cursor to step through the run.` : 'Showing the Teensy. Inputs come from the robot. Power cycle the Teensy to reset it.';
     boardReadOnly(on && !!hw.session);
     hwRender();
   }
@@ -1546,10 +1548,11 @@
     hw.raf = 0;
     if (!hw.follow) return;
     if (app.sim !== hw.session) { hwFollow(false); return; }   // a simulation took the display
+    const s = hw.session;
+    if (s.offline) { draw(); hwHealth(); return; }              // a file: drawn once, nothing to follow
     hw.raf = requestAnimationFrame(hwFrame);
     if (ts - hw.lastDraw < 50) return;                          // about 20 redraws a second
     hw.lastDraw = ts;
-    const s = hw.session;
     s.tick();
     app.cursor = s.now;
     const span = Math.max(20 * S, Math.min(app.view.t1 - app.view.t0, 60 * S));
@@ -1583,6 +1586,26 @@
     await L.connect();
   });
   $('#hwshow').addEventListener('click', () => { hwFollow(true); setPage('sim'); });
+  // SD card log or saved raw data: the same parser and timeline as a live Teensy
+  $('#hwopen').addEventListener('click', () => {
+    if (hw.link && hw.link.state !== 'idle') { setStatus('Disconnect the Teensy first, then open the SD log.', 'warn'); return; }
+    $('#hwfile').value = ''; $('#hwfile').click();
+  });
+  $('#hwfile').addEventListener('change', async () => {
+    const file = $('#hwfile').files[0]; if (!file) return;
+    let res;
+    try { res = TMX.parseLog(new Uint8Array(await file.arrayBuffer()), file.name); }
+    catch (e) { setStatus(`Could not read ${file.name}: ${e.message}`, 'bad'); return; }
+    if (!res.sessions.length) { setStatus(`${file.name} holds no telemetry frames. Pick a RUN file from the Teensy's SD card, or a file from Save raw data.`, 'bad'); return; }
+    // one file per power-up, so normally one session; a raw data file can hold several
+    const sess = res.sessions.reduce((a, b) => b.now > a.now ? b : a);
+    hw.session = sess;
+    hwFollow(true); setPage('sim'); setDock('timeline');
+    app.cursor = 0; app.view = { t0: 0, t1: Math.max(sess.now, 5 * S) };
+    draw();
+    const more = res.sessions.length > 1 ? ` The file holds ${res.sessions.length} power-ups; showing the longest.` : '';
+    setStatus(`Opened ${file.name}: ${(sess.now / S).toFixed(1)} s, ${sess.tl.matches.length} track closure${sess.tl.matches.length === 1 ? '' : 's'}.${more}`, 'good');
+  });
   $('#hwraw').addEventListener('click', () => {
     if (!hw.link) return;
     const a = document.createElement('a'), d = new Date(), p = n => String(n).padStart(2, '0');
@@ -1604,9 +1627,10 @@
       unsupported: 'This browser cannot open USB serial ports',
       cancelled: 'No Teensy picked', opening: 'Opening the port…', connected: 'Connected. Waiting for the sketch…', reconnected: 'Reconnected. Waiting for the sketch…',
       waiting: 'Connected. Waiting for the sketch…', nohello: 'Connected. No telemetry from this sketch',
+      file: sess ? `Opened ${sess.fileName} · sketch built ${fmtBuild(sess.hello.built)} · library ${sess.hello.lib}` : '',
       streaming: sess ? `Streaming · sketch built ${fmtBuild(sess.hello.built)} · library ${sess.hello.lib}` : 'Streaming',
       busy: 'The port is in use', lost: 'Connection lost', protocol: 'Protocol mismatch',
-    }[st] || st;
+    }[sess && sess.offline && !conn ? 'file' : st] || st;
     $('#hwstatus').textContent = txt;
     const live = st === 'streaming' && !!sess, waiting = ['opening', 'connected', 'reconnected', 'waiting', 'nohello', 'lost'].includes(st);
     $('#hwchip').querySelector('.hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : 'off');
@@ -1634,6 +1658,15 @@
     const sess = hw.session, box = $('#hwhealth');
     if (!sess) { box.innerHTML = ''; return; }
     if (sess.textOnly) { const html = `<span>Serial text only</span><span>Run time <b>${(sess.now / S).toFixed(1)} s</b></span>`; if (box._h !== html) { box._h = html; box.innerHTML = html; } return; }
+    if (sess.offline) {
+      const sd = sess.sd && sess.sd.summary, h = sess.health;
+      const parts = [`Build <b>${esc(fmtBuild(sess.hello.built))}</b>`, `Length <b>${(sess.now / S).toFixed(1)} s</b>`, `Dropped <b>${h.dropped}</b>`];
+      if (sd) parts.push(`Longest card write <b>${sd.maxWriteUs} µs</b>`, `Buffer overruns <b>${sd.overruns}</b>`, `Longest gap between library calls <b>${sd.maxGapMs} ms</b>`);
+      if (sess.sd && sess.sd.full) parts.push('<span class="bad">The log file filled up before power-off</span>');
+      const html = parts.map(x => `<span>${x}</span>`).join('');
+      if (box._h !== html) { box._h = html; box.innerHTML = html; }
+      return;
+    }
     const h = sess.health, quiet = (performance.now() - h.lastFrameAt) / 1000, streaming = hw.status === 'streaming';
     const blocked = streaming && quiet > 1;
     const parts = [

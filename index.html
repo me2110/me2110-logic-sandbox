@@ -1172,6 +1172,8 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
         <button id="hwconnect" class="btn primary">Connect Teensy</button>
         <button id="hwshow" class="btn" hidden>Show live data</button>
         <button id="hwfig" class="tbtn figbtn" title="Preview the Teensy's recording as a report figure and save it as an SVG page"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM7 12v2h3v-2zm0 4v2h3v-2zm5-4v2h5v-2zm0 4v2h5v-2z"/></svg>Report figure</button>
+        <button id="hwopen" class="btn" title="Open a log from the Teensy's SD card (RUN_0001.TXT) or a saved raw data file">Open SD log</button>
+        <input id="hwfile" type="file" accept=".txt,.TXT,text/plain" hidden>
         <button id="hwraw" class="btn" hidden title="Download the frames and text received from the Teensy, for a bug report">Save raw data</button>
         <span id="hwstatus" class="hwstatus" role="status" aria-live="polite">Not connected</span>
       </div>
@@ -1185,6 +1187,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
           <li>Press <b>Connect Teensy</b> and pick the Teensy once. After each upload the sandbox reconnects on its own.</li>
           <li>The board, timeline and Serial Monitor follow the robot. Names for enum states come from the sketch on the Code page, or can be typed here.</li>
         </ol>
+        <p><b>SD card logs.</b> With me2110 v1.3.0 or later and a microSD card in the Teensy's slot at power-up, every session is saved to the card as RUN_0001.TXT, RUN_0002.TXT and so on, with or without a computer attached. Move the card to a computer and press <b>Open SD log</b>. The run shows on the timeline exactly as a USB recording does. Opening a log works in any browser.</p>
         <p>Works in Chrome and Edge on a computer. Telemetry shows what the code commanded and what it read. A motor that is commanded on with the gate open but does not turn points to wiring, power or the mechanism.</p>
       </details>
     </div>
@@ -1237,7 +1240,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button id="tracktog" class="btn small" style="display:none">Toggle track</button>
     <span class="grow"></span>
     <span id="inputnote" class="snote"></span>
-    <div class="bwhw"><span>Showing the Teensy. Inputs come from the robot. Power cycle the Teensy to reset it.</span><span class="grow"></span><button id="bwsim" class="btn small" title="Run a Quick Match on the simulator. The Teensy stays connected: Show live data on the Hardware tab returns to it.">Back to simulator</button></div>
+    <div class="bwhw"><span id="bwhwtxt">Showing the Teensy. Inputs come from the robot. Power cycle the Teensy to reset it.</span><span class="grow"></span><button id="bwsim" class="btn small" title="Run a Quick Match on the simulator. The Teensy stays connected: Show live data on the Hardware tab returns to it.">Back to simulator</button></div>
   </div>
   </div>
   <div class="bwgrip" id="bwgrip" title="Drag to resize" aria-hidden="true"></div>
@@ -7378,6 +7381,69 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     rate() { const h = this.health; return h.stamps.length > 1 ? (h.stamps.length - 1) / ((h.stamps[h.stamps.length - 1] - h.stamps[0]) / 1000) : 0; }
   }
   TM.HwSession = HwSession;
+
+  // ---------------------------------------------------------------- recordings from a file
+  // Opens an SD card log (RUN_nnnn.TXT, written by me2110 v1.3.0) or a Save raw data file.
+  // An SD log is the USB byte stream itself: frames start with 0x1E, one per line. Lines starting
+  // 0x1E# are logger diagnostics, kept in session.sd and never plotted. The card's unused space
+  // after the data reads as 0x00 or 0xFF, which ends the log. A raw data file has tab columns:
+  // ms, frame or text, line.
+  // bytes: Uint8Array of the file. Returns { sessions: [HwSession...], format: 'sd' | 'raw', ignored }.
+  TM.parseLog = function (bytes, fileName) {
+    let end = bytes.length;
+    for (let i = 0; i < bytes.length; i++) if (bytes[i] === 0x00 || bytes[i] === 0xff) { end = i; break; }
+    let text = new TextDecoder('utf-8').decode(bytes.subarray(0, end));
+    const cut = text.lastIndexOf('\n'); text = cut < 0 ? '' : text.slice(0, cut + 1);   // drop a line cut off by a power loss
+    const lines = text.split('\n'); lines.pop();
+    const raw = /^\d+\t(frame|text)\t/;
+    const format = lines.length && lines.slice(0, 5).some(l => raw.test(l)) ? 'raw' : 'sd';
+    const sessions = []; let sess = null, lastMs = null, ignored = 0;
+    const sdInfo = () => sess.sd || (sess.sd = { file: fileName || '', open: null, stats: [], full: false });
+    const start = h => { sess = new HwSession(h); sess.offline = true; sess.fileName = fileName || ''; sessions.push(sess); lastMs = null; };
+    const fieldsOf = str => { const f = {}; for (const p of str.trim().split(/\s+/)) { const k = p.indexOf('='); if (k > 0) f[p.slice(0, k)] = p.slice(k + 1); } return f; };
+    for (let line of lines) {
+      line = line.replace(/\r$/, '');
+      let kind = 'text';
+      if (format === 'raw') { const m = raw.exec(line); if (!m) continue; kind = m[1]; line = line.slice(m[0].length); }
+      else if (line[0] === RS) { kind = 'frame'; line = line.slice(1); }
+      if (kind === 'text') { if (sess) sess.text(line); continue; }
+      const c = line[0];
+      if (c === 'H') {
+        const h = parseHello(line); if (!h || h.protocol !== PROTOCOL) { ignored++; continue; }
+        // The library writes a new hello when setup() adds a watch after the card opened.
+        // Same sketch and the earlier watch list as a prefix: update the session in place.
+        const same = sess && (!sess.hello.built || sess.hello.built === h.built) && sess.watches.every((w, i) => h.watches[i] && h.watches[i].name === w.name);
+        if (same) {
+          sess.hello = h;
+          sess.watches = h.watches.map((w, i) => sess.watches[i] && sess.watches[i].name === w.name ? { ...sess.watches[i], tag: w.tag } : { ...w, machine: w.tag === 'E' });
+        } else { const old = sess && sess.sd; start(h); if (old && format === 'sd') sess.sd = old; }
+        continue;
+      }
+      if (c === '#') {
+        if (!sess || !/^#sd\b/.test(line)) continue;
+        const sd = sdInfo(), rest = line.slice(3).trim();
+        if (/^open\b/.test(rest)) sd.open = fieldsOf(rest.slice(4));
+        else if (/^full\b/.test(rest)) sd.full = true;
+        else { const f = fieldsOf(rest); const st = {}; for (const k in f) st[k] = +f[k]; sd.stats.push(st); }
+        continue;
+      }
+      if (c !== 'S' && c !== 'E') { ignored++; continue; }
+      if (!sess) { ignored++; continue; }   // frames before any hello cannot be named
+      const { kind: k, ms, f } = parseFields(line);
+      if (!Number.isFinite(ms)) { ignored++; continue; }
+      if (lastMs !== null && ms + 1000 < lastMs) { start(sess.hello); }   // millis() went back: the Teensy restarted
+      lastMs = ms;
+      if (k === 'S') sess.snapshot(ms, f); else sess.event(ms, f);
+    }
+    for (const s_ of sessions) {
+      const M = s_.tl.matches[s_.tl.matches.length - 1]; if (M && M.open) { M.end = s_.now; }
+      if (s_.sd) {   // totals for the summary: counters are cumulative, wmax and gapmax per 5 s
+        const st = s_.sd.stats, last = st[st.length - 1] || {};
+        s_.sd.summary = { sectors: last.wn || 0, overruns: last.over || 0, busy: last.busy || 0, maxWriteUs: Math.max(0, ...st.map(x => x.wmax_us || 0)), maxGapMs: Math.max(0, ...st.map(x => x.gapmax || 0)), peakBuffer: Math.max(0, ...st.map(x => x.hi || 0)) };
+      }
+    }
+    return { sessions: sessions.filter(x => x.health.frames > 0), format, ignored };
+  };
   TM.parseHello = parseHello;
   TM.parseFields = parseFields;
 
@@ -9021,7 +9087,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       const flags = sr.filter(r => r.status === 'flag' || r.status === 'error').length, pass = sr.filter(r => r.status === 'pass').length;
       const parts = [];
       if (st.sim && st.sim.hw) {
-        box.innerHTML = '<div class="fshead"><b>Showing the Teensy</b> <span>Live data over USB. Quick Match runs the simulator again.</span><span class="grow"></span><button class="btn small fsopen">Open Analysis</button></div>';
+        box.innerHTML = (hw.session && hw.session.offline) ? `<div class="fshead"><b>Showing ${esc(hw.session.fileName)}</b> <span>Recorded on the SD card. Quick Match runs the simulator again.</span><span class="grow"></span><button class="btn small fsopen">Open Analysis</button></div>` : '<div class="fshead"><b>Showing the Teensy</b> <span>Live data over USB. Quick Match runs the simulator again.</span><span class="grow"></span><button class="btn small fsopen">Open Analysis</button></div>';
         box.querySelector('.fsopen').addEventListener('click', () => { setPage('sim'); setDock('hw'); });
         continue;
       }
@@ -9125,6 +9191,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       if (!hw.raf) hw.raf = requestAnimationFrame(hwFrame);
     }
     document.body.classList.toggle('ishw', on && !!hw.session);
+    const off = !!(hw.session && hw.session.offline);
+    $('#bwhwtxt').textContent = off ? `Showing ${hw.session.fileName}, recorded on the Teensy's SD card. Drag the timeline cursor to step through the run.` : 'Showing the Teensy. Inputs come from the robot. Power cycle the Teensy to reset it.';
     boardReadOnly(on && !!hw.session);
     hwRender();
   }
@@ -9132,10 +9200,11 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     hw.raf = 0;
     if (!hw.follow) return;
     if (app.sim !== hw.session) { hwFollow(false); return; }   // a simulation took the display
+    const s = hw.session;
+    if (s.offline) { draw(); hwHealth(); return; }              // a file: drawn once, nothing to follow
     hw.raf = requestAnimationFrame(hwFrame);
     if (ts - hw.lastDraw < 50) return;                          // about 20 redraws a second
     hw.lastDraw = ts;
-    const s = hw.session;
     s.tick();
     app.cursor = s.now;
     const span = Math.max(20 * S, Math.min(app.view.t1 - app.view.t0, 60 * S));
@@ -9169,6 +9238,26 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     await L.connect();
   });
   $('#hwshow').addEventListener('click', () => { hwFollow(true); setPage('sim'); });
+  // SD card log or saved raw data: the same parser and timeline as a live Teensy
+  $('#hwopen').addEventListener('click', () => {
+    if (hw.link && hw.link.state !== 'idle') { setStatus('Disconnect the Teensy first, then open the SD log.', 'warn'); return; }
+    $('#hwfile').value = ''; $('#hwfile').click();
+  });
+  $('#hwfile').addEventListener('change', async () => {
+    const file = $('#hwfile').files[0]; if (!file) return;
+    let res;
+    try { res = TMX.parseLog(new Uint8Array(await file.arrayBuffer()), file.name); }
+    catch (e) { setStatus(`Could not read ${file.name}: ${e.message}`, 'bad'); return; }
+    if (!res.sessions.length) { setStatus(`${file.name} holds no telemetry frames. Pick a RUN file from the Teensy's SD card, or a file from Save raw data.`, 'bad'); return; }
+    // one file per power-up, so normally one session; a raw data file can hold several
+    const sess = res.sessions.reduce((a, b) => b.now > a.now ? b : a);
+    hw.session = sess;
+    hwFollow(true); setPage('sim'); setDock('timeline');
+    app.cursor = 0; app.view = { t0: 0, t1: Math.max(sess.now, 5 * S) };
+    draw();
+    const more = res.sessions.length > 1 ? ` The file holds ${res.sessions.length} power-ups; showing the longest.` : '';
+    setStatus(`Opened ${file.name}: ${(sess.now / S).toFixed(1)} s, ${sess.tl.matches.length} track closure${sess.tl.matches.length === 1 ? '' : 's'}.${more}`, 'good');
+  });
   $('#hwraw').addEventListener('click', () => {
     if (!hw.link) return;
     const a = document.createElement('a'), d = new Date(), p = n => String(n).padStart(2, '0');
@@ -9190,9 +9279,10 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       unsupported: 'This browser cannot open USB serial ports',
       cancelled: 'No Teensy picked', opening: 'Opening the port…', connected: 'Connected. Waiting for the sketch…', reconnected: 'Reconnected. Waiting for the sketch…',
       waiting: 'Connected. Waiting for the sketch…', nohello: 'Connected. No telemetry from this sketch',
+      file: sess ? `Opened ${sess.fileName} · sketch built ${fmtBuild(sess.hello.built)} · library ${sess.hello.lib}` : '',
       streaming: sess ? `Streaming · sketch built ${fmtBuild(sess.hello.built)} · library ${sess.hello.lib}` : 'Streaming',
       busy: 'The port is in use', lost: 'Connection lost', protocol: 'Protocol mismatch',
-    }[st] || st;
+    }[sess && sess.offline && !conn ? 'file' : st] || st;
     $('#hwstatus').textContent = txt;
     const live = st === 'streaming' && !!sess, waiting = ['opening', 'connected', 'reconnected', 'waiting', 'nohello', 'lost'].includes(st);
     $('#hwchip').querySelector('.hwdot').className = 'hwdot ' + (live ? 'on' : waiting ? 'wait' : 'off');
@@ -9220,6 +9310,15 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     const sess = hw.session, box = $('#hwhealth');
     if (!sess) { box.innerHTML = ''; return; }
     if (sess.textOnly) { const html = `<span>Serial text only</span><span>Run time <b>${(sess.now / S).toFixed(1)} s</b></span>`; if (box._h !== html) { box._h = html; box.innerHTML = html; } return; }
+    if (sess.offline) {
+      const sd = sess.sd && sess.sd.summary, h = sess.health;
+      const parts = [`Build <b>${esc(fmtBuild(sess.hello.built))}</b>`, `Length <b>${(sess.now / S).toFixed(1)} s</b>`, `Dropped <b>${h.dropped}</b>`];
+      if (sd) parts.push(`Longest card write <b>${sd.maxWriteUs} µs</b>`, `Buffer overruns <b>${sd.overruns}</b>`, `Longest gap between library calls <b>${sd.maxGapMs} ms</b>`);
+      if (sess.sd && sess.sd.full) parts.push('<span class="bad">The log file filled up before power-off</span>');
+      const html = parts.map(x => `<span>${x}</span>`).join('');
+      if (box._h !== html) { box._h = html; box.innerHTML = html; }
+      return;
+    }
     const h = sess.health, quiet = (performance.now() - h.lastFrameAt) / 1000, streaming = hw.status === 'streaming';
     const blocked = streaming && quiet > 1;
     const parts = [

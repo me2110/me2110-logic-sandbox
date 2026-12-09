@@ -2,6 +2,12 @@
 
 ## v0.6 preview (December 2026)
 
+### Open SD card logs
+- **Open SD log** on the Hardware tab opens a `RUN_nnnn.TXT` file from a Teensy's SD card (me2110 library v1.3.0) and shows it on the timeline, board and Variables panel exactly as a USB recording. It also opens files from **Save raw data**. Works in any browser, no Teensy needed.
+- The end of the data is found automatically after a power cut: a line cut short is dropped, and the card's unused space is ignored.
+- The Hardware tab shows the logger's own measurements for the file: longest card write, buffer overruns and longest gap between library calls.
+- A file holding more than one power-up (raw data files only) opens the longest one.
+
 ### Export a run for a report
 - **Report figure** above the Analysis timeline previews and saves the run as a landscape 11 x 8.5 in SVG page: the rows on screen (including plotted variables and states) over the time range on screen, with time counted from the match start, and a key. **Crop to the figure** (on by default) trims the empty page around it. The Hardware tab has its own **Report figure** for the whole recording from a Teensy. Patterns and line styles back up the colors for black and white prints.
 

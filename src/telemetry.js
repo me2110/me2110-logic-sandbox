@@ -138,6 +138,69 @@
     rate() { const h = this.health; return h.stamps.length > 1 ? (h.stamps.length - 1) / ((h.stamps[h.stamps.length - 1] - h.stamps[0]) / 1000) : 0; }
   }
   TM.HwSession = HwSession;
+
+  // ---------------------------------------------------------------- recordings from a file
+  // Opens an SD card log (RUN_nnnn.TXT, written by me2110 v1.3.0) or a Save raw data file.
+  // An SD log is the USB byte stream itself: frames start with 0x1E, one per line. Lines starting
+  // 0x1E# are logger diagnostics, kept in session.sd and never plotted. The card's unused space
+  // after the data reads as 0x00 or 0xFF, which ends the log. A raw data file has tab columns:
+  // ms, frame or text, line.
+  // bytes: Uint8Array of the file. Returns { sessions: [HwSession...], format: 'sd' | 'raw', ignored }.
+  TM.parseLog = function (bytes, fileName) {
+    let end = bytes.length;
+    for (let i = 0; i < bytes.length; i++) if (bytes[i] === 0x00 || bytes[i] === 0xff) { end = i; break; }
+    let text = new TextDecoder('utf-8').decode(bytes.subarray(0, end));
+    const cut = text.lastIndexOf('\n'); text = cut < 0 ? '' : text.slice(0, cut + 1);   // drop a line cut off by a power loss
+    const lines = text.split('\n'); lines.pop();
+    const raw = /^\d+\t(frame|text)\t/;
+    const format = lines.length && lines.slice(0, 5).some(l => raw.test(l)) ? 'raw' : 'sd';
+    const sessions = []; let sess = null, lastMs = null, ignored = 0;
+    const sdInfo = () => sess.sd || (sess.sd = { file: fileName || '', open: null, stats: [], full: false });
+    const start = h => { sess = new HwSession(h); sess.offline = true; sess.fileName = fileName || ''; sessions.push(sess); lastMs = null; };
+    const fieldsOf = str => { const f = {}; for (const p of str.trim().split(/\s+/)) { const k = p.indexOf('='); if (k > 0) f[p.slice(0, k)] = p.slice(k + 1); } return f; };
+    for (let line of lines) {
+      line = line.replace(/\r$/, '');
+      let kind = 'text';
+      if (format === 'raw') { const m = raw.exec(line); if (!m) continue; kind = m[1]; line = line.slice(m[0].length); }
+      else if (line[0] === RS) { kind = 'frame'; line = line.slice(1); }
+      if (kind === 'text') { if (sess) sess.text(line); continue; }
+      const c = line[0];
+      if (c === 'H') {
+        const h = parseHello(line); if (!h || h.protocol !== PROTOCOL) { ignored++; continue; }
+        // The library writes a new hello when setup() adds a watch after the card opened.
+        // Same sketch and the earlier watch list as a prefix: update the session in place.
+        const same = sess && (!sess.hello.built || sess.hello.built === h.built) && sess.watches.every((w, i) => h.watches[i] && h.watches[i].name === w.name);
+        if (same) {
+          sess.hello = h;
+          sess.watches = h.watches.map((w, i) => sess.watches[i] && sess.watches[i].name === w.name ? { ...sess.watches[i], tag: w.tag } : { ...w, machine: w.tag === 'E' });
+        } else { const old = sess && sess.sd; start(h); if (old && format === 'sd') sess.sd = old; }
+        continue;
+      }
+      if (c === '#') {
+        if (!sess || !/^#sd\b/.test(line)) continue;
+        const sd = sdInfo(), rest = line.slice(3).trim();
+        if (/^open\b/.test(rest)) sd.open = fieldsOf(rest.slice(4));
+        else if (/^full\b/.test(rest)) sd.full = true;
+        else { const f = fieldsOf(rest); const st = {}; for (const k in f) st[k] = +f[k]; sd.stats.push(st); }
+        continue;
+      }
+      if (c !== 'S' && c !== 'E') { ignored++; continue; }
+      if (!sess) { ignored++; continue; }   // frames before any hello cannot be named
+      const { kind: k, ms, f } = parseFields(line);
+      if (!Number.isFinite(ms)) { ignored++; continue; }
+      if (lastMs !== null && ms + 1000 < lastMs) { start(sess.hello); }   // millis() went back: the Teensy restarted
+      lastMs = ms;
+      if (k === 'S') sess.snapshot(ms, f); else sess.event(ms, f);
+    }
+    for (const s_ of sessions) {
+      const M = s_.tl.matches[s_.tl.matches.length - 1]; if (M && M.open) { M.end = s_.now; }
+      if (s_.sd) {   // totals for the summary: counters are cumulative, wmax and gapmax per 5 s
+        const st = s_.sd.stats, last = st[st.length - 1] || {};
+        s_.sd.summary = { sectors: last.wn || 0, overruns: last.over || 0, busy: last.busy || 0, maxWriteUs: Math.max(0, ...st.map(x => x.wmax_us || 0)), maxGapMs: Math.max(0, ...st.map(x => x.gapmax || 0)), peakBuffer: Math.max(0, ...st.map(x => x.hi || 0)) };
+      }
+    }
+    return { sessions: sessions.filter(x => x.health.frames > 0), format, ignored };
+  };
   TM.parseHello = parseHello;
   TM.parseFields = parseFields;
 
