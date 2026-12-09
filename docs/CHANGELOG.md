@@ -2,6 +2,12 @@
 
 ## v0.6 preview (December 2026)
 
+### Simulator follows library v1.3.0 inputs
+- **Switches.** With `debounceInputs()` set, the simulator filters every switch once per millisecond, as the library's timer does. A closure longer than the window that starts and ends between two `readButton()` calls is reported once. A closure shorter than the window is ignored. A closure while the sketch is not reading that switch is not reported later.
+- **Range sensors.** `readUltrasonic()` and `readLIDAR()` return the latest finished measurement without holding up `loop()`. A sketch that reads either sensor on every pass now runs near 1000 passes per second, and the "loop() slowed" finding no longer appears for sensor reads.
+- **New finding:** a range sensor read more than once in one pass of `loop()` returns the same measurement each time. The finding names the line and says how to average instead.
+- Learn pages for `debounceInputs()`, `readUltrasonic()`, `readLIDAR()`, How loop() runs, and Smoothing are updated to match.
+
 ### Robustness (December 9, 2026)
 - **Names Arduino already uses are refused.** Declaring `int index`, `int PI`, `int class`, a function named `round`, an enum member named `LOW` and similar is a compile error in the sandbox, with a message that says to rename it. Before, these simulated cleanly and failed in the Arduino IDE with a message that did not name the cause. Local variables that only hide a core function (`int index` inside a function) are legal C++ and stay allowed.
 - **`competitionMode(true)` called again while it is on** is a finding that names the line. The simulator follows library v1.3.0, which ignores the repeat. Older library versions kept every output off when it was called in `loop()`.

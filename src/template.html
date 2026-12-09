@@ -1286,7 +1286,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>
     <li>Arduino and Teensy basics: millis(), micros(), delay(), elapsedMillis, IntervalTimer (four timers; competition mode uses one), attachInterrupt(), Serial print/println/printf, String.</li>
     <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a toggle while simulating, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch sees each one, as it would on the real Teensy.</li>
-    <li>Realistic waits: readUltrasonic() takes about 58 µs per cm, or 30 ms when nothing echoes; readLIDAR() takes about 33 ms per reading. With noise on, ultrasonic reads vary by ±0.5 cm and about 2% return −1 (missed echo); LIDAR reads vary by ±1 mm plus 2% of the distance.</li>
+    <li>Library v1.3.0 timing: readUltrasonic() and readLIDAR() return the latest finished measurement without waiting. A new one arrives about every 60 ms (ultrasonic) or 33 ms (LIDAR), and the first read waits for it. With debounceInputs() set, switches are filtered once per millisecond. With noise on, ultrasonic reads vary by ±0.5 cm and about 2% return −1 (missed echo); LIDAR reads vary by ±1 mm plus 2% of the distance.</li>
   </ul>
   <h3>Limits</h3>
   <ul>
