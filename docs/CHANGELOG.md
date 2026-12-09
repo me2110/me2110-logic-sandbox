@@ -2,6 +2,10 @@
 
 ## v0.6 preview (December 2026)
 
+### Robustness (December 9, 2026)
+- **Names Arduino already uses are refused.** Declaring `int index`, `int PI`, `int class`, a function named `round`, an enum member named `LOW` and similar is a compile error in the sandbox, with a message that says to rename it. Before, these simulated cleanly and failed in the Arduino IDE with a message that did not name the cause. Local variables that only hide a core function (`int index` inside a function) are legal C++ and stay allowed.
+- **`competitionMode(true)` called again while it is on** is a finding that names the line. The simulator follows library v1.3.0, which ignores the repeat. Older library versions kept every output off when it was called in `loop()`.
+
 ### Open SD card logs
 - **Open SD log** on the Hardware tab opens a `RUN_nnnn.TXT` file from a Teensy's SD card (me2110 library v1.3.0) and shows it on the timeline, board and Variables panel exactly as a USB recording. It also opens files from **Save raw data**. Works in any browser, no Teensy needed.
 - The end of the data is found automatically after a power cut: a line cut short is dropped, and the card's unused space is ignored.
