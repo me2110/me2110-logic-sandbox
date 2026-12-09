@@ -1118,6 +1118,25 @@
   cv.addEventListener('dblclick', () => { if (app.sim) { app.view = { t0: 0, t1: Math.max(app.sim.now, 5 * S) }; draw(); } });
   $('#zoomin').addEventListener('click', () => zoom(0.5));
   $('#zoomout').addEventListener('click', () => zoom(2));
+  // the title on report figures: the sketch's first comment line, or the file name
+  const REPORT_TITLE = () => { const m = /^\s*\/\/\s*(.{3,60})$/m.exec(ta.value.split('\n').slice(0, 4).join('\n')); return m ? m[1].trim() : 'Robot sketch'; };
+  // ------------------------------------------------------------------ report figure of a run
+  // The rows and time range on screen, on a landscape page. Time counts from the match start in view.
+  $('#tlsvgbtn').addEventListener('click', () => {
+    const sim = app.sim;
+    if (!sim) { setStatus('Run a match first. Export SVG saves the timeline of a run.', 'warn'); return; }
+    buildRows();
+    const t0 = app.view.t0, t1 = Math.min(app.view.t1, Math.max(sim.now, app.view.t0 + S));
+    const ms = sim.tl.matches || [], m = ms.find(x => x.end >= t0 && x.start <= t1) || ms[0];
+    const kind = sim.hw ? 'Robot run, recorded from a Teensy' : app.viewing ? `Simulated: stress test "${app.viewing}"` : app.fromLive ? 'Simulated: live run' : 'Simulated: Quick Match';
+    const title = REPORT_TITLE();
+    const slug = (title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot') + '-run';
+    window.SandboxReport.preview({
+      title: 'Report figure: run timeline', sub: `${rows.filter(r => !r.sep && r.kind !== 'loops').length} rows, ${((t1 - t0) / S).toFixed(1)} s shown`, name: slug, orient: 'landscape',
+      render: orient => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient),
+      onSave: f => setStatus(`Saved ${f}. Insert it in a report as a picture.`, 'good'),
+    });
+  });
   $('#zoomfit').addEventListener('click', () => { if (app.sim) { app.view = { t0: 0, t1: Math.max(app.sim.now, 5 * S) }; draw(); } });
   $('#zoommatch').addEventListener('click', () => { if (app.sim && app.sim.tl.matches.length) { const m = app.sim.tl.matches[app.sim.tl.matches.length - 1]; app.view = { t0: Math.max(0, m.start - 0.5 * S), t1: m.end + 1 * S }; draw(); } });
   // ---- horizontal scrollbar under the timeline: thumb = visible window, track = the whole run
