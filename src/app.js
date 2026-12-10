@@ -1649,6 +1649,9 @@
       const ch = Object.entries(hw.names.byName).filter(([, r]) => r.changed && r.changed.length);
       for (const [n, r] of ch) notes.push(['', `${esc(n)}: the sketch's names replace the typed ones (${r.changed.map(esc).join(', ')}).`]);
     }
+    // a sketch from the State Builder that rides through track dropouts: its track lags the Track row
+    const hold = sess && /int trackHeld\(\)/.test(ta.value) ? (/millis\(\) - trackSeen < (\d+)/.exec(ta.value) || [])[1] : null;
+    if (hold) notes.push(['', `This sketch rides through track dropouts shorter than ${hold} ms. The Track row shows the contact as it is, so after the track opens the machines can stay in their match states for up to ${hold} ms. Competition mode still turns the outputs off within 20 ms.`]);
     const box = $('#hwnotice'); box.hidden = !notes.length;
     box.className = 'hwnotice' + (notes.some(n => n[0] === 'bad') ? ' bad' : '');
     box.innerHTML = notes.map(n => `<p>${n[1]}</p>`).join('');
