@@ -18,6 +18,11 @@
 - The Hardware tab shows the logger's own measurements for the file: longest card write, buffer overruns and longest gap between library calls.
 - A file holding more than one power-up (raw data files only) opens the longest one.
 
+### Stress tests
+- **Track dropout mid-match** now runs two dropouts at 15 s: 50 ms (a loose banana plug), then 0.5 s (a robot bumped off the track for a moment). The result names the shortest one that changed the sequence. A sketch that resets on a 0.5 s opening is told so directly.
+- **Bump before the match** shorts the plugs 10 s before activation, then 0.5 s before. The second catches a sketch that takes a short just before the start as the start of the match.
+- Hardware view: a sketch from the State Builder that rides through track dropouts gets a note that its machines can stay in their match states briefly after the Track row shows open.
+
 ### Export a run for a report
 - **Report figure** above the Analysis timeline previews and saves the run as a landscape 11 x 8.5 in SVG page: the rows on screen (including plotted variables and states) over the time range on screen, with time counted from the match start, and a key. **Crop to the figure** (on by default) trims the empty page around it. The Hardware tab has its own **Report figure** for the whole recording from a Teensy. Patterns and line styles back up the colors for black and white prints.
 
