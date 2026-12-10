@@ -11,7 +11,7 @@
     ['readPOT', '', 'Returns the potentiometer position, 0 to 1023.'],
     ['readUltrasonic', '', 'Returns the latest distance in cm, or -1 if no echo. Does not wait: a new measurement arrives about every 60 ms.'],
     ['readLIDAR', '', 'Returns the latest distance in mm, or -1 on error. Does not wait: a new measurement arrives about every 33 ms.'],
-    ['debounceInputs', 'milliseconds', 'Sets the debounce window for readButton(), in ms. 5 suits most switches. 0 turns it off.'],
+    ['debounceInputs', 'milliseconds', 'Sets the debounce window for readButton(), in ms. 15 suits most switches. 0 turns it off.'],
     ['competitionMode', 'enabled', 'true: outputs run only while the track is closed (20 ms filtered).'],
     ['telemetry', 'enabled', 'true: let the Logic Sandbox Hardware view stream this robot over USB (library v1.2.0).'],
     ['watch', 'name, variable', 'Show a global number, bool or enum by name in the Hardware view. Up to 16 (library v1.2.0).'],
