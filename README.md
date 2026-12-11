@@ -2,13 +2,13 @@
 
 A browser tool that runs ME2110 Teensy 4.1 sketches on a virtual driver board. It models the [me2110 library](https://github.com/me2110/me2110) v1.2.0, so code logic can be tested and fixed before anything is wired. With library v1.2.0 it also shows a real Teensy running live over USB. When the code passes here and the robot still misbehaves, the problem is in the hardware.
 
-To build a program without typing code, on a timeline or as state machines, use the [ME2110 State Builder](https://me2110.github.io/me2110-state-builder/). Its **Open in Logic Sandbox** button sends the sketch here.
+To build a program without typing code, on a timeline or as state machines, use the [ME2110 State Builder](https://me2110.martinjacobson.com/me2110-state-builder/). Its **Open in Logic Sandbox** button sends the sketch here.
 
 Current version: **v0.6 preview**. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Use it
 
-Open [me2110.github.io/me2110-logic-sandbox](https://me2110.github.io/me2110-logic-sandbox/) in a current web browser. The old address, `dist/logic-sandbox.html`, still works.
+Open [me2110.martinjacobson.com/me2110-logic-sandbox](https://me2110.martinjacobson.com/me2110-logic-sandbox/) in a current web browser. The old me2110.github.io address redirects there, and `dist/logic-sandbox.html` still works.
 
 To run it offline, download [index.html](index.html) (open the file, then the download button). It is one self-contained file.
 

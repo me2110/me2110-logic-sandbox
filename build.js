@@ -26,5 +26,5 @@ const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), 
 const html = R('src/template.html').replace('/*__SCRIPTS__*/', () => scripts);
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/logic-sandbox.html'), html);
-fs.writeFileSync(path.join(__dirname, 'index.html'), html);   // served at me2110.github.io/me2110-logic-sandbox/
+fs.writeFileSync(path.join(__dirname, 'index.html'), html);   // served at me2110.martinjacobson.com/me2110-logic-sandbox/
 console.log('built', (html.length / 1024).toFixed(0), 'KB');
