@@ -8,7 +8,7 @@ Current version: **v0.6 preview**. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Use it
 
-Open [me2110.github.io/me2110-logic-sandbox](https://me2110.github.io/me2110-logic-sandbox/) in a current web browser. The old address, `dist/logic-sandbox.html`, still works.
+Open [me2110.martinjacobson.com/me2110-logic-sandbox](https://me2110.martinjacobson.com/me2110-logic-sandbox/) in a current web browser. The old me2110.github.io address redirects there. The old address, `dist/logic-sandbox.html`, still works.
 
 To run it offline, download [index.html](index.html) (open the file, then the download button). It is one self-contained file.
 
