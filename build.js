@@ -1,4 +1,4 @@
-// Build dist/logic-sandbox.html: one self-contained file.
+// Build dist/logic-sandbox.html and logic-sandbox/index.html: one self-contained file.
 const fs = require('fs');
 const path = require('path');
 const R = p => fs.readFileSync(path.join(__dirname, p), 'utf8');
@@ -26,5 +26,7 @@ const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), 
 const html = R('src/template.html').replace('/*__SCRIPTS__*/', () => scripts);
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/logic-sandbox.html'), html);
-fs.writeFileSync(path.join(__dirname, 'index.html'), html);   // served at me2110.github.io/me2110-logic-sandbox/
+fs.mkdirSync(path.join(__dirname, 'logic-sandbox'), { recursive: true });
+fs.writeFileSync(path.join(__dirname, 'logic-sandbox/index.html'), html);   // served at me2110.martinjacobson.com/logic-sandbox/
+// index.html at the root is the ME2110 landing page. The build never writes it.
 console.log('built', (html.length / 1024).toFixed(0), 'KB');

@@ -8,9 +8,9 @@ Current version: **v0.6 preview**. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Use it
 
-Open [me2110.github.io/me2110-logic-sandbox](https://me2110.github.io/me2110-logic-sandbox/) in a current web browser. The old address, `dist/logic-sandbox.html`, still works.
+Open [me2110.martinjacobson.com/logic-sandbox](https://me2110.martinjacobson.com/logic-sandbox/) in a current web browser. The old address `dist/logic-sandbox.html` still works. The old `me2110.github.io/me2110-logic-sandbox/` address now opens the ME2110 landing page.
 
-To run it offline, download [index.html](index.html) (open the file, then the download button). It is one self-contained file.
+To run it offline, download [logic-sandbox/index.html](logic-sandbox/index.html) (open the file, then the download button). It is one self-contained file.
 
 The **?** button in the top bar explains every part of the screen. The guided tours live in the State Builder. The **Learn** button opens the library reference and the mechatronics concepts, each with a live demo.
 
@@ -25,6 +25,19 @@ The **?** button in the top bar explains every part of the screen. The guided to
 - **Hardware:** with library v1.2.0 and `robot.telemetry(true)`, watch a real Teensy on the same board and timeline (Chrome or Edge). State Builder sketches include the telemetry lines.
 - **Accessibility:** built to WCAG 2.1 AA with full keyboard use, screen reader labels and a text table of the timeline. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
+## Site layout
+
+This repository is served at [me2110.martinjacobson.com](https://me2110.martinjacobson.com/) (see `CNAME`).
+
+| Path | Contents |
+|---|---|
+| `index.html` | ME2110 landing page. Hand-edited. The build never writes it |
+| `logic-sandbox/` | The Logic Sandbox app |
+| `manual/` | ME2110 Teensy Mechatronics Manual (PDF) |
+| `thumbs/` | Landing page card pictures |
+
+Never rename or move a published path. Canvas pages link to them.
+
 ## Limits
 
 - Tests code logic only. Wiring, power and sensor faults are not simulated.
@@ -36,7 +49,7 @@ The **?** button in the top bar explains every part of the screen. The guided to
 Requires Node.js 18 or later. No packages to install.
 
 ```
-node build.js     # writes index.html and dist/logic-sandbox.html (the same file)
+node build.js     # writes logic-sandbox/index.html and dist/logic-sandbox.html (the same file)
 npm test          # compiler, Learn and Arduino IDE checks, Learn sync with the State Builder
 npm run report    # findings and stress results for every example sketch
 ```
