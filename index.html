@@ -1123,7 +1123,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <button id="livebtn" class="btn" title="Simulate: run the program nonstop in the simulator and change inputs by hand"><svg class="ic" viewBox="0 0 24 24"><path id="liveic" d="M8 5v14l11-7z"/></svg><span>Simulate</span></button>
   </div>
   <div class="grow"></div>
-  <a id="sblink" class="btn sblink" href="https://me2110.github.io/me2110-state-builder/" target="_blank" rel="noopener" title="The ME2110 State Builder: build a program on a timeline or as state machines, with guided tours"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h6v4H3zm12 0h6v4h-6zM9 15h6v4H9zM6 9v3h12V9h-2v1H8V9zm5 3h2v3h-2z"/></svg>State Builder<svg class="ic ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><span class="sr-only"> (opens in a new tab)</span></a>
+  <a id="sblink" class="btn sblink" href="https://me2110.martinjacobson.com/me2110-state-builder/" target="_blank" rel="noopener" title="The ME2110 State Builder: build a program on a timeline or as state machines, with guided tours"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h6v4H3zm12 0h6v4h-6zM9 15h6v4H9zM6 9v3h12V9h-2v1H8V9zm5 3h2v3h-2z"/></svg>State Builder<svg class="ic ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><span class="sr-only"> (opens in a new tab)</span></a>
   <button id="learnbtn" class="tbtn" title="Library reference and concepts with live demos" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5a.5.5 0 0 0 0 1H20v3H7.5A2.5 2.5 0 0 1 5 19.5zm2 0v12.55A2.5 2.5 0 0 1 7.5 17H18V4H7.5a.5.5 0 0 0-.5.5zM9 7h7v2H9z"/></svg>Learn</button>
   <button id="boardbtn" class="tbtn" title="Show or hide the driver board window" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zm2 2h4v6H7zm6 0h4v2h-4zm0 4h4v2h-4z"/></svg>Board</button>
   <span class="libver" title="Simulated library and controller">me2110 v1.2.0 · Teensy 4.1</span>
@@ -1248,7 +1248,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 <div id="help" role="dialog" aria-modal="true" aria-label="How the Logic Sandbox works"><div class="card">
   <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.6 preview</span></h2>
   <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.2.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
-  <p><b>New here?</b> Start in the <a href="https://me2110.github.io/me2110-state-builder/" target="_blank" rel="noopener">ME2110 State Builder</a>. It builds a program without typing code, on a timeline or as state machines, and has a guided tour for each. Its <b>Open in Logic Sandbox</b> button sends the sketch here.</p>
+  <p><b>New here?</b> Start in the <a href="https://me2110.martinjacobson.com/me2110-state-builder/" target="_blank" rel="noopener">ME2110 State Builder</a>. It builds a program without typing code, on a timeline or as state machines, and has a guided tour for each. Its <b>Open in Logic Sandbox</b> button sends the sketch here.</p>
   <h3>Two pages</h3>
   <ul>
     <li><b>Code</b> holds a sketch typed by hand, pasted from the Arduino IDE, or sent from the State Builder.</li>
@@ -9262,10 +9262,10 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     }
   }
   // A sketch made in the State Builder app carries its timeline or diagram in a comment at the end
-  const SB_URL = 'https://me2110.github.io/me2110-state-builder/';
+  const SB_URL = 'https://me2110.martinjacobson.com/me2110-state-builder/';
   const SB_TAGS = ['/* ME2110 State Builder diagram.', '/* ME2110 Timeline.'];
   function checkImport() { $('#importbanner').classList.toggle('show', SB_TAGS.some(t => ta.value.includes(t))); }
-  // Both apps live on me2110.github.io and share browser storage: a hand-off waits there for the other tab
+  // Both apps live on me2110.martinjacobson.com and share browser storage: a hand-off waits there for the other tab
   function handOff(msg) { try { localStorage.setItem('me2110handoff', JSON.stringify({ to: 'state-builder', from: 'logic-sandbox', at: Date.now(), ...msg })); return true; } catch (_) { return false; } }
   $('#imp-open').addEventListener('click', () => {
     handOff({ code: ta.value });

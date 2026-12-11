@@ -1455,10 +1455,10 @@
     }
   }
   // A sketch made in the State Builder app carries its timeline or diagram in a comment at the end
-  const SB_URL = 'https://me2110.github.io/me2110-state-builder/';
+  const SB_URL = 'https://me2110.martinjacobson.com/me2110-state-builder/';
   const SB_TAGS = ['/* ME2110 State Builder diagram.', '/* ME2110 Timeline.'];
   function checkImport() { $('#importbanner').classList.toggle('show', SB_TAGS.some(t => ta.value.includes(t))); }
-  // Both apps live on me2110.github.io and share browser storage: a hand-off waits there for the other tab
+  // Both apps live on me2110.martinjacobson.com and share browser storage: a hand-off waits there for the other tab
   function handOff(msg) { try { localStorage.setItem('me2110handoff', JSON.stringify({ to: 'state-builder', from: 'logic-sandbox', at: Date.now(), ...msg })); return true; } catch (_) { return false; } }
   $('#imp-open').addEventListener('click', () => {
     handOff({ code: ta.value });
