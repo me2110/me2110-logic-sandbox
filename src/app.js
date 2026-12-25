@@ -1137,7 +1137,7 @@
     const slug = (title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot').replace(/(-run)?$/, '-run');
     window.SandboxReport.preview({
       title: 'Report figure: run timeline', sub: `${rws.filter(r => !r.sep && r.kind !== 'loops').length} rows, ${((t1 - t0) / S).toFixed(1)} s shown`, name: slug, orient: 'landscape',
-      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows: rws, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
+      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.3.0`, kind, rows: rws, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
       onSave: f => setStatus(`Saved ${f}. Insert it in a report as a picture.`, 'good'),
     });
   }
@@ -1641,7 +1641,7 @@
     const notes = [];
     if (st === 'unsupported' || !TMX.supported()) notes.push(['bad', 'Connecting a Teensy needs Chrome or Edge on a Windows, Mac, Linux or ChromeOS computer. Firefox, Safari, phones and tablets cannot open USB serial ports. Saved sketches and the simulator work in any browser.']);
     if (st === 'busy') notes.push(['bad', `The Teensy port is in use${hw.detail ? ` (${esc(hw.detail)})` : ''}. Close the Arduino IDE Serial Monitor, then press Connect Teensy again.`]);
-    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0). Sketches from the ME2110 State Builder include it (Timeline sketches always, diagrams unless <b>Telemetry</b> is unchecked in the ⚙ settings). Until then the Serial Monitor tab shows the sketch\'s Serial.print text, and sensors, outputs and states stay blank. The sandbox checks for telemetry every 10 s, so a sketch that reads commands from Serial sees a few stray characters then.']);
+    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0 or later). Sketches from the ME2110 State Builder include it (Timeline sketches always, diagrams unless <b>Telemetry</b> is unchecked in the ⚙ settings). Until then the Serial Monitor tab shows the sketch\'s Serial.print text, and sensors, outputs and states stay blank. The sandbox checks for telemetry every 10 s, so a sketch that reads commands from Serial sees a few stray characters then.']);
     if (st === 'protocol' && hw.detail) notes.push(['bad', `Library ${esc(hw.detail.lib)} speaks telemetry protocol ${hw.detail.protocol}. This Logic Sandbox reads protocol 1. Update the Logic Sandbox.`]);
     if (st === 'lost') notes.push(['', esc(hw.detail || 'Connection lost.') + ' Data recorded so far stays on the timeline.']);
     if (sess && hw.names) {
