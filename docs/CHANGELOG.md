@@ -27,10 +27,10 @@
 - **Report figure** above the Analysis timeline previews and saves the run as a landscape 11 x 8.5 in SVG page: the rows on screen (including plotted variables and states) over the time range on screen, with time counted from the match start, and a key. **Crop to the figure** (on by default) trims the empty page around it. The Hardware tab has its own **Report figure** for the whole recording from a Teensy. Patterns and line styles back up the colors for black and white prints.
 
 ### Address
-- The sandbox now opens at [me2110.github.io/me2110-logic-sandbox](https://me2110.github.io/me2110-logic-sandbox/), from `index.html`. `dist/logic-sandbox.html` stays as a copy so old links keep working.
+- The sandbox now opens at [me2110.martinjacobson.com/me2110-logic-sandbox](https://me2110.martinjacobson.com/me2110-logic-sandbox/), from `index.html`. `dist/logic-sandbox.html` stays as a copy so old links keep working.
 
 ### The State Builder moved to its own app
-- The State Builder page, its guided tour and the Program switch are gone. The [ME2110 State Builder](https://me2110.github.io/me2110-state-builder/) now holds them, with a new Timeline mode for beginners. Its diagrams, examples and tours carry on there.
+- The State Builder page, its guided tour and the Program switch are gone. The [ME2110 State Builder](https://me2110.martinjacobson.com/me2110-state-builder/) now holds them, with a new Timeline mode for beginners. Its diagrams, examples and tours carry on there.
 - A **State Builder** link in the top bar opens it in a new tab.
 - A sketch sent with **Open in Logic Sandbox** in the State Builder opens on the Code page, ready for Quick Match. **Restore previous** brings back the sketch it replaced.
 - A sketch made in the State Builder shows a banner: **Open in the State Builder** sends it back there to edit its timeline or diagram.
