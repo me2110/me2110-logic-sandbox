@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ME2110 Pneumatic circuit assembly</title>
+<meta name="description" content="Interactive 3D assembly guide for the ME2110 pneumatic kit: exploded view with part numbers, how each joint seals, a condition check and a leak check.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#fff;color:#1b1e23;color-scheme:light;font:16px/1.5 Roboto,"Helvetica Neue",Arial,sans-serif}
+header{background:#003057;color:#fff;padding:26px max(16px,calc((100vw - 1080px)/2)) 24px}
+h1{margin:0 0 6px;font-size:clamp(28px,4vw,40px);line-height:1.1}
+header p{margin:0;max-width:66ch}
+header a{color:#fff;font-size:14px;display:inline-block;margin-bottom:10px}header a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{max-width:1080px;margin:20px auto 40px;padding:0 16px}
+</style></head><body>
+<header><a href="/">ME2110 tools</a><h1>Pneumatic circuit assembly</h1><p>G threads seal on a ring and take no tape. NPT threads take tape. Every joint in the kit is one or the other, or a push-in tube.</p></header>
+<main id="m"></main>
+<script src="../src/pneumatics3d.js"></script>
+<script>{
+const ids=Pneumatics3D.views.map(v=>v.id),h=()=>location.hash.slice(1);let cur='';
+const v=Pneumatics3D.mount(document.getElementById('m'),{view:ids.includes(h())?h():'circuit',onStep:id=>{if(cur&&id!==cur)history.replaceState(null,'','#'+id);cur=id;}});
+addEventListener('hashchange',()=>{if(ids.includes(h())&&h()!==cur)v.go(h());});
+}</script></body></html>
