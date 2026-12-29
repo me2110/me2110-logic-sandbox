@@ -28,7 +28,7 @@ add({
     ['Adapter to tank', 'G1/4', 'OK-1/4 ring', '11 N·m, 17 mm wrench'],
     ['Distributor to adapter', 'G1/8', 'Its own ring', 'Until the ring closes, side ports up and down'],
     ['Gauge to distributor', 'G1/8', 'OL-1/8 ring', '6 N·m, 14 mm wrench on the hex'],
-    ['One-way fitting to distributor', 'G1/8', 'Its own ring', '5.4 N·m, 13 mm wrench'],
+    ['One-way fitting to distributor', 'G1/8', 'Built into the fitting', '5.4 N·m, 13 mm wrench'],
     ['6 mm fitting to adapter or cylinder', 'G1/8', 'Its own ring', '5.4 N·m, 13 mm wrench'],
     ['6 mm fitting to valve P or A', '1/4 NPT', '2 to 3 turns of tape', '1.5 to 2 turns past finger tight, 14 mm wrench'],
     ['Tube to any push-in fitting', 'None', 'Rubber seal in the fitting', 'Push in 17 mm, then tug'],
