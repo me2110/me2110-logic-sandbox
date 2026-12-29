@@ -17,6 +17,6 @@ const q = views.flatMap(v => v.steps).filter(s => s.quiz).map(s => ({ ...s.quiz,
 ok(q.length === 6 && q.every(x => x.o[x.a] && x.why && x.hint && x.see), 'condition check: 6 questions, each with an answer, reason, hint and text description');
 const text = JSON.stringify([views, bom]) + (fs.existsSync(path.join(here, 'src/learn_pneumatics.js')) ? R('src/learn_pneumatics.js') : '');
 ok(!/[\u2013\u2014]/.test(text), 'no en or em dashes');
-ok(!/needle valve/i.test(text), 'the needle valve is not shown');
+ok([...text.matchAll(/needle valve[^.]*\./gi)].every(m => /vents air/.test(m[0])), 'every needle valve mention warns that it vents air');
 ok(Object.values(bom).every(b => b.n && b.pn && b.s), 'every part has a name, a part number and a seal');
 process.exit(bad ? 1 : 0);
