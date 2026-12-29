@@ -9,7 +9,7 @@ const RX=a=>{const c=Math.cos(a*D),s=Math.sin(a*D);return [1,0,0,0,0,c,s,0,0,-s,
 const at=(m,p=[0,0,0])=>[0,1,2].map(r=>m[r]*p[0]+m[4+r]*p[1]+m[8+r]*p[2]+m[12+r]);
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b,k=1)=>a.map((x,i)=>x+b[i]*k),len=a=>Math.hypot(...a),nrm=a=>{const l=len(a)||1;return a.map(x=>x/l);},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /* face color and cut color. Magenta marks everything that seals. */
-const SEAL=0xD6247F,KC={ring_pa:[0x5B6B7F,0x3F4D5E],seal:[0xE0458F,SEAL],tape:[0xF4B6D2,0xD6247F],alu:[0xCFD5DB,0xB3BCC6],brass:[0xD9B45B,0xC49A35],blue_alu:[0x7FA6D6,0x5C86BD],nickel:[0xC9CDD2,0xA9B1BA],steel:[0xAEB5BD,0x8D969F],steel_s:[0xB9C0C7,0x98A2AC],pom:[0x2C6FC4,0x1F559C],black:[0x4A515A,0x2F353C],white:[0xFFFFFF,0xE8E8E8],ink:[0x1E2329,0x1E2329],red:[0xD62828,0xB01E1E],grey:[0x8D949C,0x757C84],tube6:[0xE9A35C,0xE08A2E],tube4:[0x9CCB78,0x7DBB52]};
+const SEAL=0xD6247F,KC={ring_pa:[0x5B6B7F,0x3F4D5E],seal:[0xE0458F,SEAL],tape:[0xF4B6D2,0xD6247F],alu:[0xCFD5DB,0xB3BCC6],brass:[0xD9B45B,0xC49A35],blue_alu:[0x7FA6D6,0x5C86BD],nickel:[0xC9CDD2,0xA9B1BA],steel:[0xAEB5BD,0x8D969F],steel_s:[0xB9C0C7,0x98A2AC],pom:[0x2C6FC4,0x1F559C],black:[0x4A515A,0x2F353C],white:[0xFFFFFF,0xE8E8E8],ink:[0x1E2329,0x1E2329],red:[0xD62828,0xB01E1E],grey:[0x8D949C,0x757C84],tube6:[0x5DB2EE,0x2E8FD6],tube4:[0x3D434B,0x23282E]};
 const rgb=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255];
 let PARTS=null,loading=null;
 async function load(){if(PARTS)return PARTS;return loading??=(async()=>{const b=atob(DATA),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
