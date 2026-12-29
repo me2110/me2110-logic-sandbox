@@ -33,7 +33,7 @@ add({
     ['6 mm fitting to valve P or A', '1/4 NPT', '2 to 3 turns of tape', '1.5 to 2 turns past finger tight, 14 mm wrench'],
     ['Tube to any push-in fitting', 'None', 'Rubber seal in the fitting', 'Push in 17 mm, then tug'],
   ] },
-  watch: ['Remove old tape from every G thread and port before assembly. One shred under a ring is enough to leak.', 'Start every thread by hand. A thread that binds in the first turns is crossed.', 'To line up a part, only tighten. Backing off opens a ring and breaks a tape seal.', 'An older gauge with a tapered stem has no ring and needs tape. Check the stem first.'],
+  watch: ['Remove old tape from every G thread and port before assembly. One shred under a ring is enough to leak.', 'Start every thread by hand. A thread that binds in the first turns is crossed.', 'To align a part, only tighten. Backing off opens a ring and breaks a tape seal.', 'An older gauge with a tapered stem has no ring and needs tape. Check the stem first.'],
   see: ['pneu-circuit', 'pneu-check'],
 });
 
