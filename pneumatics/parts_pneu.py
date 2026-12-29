@@ -49,7 +49,7 @@ def push(rt,top,stem,wall,hx,bore,zs,name,body_r=5.9):
     put(name+'_claw',c,'steel')
     put(name+'_rel',rev([(rt+.12,hx+1.2),(rt+.75,hx+2.3),(rt+1.0,hx+2.6),(rt+1.0,top-1.9),(body_r,top-1.9),(body_r,top-.4),(body_r-.4,top),(rt+.5,top),(rt+.12,top-.4)]),'pom')
 push(3,16.4,-4.2,0,6.1,2.5,-.6,'qs6')
-# ---- 4 mm one-way fitting, drawn from the QSK-G1/8-4 in the kit CAD. The BOM lists McMaster 5225K452 (thread to confirm)
+# ---- 4 mm one-way fitting, drawn from the QSK-G1/8-4 in the kit CAD. The BOM lists McMaster 5225K452, confirmed BSP
 b=hexa(13,1.3,9.7).union(cyl(4.9,9.6,15.4)).union(male(G18,1.4,-5.1,2.8)).cut(cyl(1.6,-6,20)).cut(cyl(2.8,-3.6,4.2)).cut(cyl(2.08,5.6,20)).cut(cyl(3.15,6.7,8.5)).cut(cyl(3.6,9.4,13.6)).cut(cyl(3.15,13.5,20))
 put('ow_body',b,'nickel'); put('ow_seal',rev([(2,6.9),(2.5,6.75),(3.13,6.75),(3.13,8.45),(2.5,8.45),(2,8.3)]),'seal')
 c=rev([(1.95,9.7),(2.25,9.5),(3.5,11.4),(3.5,11.9),(3.2,11.9)]); 
