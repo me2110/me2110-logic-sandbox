@@ -2,6 +2,11 @@
 
 ## v0.6 preview (December 2026)
 
+### Pneumatics in Learn
+- Three new Concepts pages on an interactive 3D model of the kit: **The pneumatic circuit** (air path and an exploded view with bill of materials numbers), **Sealing and assembly** (animated steps for every joint) and **Condition and leak checks** (six parts to judge, a hold test and a soap test).
+- G (BSPP) threads seal on a ring and take no tape. The 1/4 NPT valve ports take tape and have no ring.
+- The model sources are in `pneumatics/`. The app grows by about 0.9 MB and still runs offline from one file.
+
 ### Simulator follows library v1.3.0 inputs
 - **Switches.** With `debounceInputs()` set, the simulator filters every switch once per millisecond, as the library's timer does. A closure longer than the window that starts and ends between two `readButton()` calls is reported once. The report lasts one debounce window, so a second read of the same switch in one pass of `loop()` does not miss it. A closure shorter than the window is ignored. A closure while the sketch is not reading that switch is not reported later.
 - **Range sensors.** `readUltrasonic()` and `readLIDAR()` return the latest finished measurement without holding up `loop()`. A sketch that reads either sensor on every pass now runs near 1000 passes per second, and the "loop() slowed" finding no longer appears for sensor reads.
