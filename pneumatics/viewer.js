@@ -54,13 +54,13 @@ function camera(yaw,pitch,box,W,H,z=1,ox=0,oy=0){const y=yaw*D,p=pitch*D,E=[Math
   for(let i=0;i<8;i++){const q=[box[i&1][0],box[i>>1&1][1],box[i>>2&1][2]],s=[dot(q,S),dot(q,U)];a=a.map((v,k)=>Math.min(v,s[k]));b=b.map((v,k)=>Math.max(v,s[k]));}
   const px=Math.max((b[0]-a[0])/(W*.9),(b[1]-a[1])/(H*.86))/z,cx=(a[0]+b[0])/2-ox*px*z,cy=(a[1]+b[1])/2+oy*px*z,sx=2/(px*W),sy=2/(px*H),k=-1/4000;
   return {E,S,U,px,VP:[S[0]*sx,U[0]*sy,E[0]*k,0,S[1]*sx,U[1]*sy,E[1]*k,0,S[2]*sx,U[2]*sy,E[2]*k,0,-cx*sx,-cy*sy,0,1],scr:q=>[W/2+(dot(q,S)-cx)/px,H/2-(dot(q,U)-cy)/px]};}
-/* smooth tube path through control points (Catmull-Rom, centripetal enough for these bends) */
-const spline=(P,n=10)=>{const o=[];for(let i=0;i+1<P.length;i++){const a=P[i-1]??add(P[i],sub(P[i],P[i+1])),b=P[i],c=P[i+1],d=P[i+2]??add(c,sub(c,b));for(let k=0;k<n;k++){const t=k/n;o.push(b.map((_,j)=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)));}}o.push(P[P.length-1]);return o;};
+/* tube path with round corners: straight between the corner points, and an arc of radius R at each corner. The real tubing cannot bend tighter than BEND. */
+const BEND=25.4,arcs=(P,R)=>{const o=[P[0]];for(let i=1;i+1<P.length;i++){const a=nrm(sub(P[i-1],P[i])),b=nrm(sub(P[i+1],P[i])),t=Math.PI-Math.acos(cl(dot(a,b),-1,1));if(t<.02)continue;const q=R*Math.tan(t/2),c=add(P[i],nrm(add(a,b)),R/Math.cos(t/2)),s=add(P[i],a,q),x=nrm(sub(s,c)),y=nrm(sub(a.map(v=>-v),x.map(v=>v*dot(x,a.map(w=>-w))))),n=Math.max(4,Math.ceil(t/.1));for(let k=0;k<=n;k++)o.push(add(add(c,x,R*Math.cos(t*k/n)),y,R*Math.sin(t*k/n)));}o.push(P[P.length-1]);return o.filter((p,i)=>!i||len(sub(p,o[i-1]))>.02);};
 /* one drawn frame: parts, tubes, labels, overlay lines */
 class Frame{constructor(clip=null){this.items=[];this.labels=[];this.over=[];this.clip=clip;}
   p(n,m,o={}){this.items.push({n,m,clip:this.clip??undefined,...o});return m;}
-  tube(id,pts,r,k,o={}){this.items.push({id,tube:o.raw?pts:spline(pts),r,k,...o});}
-  flow(pts,ph,o={}){this.over.push({t:'flow',pts:spline(pts),ph,...o});}
+  tube(id,pts,r,k,o={}){this.items.push({id,tube:pts,r,k,...o});}
+  flow(pts,ph,o={}){this.over.push({t:'flow',pts,ph,...o});}
   arrow(a,b,o={}){this.over.push({t:'arrow',a,b,...o});}
   dot(p,o={}){this.over.push({t:'dot',p,...o});}
   lab(p,t,o={}){this.labels.push({p,t,...o});}}
@@ -110,8 +110,8 @@ function mount(root,opt={}){if(!css){css=true;document.head.append(el('style',{h
   function overlay(f,c){let s='';for(const o of f.over){if(o.t==='flow'){const p=o.pts.map(c.scr);s+=`<path d="M${p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}" fill="none" stroke="${o.c??'#fff'}" stroke-width="${o.w??2.6}" stroke-linecap="round" stroke-dasharray="1 13" stroke-dashoffset="${(-o.ph*14).toFixed(1)}"/>`;}
       else if(o.t==='arrow'){const a=c.scr(o.a),b=c.scr(o.b),d=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(...d)||1,x=d[0]/l,y=d[1]/l,k=o.h??10;s+=`<g stroke="${o.c??'#7B3FBF'}" fill="${o.c??'#7B3FBF'}" opacity="${o.op??1}"><path d="M${a}L${b[0]-x*k*.8} ${b[1]-y*k*.8}" stroke-width="${o.w??3}" fill="none"/><path d="M${b}L${b[0]-x*k-y*k*.45} ${b[1]-y*k+x*k*.45}L${b[0]-x*k+y*k*.45} ${b[1]-y*k-x*k*.45}Z" stroke="none"/></g>`;}
       else{const p=c.scr(o.p);s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${((o.r??4)*(o.world?1/c.px:1)).toFixed(1)}" fill="${o.c??'#fff'}" fill-opacity="${o.fo??1}" stroke="${o.sc??'#2f6db5'}" stroke-width="1.4" opacity="${o.op??1}"/>`;}}
-    const L=f.labels.map((l,i)=>{let d=LP[i];if(!d){d=LP[i]=el('div');lbs.append(d);}const cls='lb '+(l.k??'')+(l.num!=null?' n'+(hi===l.num?' hi':''):''),t=l.num??l.t;if(d._t!==t){d._t=t;d.textContent=t;}if(d.className!==cls)d.className=cls;d._n=l.num;d.style.display='';const a=c.scr(l.p),ok=W<520?.65:1,off=(l.d??[0,-26]).map(x=>x*ok);return {d,a,l,w:d.offsetWidth,h:d.offsetHeight,x:a[0]+off[0],y:a[1]+off[1]};});
-    for(let i=L.length;i<LP.length;i++)LP[i].style.display='none';
+    const L=f.labels.map((l,i)=>{let d=LP[i];if(!d){d=LP[i]=el('div');lbs.append(d);}const cls='lb '+(l.k??'')+(l.num!=null?' n'+(hi===l.num?' hi':''):''),t=l.num??l.t;if(d._t!==t){d._t=t;d.textContent=t;}if(d.className!==cls)d.className=cls;d._n=l.num;const a=c.scr(l.p),out=a[0]<-4||a[1]<-4||a[0]>W+4||a[1]>H+4;d.style.display=out?'none':'';if(out)return null;const ok=W<520?.65:1,off=(l.d??[0,-26]).map(x=>x*ok);return {d,a,l,w:d.offsetWidth,h:d.offsetHeight,x:a[0]+off[0],y:a[1]+off[1]};}).filter(Boolean);
+    for(let i=f.labels.length;i<LP.length;i++)LP[i].style.display='none';
     for(let k=0;k<24;k++){let m=false;for(let i=0;i<L.length;i++){const a=L[i];a.x=cl(a.x,a.w/2+4,W-a.w/2-(a.y<130?50:4));a.y=cl(a.y,a.h/2+4,H-a.h/2-4);for(let j=i+1;j<L.length;j++){const b=L[j],dx=(a.w+b.w)/2+5-Math.abs(a.x-b.x),dy=(a.h+b.h)/2+4-Math.abs(a.y-b.y);if(dx>0&&dy>0){m=true;if(dy<dx){const q=(a.y<=b.y?-1:1)*dy/2;a.y+=q;b.y-=q;}else{const q=(a.x<=b.x?-1:1)*dx/2;a.x+=q;b.x-=q;}}}}if(!m)break;}
     let ln='';for(const a of L){a.d.style.transform=`translate(${(a.x-a.w/2).toFixed(1)}px,${(a.y-a.h/2).toFixed(1)}px)`;if(a.l.free)continue;const ex=cl(a.a[0],a.x-a.w/2,a.x+a.w/2),ey=cl(a.a[1],a.y-a.h/2,a.y+a.h/2);if(Math.hypot(ex-a.a[0],ey-a.a[1])>4)ln+=`<path d="M${ex.toFixed(1)} ${ey.toFixed(1)}L${a.a[0].toFixed(1)} ${a.a[1].toFixed(1)}" stroke="${a.l.k==='s'?'#b01867':a.l.k==='bad'?'#b3261e':'#4b535d'}" stroke-width="1.2"/><circle cx="${a.a[0].toFixed(1)}" cy="${a.a[1].toFixed(1)}" r="2.4" fill="${a.l.k==='s'?'#b01867':a.l.k==='bad'?'#b3261e':'#4b535d'}"/>`;}
     ov.setAttribute('viewBox',`0 0 ${W} ${H}`);ov.innerHTML=ln+s;}

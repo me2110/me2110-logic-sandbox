@@ -5,6 +5,7 @@
 ### Pneumatics in Learn
 - Three new Concepts pages on an interactive 3D model of the kit: **The pneumatic circuit** (air path and an exploded view with bill of materials numbers), **Sealing and assembly** (animated steps for every joint) and **Condition and leak checks** (six parts to judge, a hold test and a soap test).
 - G (BSPP) threads seal on a ring and take no tape. The 1/4 NPT valve ports take tape and have no ring.
+- Tubing in the 3D model keeps a 1 in minimum bend radius, like the real tubing. When zoomed in, labels for parts outside the view are hidden.
 - Tank pressure: the text states that the course sets no limit, and that a fitting can fail above 100 psi.
 - The model sources are in `pneumatics/`. The app grows by about 0.9 MB and still runs offline from one file.
 

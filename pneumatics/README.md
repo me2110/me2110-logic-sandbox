@@ -11,6 +11,7 @@ The page is served at https://me2110.martinjacobson.com/me2110-logic-sandbox/pne
 | `export_pneu.py` | Tessellates the parts into `parts.json` and STEP files. The cylinder and tank clip meshes come from the kit SolidWorks files, which are not in this repo |
 | `clash_pneu.py` | Interference check of the seated joints |
 | `views.js` | Parts table with bill of materials numbers, every step, its text and the condition check |
+| `check_bends.js` | Fails if any tube in any step bends tighter than 1 in (25.4 mm) at the inside of the bend. `npm test` runs it |
 | `viewer.js` | WebGL 2 renderer and controls, no libraries |
 | `build.js` | `node pneumatics/build.js` rebuilds `src/pneumatics3d.js` |
 
