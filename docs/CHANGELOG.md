@@ -9,6 +9,7 @@
 - The model sources are in `pneumatics/`. The app grows by about 0.9 MB and still runs offline from one file.
 
 ### Simulator follows library v1.3.0 inputs
+- The LIDAR kit test sketch matches the library example again: it now prints "The #3 Power Switch" in its wiring messages.
 - **Switches.** With `debounceInputs()` set, the simulator filters every switch once per millisecond, as the library's timer does. A closure longer than the window that starts and ends between two `readButton()` calls is reported once. The report lasts one debounce window, so a second read of the same switch in one pass of `loop()` does not miss it. A closure shorter than the window is ignored. A closure while the sketch is not reading that switch is not reported later.
 - **Range sensors.** `readUltrasonic()` and `readLIDAR()` return the latest finished measurement without holding up `loop()`. A sketch that reads either sensor on every pass now runs near 1000 passes per second, and the "loop() slowed" finding no longer appears for sensor reads.
 - **New finding:** a range sensor read more than once in one pass of `loop()` returns the same measurement each time. The finding names the line and says how to average instead.
