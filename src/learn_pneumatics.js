@@ -12,7 +12,7 @@ add({
     'One digital output runs one valve. [[digital|robot.digital(1, 1)]] turns on DO1 and extends the cylinder on that valve, and [[digital|robot.digital(1, 0)]] vents it.',
     'The tank is the only supply during a run. Every stroke and every leak draws from it, so the force falls with each stroke.',
   ],
-  watch: ['Fill to 100 psi. Push-in fittings can release above that.', 'Leave port R open on both valves. A plug there traps air, and the rod stays out.', 'Pull the 4 mm pump tube out of the one-way fitting before disconnecting the pump.', 'A needle valve slows a cylinder, but it is risky: it vents air to create the proportional drop in pressure, so the tank empties sooner.'],
+  watch: ['Fill to 100 psi. The course sets no tank pressure limit. Above 100 psi, the team accepts a risk that a fitting fails, although no such failure is known in the course.', 'Leave port R open on both valves. A plug there traps air, and the rod stays out.', 'Pull the 4 mm pump tube out of the one-way fitting before disconnecting the pump.', 'A needle valve slows a cylinder, but it is risky: it vents air to create the proportional drop in pressure, so the tank empties sooner.'],
   see: ['pneu-seal', 'pneu-check', 'digital', 'competitionMode'],
 });
 
