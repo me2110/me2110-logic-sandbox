@@ -1118,7 +1118,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   </nav>
   <div class="runbar" id="simbar">
     <button id="run" class="btn primary" title="Ctrl+Enter"><svg class="ic" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg>Quick Match</button>
-    <button id="stressbtn" class="btn gold" title="Stress tests: rerun the program under rough competition conditions"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6v2h-1v4.6l5.2 8.9A1.7 1.7 0 0 1 17.7 21H6.3a1.7 1.7 0 0 1-1.5-2.5L10 9.6V5H9zm3 7.4L9.4 15h5.2z"/></svg>Stress tests</button>
+    <button id="stressbtn" class="btn gold" title="Stress tests: rerun the program under seven competition fault conditions"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6v2h-1v4.6l5.2 8.9A1.7 1.7 0 0 1 17.7 21H6.3a1.7 1.7 0 0 1-1.5-2.5L10 9.6V5H9zm3 7.4L9.4 15h5.2z"/></svg>Stress tests</button>
     <button id="hwchip" class="btn hwchip" title="Connect a Teensy: open Analysis, Hardware"><span class="hwdot off" aria-hidden="true"></span><span id="hwchiptxt">Hardware</span></button>
     <button id="livebtn" class="btn" title="Simulate: run the program nonstop in the simulator and change inputs by hand"><svg class="ic" viewBox="0 0 24 24"><path id="liveic" d="M8 5v14l11-7z"/></svg><span>Simulate</span></button>
   </div>
@@ -1161,7 +1161,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <div class="dtools" data-for="timeline"><button id="tlsvgbtn" class="tbtn figbtn" title="Preview this run as a report figure and save it as an SVG page: the rows and the time range on screen"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM7 12v2h3v-2zm0 4v2h3v-2zm5-4v2h5v-2zm0 4v2h5v-2z"/></svg>Report figure</button><button id="tltablebtn" class="btn small" aria-pressed="false" title="Show the timeline as a table of events">Table</button><span class="vsep"></span><button id="zoommatch" class="btn small" title="Zoom to the match">Match</button><button id="zoomfit" class="btn small" title="Zoom to the whole run">Fit</button><button id="zoomin" class="btn small" aria-label="Zoom in">+</button><button id="zoomout" class="btn small" aria-label="Zoom out">−</button></div>
   </div>
   <div class="dockbody">
-    <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200" tabindex="0" role="slider" aria-label="Timeline cursor" aria-describedby="tlkbhelp"></canvas><div id="tlscroll" class="tlscroll"><div class="tltrack" id="tltrack"><div id="tlthumb" class="tlthumb" tabindex="0" role="scrollbar" aria-controls="timeline" aria-orientation="horizontal" aria-label="Timeline scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><span id="tlkbhelp" class="sr-only">Left and right arrow keys jump to the previous or next change. Page Up and Page Down move one second. Home and End go to the start and end of the run. The Table button lists every change as text.</span><div id="tltable" class="tltable" hidden></div><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see what changed and which line did it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div>
+    <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200" tabindex="0" role="slider" aria-label="Timeline cursor" aria-describedby="tlkbhelp"></canvas><div id="tlscroll" class="tlscroll"><div class="tltrack" id="tltrack"><div id="tlthumb" class="tlthumb" tabindex="0" role="scrollbar" aria-controls="timeline" aria-orientation="horizontal" aria-label="Timeline scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><span id="tlkbhelp" class="sr-only">Left and right arrow keys jump to the previous or next change. Page Up and Page Down move one second. Home and End go to the start and end of the run. The Table button lists every change as text.</span><div id="tltable" class="tltable" hidden></div><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see the change and the line that caused it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div>
       <section class="dsec" id="sec-findings" aria-labelledby="h-findings"><h2 class="dsech" id="h-findings">Findings <span class="cnt" id="cnt-findings"></span></h2><div id="findings"></div></section>
       <section class="dsec" id="sec-stress" aria-labelledby="h-stress"><h2 class="dsech" id="h-stress">Stress tests <span class="cnt" id="cnt-stress"></span></h2><div id="stresslist"></div></section>
     </div>
@@ -1191,7 +1191,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
         <p>Works in Chrome and Edge on a computer. Telemetry shows what the code commanded and what it read. A motor that is commanded on with the gate open but does not turn points to wiring, power or the mechanism.</p>
       </details>
     </div>
-    <div class="dpane" id="dp-script"><div class="snote2">Runs in every match. Use it for switches and sensor changes the robot would see on the track.</div><div id="scriptrows"></div><div class="scriptbar"><button id="addrow" class="tbtn">+ At a time</button><button id="addtrig" class="tbtn">+ When an output changes</button></div></div>
+    <div class="dpane" id="dp-script"><div class="snote2">Runs in every match. Use it for switch and sensor changes that occur on the track.</div><div id="scriptrows"></div><div class="scriptbar"><button id="addrow" class="tbtn">+ At a time</button><button id="addtrig" class="tbtn">+ When an output changes</button></div></div>
   </div>
 </section>
 <footer class="statusbar"><div id="status" class="status" role="status" aria-live="polite"></div><span class="sbright">Tests code logic, not wiring · 1 ms minimum per loop() pass · ME2110, Georgia Tech</span></footer>
@@ -1245,24 +1245,24 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   </div>
   <div class="bwgrip" id="bwgrip" title="Drag to resize" aria-hidden="true"></div>
 </div>
-<div id="help" role="dialog" aria-modal="true" aria-label="How the Logic Sandbox works"><div class="card">
-  <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.6 preview</span></h2>
-  <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.3.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
+<div id="help" role="dialog" aria-modal="true" aria-label="Using the Logic Sandbox"><div class="card">
+  <h2>Using the Logic Sandbox <span style="font-size:14px;color:var(--md-on-surface-var)">v0.6 preview</span></h2>
+  <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.3.0. If the simulated robot shows the same fault as the robot on the track, the cause is in the code, not the hardware.</p>
   <p><b>New here?</b> Start in the <a href="https://me2110.martinjacobson.com/me2110-state-builder/" target="_blank" rel="noopener">ME2110 State Builder</a>. It builds a program without typing code, on a timeline or as state machines, and has a guided tour for each. Its <b>Open in Logic Sandbox</b> button sends the sketch here.</p>
   <h3>Two pages</h3>
   <ul>
     <li><b>Code</b> holds a sketch typed by hand, pasted from the Arduino IDE, or sent from the State Builder.</li>
     <li><b>Analysis</b> holds the results of a run: the Timeline with the Findings and Stress tests under it, the Serial Monitor, Variables, the Input script and the Hardware view of a real Teensy. Quick Match and Stress tests open it.</li>
   </ul>
-  <p>A sketch made in the State Builder carries its timeline or diagram in a comment at the end. <b>Open in the State Builder</b>, above the editor, sends it back there to edit. Changes typed here stay here: the State Builder rebuilds the code from the timeline or diagram.</p>
+  <p>A sketch made in the State Builder carries its timeline or diagram in a comment at the end. <b>Open in the State Builder</b>, above the editor, sends it back there to edit. Changes typed here are not sent back: the State Builder rebuilds the code from the timeline or diagram.</p>
   <h3>Basic workflow</h3>
   <ol>
     <li>Paste a sketch on the Code page, or send one from the State Builder.</li>
     <li>Set the starting conditions on the board (switch positions, sensor distances). The <b>Board</b> button shows or hides it on every page.</li>
-    <li>Add input script rows on the Analysis page for anything that changes during a match. For example, close Button 4 1.5 s after Motor 2 starts, to stand in for an arm reaching its limit switch.</li>
+    <li>Add input script rows on the Analysis page for anything that changes during a match. For example, close Button 4 1.5 s after Motor 2 starts, to represent an arm that reaches its limit switch.</li>
     <li>Press <b>Quick Match</b>. Power is connected at 0 s, as during the 3:00 setup window, so setup() runs while the robot sits on the track. The track closes from 2 s to 42 s (one 40 s match). On the track, the wait between power and activation is usually minutes; the <i>Long wait before activation</i> stress test covers that case.</li>
     <li>The bar under the editor sums up the run and lists the top findings. Click a finding to see its lines or states, or <b>Open Analysis</b> for everything.</li>
-    <li>On the timeline, click any change to see what caused it, then <b>Show line</b> to jump to that line in the code. The mouse wheel zooms, Shift + wheel or a sideways trackpad swipe scrolls, and the bar under the timeline scrolls by dragging, clicking or with the arrow keys.</li>
+    <li>On the timeline, click any change to see its cause, then <b>Show line</b> to jump to that line in the code. The mouse wheel zooms, Shift + wheel or a sideways trackpad swipe scrolls, and the bar under the timeline scrolls by dragging, clicking or with the arrow keys.</li>
     <li>Press <b>Stress tests</b> to repeat the match under seven competition conditions and compare the results.</li>
     <li>While typing code, suggestions appear for library functions, Arduino functions and the sketch's own names. Arrow keys choose, Enter or Tab accepts, Esc closes, and Ctrl+Space opens the list on demand.</li>
     <li><b>Copy for Arduino IDE</b> copies the sketch to paste into the Arduino IDE.</li>
@@ -1281,16 +1281,16 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <p><b>Report figure</b>, above the Analysis timeline, saves the run as a landscape 11 x 8.5 in page for a report. It shows the rows and time range on screen, so check the variables to plot in the Variables tab and zoom first. The Hardware tab has its own <b>Report figure</b> for a run recorded from a Teensy. Time counts from the match start. Every color has a pattern or line style too, so the page reads in black and white.</p>
 <h3>Learn</h3>
   <p><b>Learn</b> in the top bar opens a reference window that can be moved, resized and minimized like the board. <b>Library</b> covers every me2110 function and the Arduino basics used with it. <b>Concepts</b> covers loop timing, state machines, edge detection, debouncing, smoothing, hysteresis and timeouts. Each page has a live demo, notes on what to watch for, an example sketch that opens on the Code page, and for concepts a pattern that opens in the State Builder app.</p>
-  <h3>What is simulated</h3>
+  <h3>Simulation scope</h3>
   <ul>
     <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>
     <li>Arduino and Teensy basics: millis(), micros(), delay(), elapsedMillis, IntervalTimer (four timers; competition mode uses one), attachInterrupt(), Serial print/println/printf, String.</li>
-    <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a toggle while simulating, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch sees each one, as it would on the real Teensy.</li>
+    <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a toggle while simulating, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch reads each one, as on the Teensy.</li>
     <li>Library v1.3.0 timing: readUltrasonic() and readLIDAR() return the latest finished measurement without waiting. A new one arrives about every 60 ms (ultrasonic) or 33 ms (LIDAR), and the first read waits for it. ultrasonicReady() and lidarReady() return true once for each new one. With debounceInputs() set, switches are filtered once per millisecond. With noise on, ultrasonic reads vary by ±0.5 cm and about 2% return −1 (missed echo); LIDAR reads vary by ±1 mm plus 2% of the distance.</li>
   </ul>
   <h3>Limits</h3>
   <ul>
-    <li>Wiring, power, and sensor quirks are not simulated. A sketch that works here, including the stress tests, and still fails on the track points to wiring or hardware: bring the sketch and the robot to TA hours.</li>
+    <li>Wiring, power and sensor faults are not simulated. A sketch that works here, including the stress tests, and still fails on the track points to wiring or hardware: bring the sketch and the robot to TA hours.</li>
     <li>One pass through loop() takes at least 1 ms here, so the loop rate shows "≥ 1 kHz" for fast loops.</li>
     <li>Not supported: pointers, references, structs and classes, libraries other than me2110 (Servo, Stepper, HX711, SD).</li>
   </ul>

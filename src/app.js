@@ -488,7 +488,7 @@
   const actOpts = inp => (/^B|TRACK/.test(inp) ? [['on', 'closes (ON)'], ['off', 'opens (OFF)'], ['pulse', 'pulses'], ['chatter', 'chatters']]
     : inp === 'POT' ? [['set', 'set to'], ['ramp', 'ramps to']]
       : inp === 'ENC' ? [['set', 'spins at'], ['ramp', 'ramps to']]
-        : [['set', 'set to'], ['ramp', 'ramps to'], ['notarget', 'sees no target'], ['target', 'sees target again'], ['unplug', 'unplugged'], ['plug', 'plugged in']]);
+        : [['set', 'set to'], ['ramp', 'ramps to'], ['notarget', 'no target in range'], ['target', 'target in range again'], ['unplug', 'unplugged'], ['plug', 'plugged in']]);
   const unitOf = inp => ({ POT: '(0–1023)', US: 'cm', LIDAR: 'mm', ENC: 'counts/s' })[inp] || '';
   const SIG_OPTS = [['M1', 'Motor 1'], ['M2', 'Motor 2'], ['D1', 'MOSFET 1'], ['D2', 'MOSFET 2'], ['D3', 'MOSFET 3'], ['D4', 'MOSFET 4']];
   const condOpts = sig => (sig[0] === 'M' ? [['fwd', 'runs forward'], ['rev', 'runs reverse'], ['stop', 'stops']] : [['on', 'turns ON'], ['off', 'turns OFF']]);
@@ -1641,8 +1641,8 @@
     const notes = [];
     if (st === 'unsupported' || !TMX.supported()) notes.push(['bad', 'Connecting a Teensy needs Chrome or Edge on a Windows, Mac, Linux or ChromeOS computer. Firefox, Safari, phones and tablets cannot open USB serial ports. Saved sketches and the simulator work in any browser.']);
     if (st === 'busy') notes.push(['bad', `The Teensy port is in use${hw.detail ? ` (${esc(hw.detail)})` : ''}. Close the Arduino IDE Serial Monitor, then press Connect Teensy again.`]);
-    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0 or later). Sketches from the ME2110 State Builder include it (Timeline sketches always, diagrams unless <b>Telemetry</b> is unchecked in the ⚙ settings). Until then the Serial Monitor tab shows the sketch\'s Serial.print text, and sensors, outputs and states stay blank. The sandbox checks for telemetry every 10 s, so a sketch that reads commands from Serial sees a few stray characters then.']);
-    if (st === 'protocol' && hw.detail) notes.push(['bad', `Library ${esc(hw.detail.lib)} speaks telemetry protocol ${hw.detail.protocol}. This Logic Sandbox reads protocol 1. Update the Logic Sandbox.`]);
+    if (st === 'nohello') notes.push(['', 'Teensy connected. Telemetry is not enabled in this sketch. Add <code>robot.telemetry(true);</code> to <code>setup()</code> (me2110 library v1.2.0 or later). Sketches from the ME2110 State Builder include it (Timeline sketches always, diagrams unless <b>Telemetry</b> is unchecked in the ⚙ settings). Until then the Serial Monitor tab shows the sketch\'s Serial.print text, and sensors, outputs and states stay blank. The sandbox checks for telemetry every 10 s, so a sketch that reads commands from Serial receives a few extra characters at those times.']);
+    if (st === 'protocol' && hw.detail) notes.push(['bad', `Library ${esc(hw.detail.lib)} uses telemetry protocol ${hw.detail.protocol}. This Logic Sandbox reads protocol 1. Update the Logic Sandbox.`]);
     if (st === 'lost') notes.push(['', esc(hw.detail || 'Connection lost.') + ' Data recorded so far stays on the timeline.']);
     if (sess && hw.names) {
       if (hw.names.mismatch.length && hw.info) notes.push(['', `The running sketch does not match the sketch on the Code page: ${hw.names.mismatch.map(esc).join(', ')} ${hw.names.mismatch.length > 1 ? 'are' : 'is'} not in it. Those values show as numbers or typed names. Paste the uploaded sketch on the Code page to name them.`]);
@@ -1651,7 +1651,7 @@
     }
     // a sketch from the State Builder that rides through track dropouts: its track lags the Track row
     const hold = sess && /int trackHeld\(\)/.test(ta.value) ? (/millis\(\) - trackSeen < (\d+)/.exec(ta.value) || [])[1] : null;
-    if (hold) notes.push(['', `This sketch rides through track dropouts shorter than ${hold} ms. The Track row shows the contact as it is, so after the track opens the machines can stay in their match states for up to ${hold} ms. Competition mode still turns the outputs off within 20 ms.`]);
+    if (hold) notes.push(['', `This sketch tolerates track dropouts shorter than ${hold} ms. The Track row shows the actual contact state, so after the track opens the machines can stay in their match states for up to ${hold} ms. Competition mode still turns the outputs off within 20 ms.`]);
     const box = $('#hwnotice'); box.hidden = !notes.length;
     box.className = 'hwnotice' + (notes.some(n => n[0] === 'bad') ? ' bad' : '');
     box.innerHTML = notes.map(n => `<p>${n[1]}</p>`).join('');
