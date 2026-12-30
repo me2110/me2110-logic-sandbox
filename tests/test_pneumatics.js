@@ -10,6 +10,10 @@ if (fs.existsSync(path.join(here, 'pneumatics'))) {
   const strip = s => s.replace(/const DATA='[^']*';/, '');
   ok(strip(fs.readFileSync(tmp, 'utf8')) === strip(R('src/pneumatics3d.js')), 'src/pneumatics3d.js is built from pneumatics/'); fs.unlinkSync(tmp);
 }
+if (fs.existsSync(path.join(here, 'pneumatics'))) {
+  const { spawnSync } = require('child_process'), r = spawnSync('node', [path.join(here, 'pneumatics/check_bends.js')], { encoding: 'utf8' });
+  ok(r.status === 0, 'tubing keeps a 1 in bend radius: ' + r.stdout.trim() + r.stderr);
+}
 require('../src/pneumatics3d.js');
 const { views, bom } = window.Pneumatics3D;
 ok(views.length === 10 && views.every(v => v.steps.length), `${views.length} views, ${views.reduce((n, v) => n + v.steps.length, 0)} steps`);
