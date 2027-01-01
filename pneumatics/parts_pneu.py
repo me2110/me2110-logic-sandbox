@@ -89,6 +89,19 @@ for x in(-25.5,25.5): vb=vb.cut(cq.Workplane('XZ').center(x,8).circle(2.1).extru
 put('v_body',vb,'alu')
 put('v_end',cq.Workplane('XY').box(6,22,33).edges('|X').chamfer(1).translate((-36.5,0,0)).union(cq.Workplane('XY').box(12,22,33).edges('|X').chamfer(1).translate((39.5,0,0))),'grey')
 put('v_coil',cq.Workplane('XY').box(27,22.5,28).edges('|X').fillet(1.5).translate((59,0,2)).union(cq.Workplane('XY').box(20,16,9).edges('|Z').fillet(1.5).translate((59,0,20))),'black')
+# the same body cut for the air flow view: a through bore with a sliding spool. Port functions are from the valve literature, the inside is representative.
+vf=cq.Workplane('XY').box(67,22,35).edges('|X').chamfer(.8).cut(cq.Workplane('YZ').circle(5.6).extrude(40,both=True))
+for x,z,a in((0,17.5,0),(-11.5,-17.5,180),(11.5,-17.5,180)): vf=vf.cut(port(NPT,10.2,TAPER,TG).union(cyl(2,-14,-9)).rotate((0,0,0),(1,0,0),a).translate((x,0,z)))
+put('v_flow',vf,'alu')
+# spool, drawn in the closed position: the neck joins A (x = 0) to R (x = 11.5). It slides 6.5 mm toward the spring to join P (x = -11.5) to A.
+RX90=lambda s:s.rotate((0,0,0),(0,1,0),90)
+sp=[(0,-20),(5.5,-20)]; seals=(-18,-8.3,14.8,21)
+for z in seals: sp+=[(5.5,z-.7),(4.4,z-.7),(4.4,z+.7),(5.5,z+.7)]
+sp=sp[:10]+[(5.5,-7),(2.2,-7),(2.2,13.5),(5.5,13.5)]+sp[10:]+[(5.5,23),(0,23)]
+put('v_spool',RX90(rev(sp)),'black')
+put('v_sseal',cq.Workplane(obj=cq.Compound.makeCompound([RX90(tubeS(5.6,4.4,z-.68,z+.68)).val() for z in seals])),'seal')
+# return spring, 1 mm long per unit so the view can stretch it
+put('v_spring',cq.Workplane(obj=cq.Compound.makeCompound([cq.Solid.makeTorus(3.9,.55,cq.Vector(x,0,0),cq.Vector(1,0,.25)) for x in(.8,3.2,5.6,8,10.4,12.8)])),'steel')
 # a wedge of the valve for close-ups
 put('v_block',cq.Workplane('XY').box(24,22,20).edges('|Z').chamfer(.8).translate((0,0,-10)).cut(port(NPT,10.2,TAPER,TG,8,4)),'alu')
 # ---- tank CRVZS-0.4: outline measured from the kit SolidWorks file, G1/4 port in both ends

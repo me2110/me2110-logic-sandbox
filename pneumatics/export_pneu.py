@@ -2,7 +2,7 @@
 import sys,json,base64,pickle,os,numpy as np,cadquery as cq
 from parts_pneu import P
 kit=pickle.load(open(sys.argv[1],'rb')); comps=pickle.load(open(sys.argv[2],'rb')); out=sys.argv[3]
-FINE={'tank':.22,'ga_case':.2,'ga_dial':.2,'ow_spring':.8}
+FINE={'tank':.22,'ga_case':.2,'ga_dial':.2,'ow_spring':.8,'v_spring':.9}
 def tess(s,ang=.3,tol=.04):
     V=[];N=[];T=[];E=[];off=0; sh=cq.Compound.makeCompound(s.vals())
     for f in sh.Faces():
