@@ -18,4 +18,4 @@ The page is served at https://me2110.martinjacobson.com/me2110-logic-sandbox/pne
 
 After a change: rebuild, copy `src/pneumatics3d.js` to me2110-tasks, then rebuild both apps.
 
-The 3V210-08 valve and the NPT fitting are representative shapes. Threads are drawn as rings, and the valve thread gap is drawn oversize so the tape shows in a section.
+The 3V210-08 valve, its spool and the NPT fitting are representative shapes. Port functions come from the valve literature (P in, A out, R exhaust). The position of P and R along the body still needs a check against a kit valve. Threads are drawn as rings, and the valve thread gap is drawn oversize so the tape shows in a section.

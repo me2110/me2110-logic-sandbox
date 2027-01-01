@@ -117,6 +117,16 @@ const VIEWS=[
 {id:'valve',name:'Valve',view:{y:-24,p:20,box:[[-20,-22,-18],[20,42,18]]},bom:[9,10,11],steps:[
  {t:'Find the ports',still:true,d:['Read the markings beside the ports. **P** (1) takes supply from the tank. **A** (2) feeds the cylinder. **R** (3) is the exhaust and gets **no fitting**.','Swapping P and A stops the valve from working, and it looks like a leak.'],
   pose(u,f){const V=A.valve(f,RX(-90));f.lab(at(V.A),'A (2), to the cylinder',{d:[0,-46]});f.lab(at(V.P),'P (1), from the tank',{d:[-50,46]});f.lab(at(V.R),'R (3), leave open',{d:[60,46]});return {y:-24,p:14,box:[[-42,-24,-14],[76,24,14]]};}},
+ {t:'Air flow through the valve',s:8,loop:1,rest:.72,d:['**Output on, valve open.** Air flows from the tank in through port **P** (1) and out through port **A** (2). The cylinder extends.','**Output off, valve closed.** Port P is blocked. The cylinder air returns through port A and vents to the room through port **R** (3).'],see:'A cutaway of the valve. Arrows enter at port P and leave at port A while the valve is open. A spring then slides the spool back, the arrows reverse at port A and leave through port R.',
+  pose(u,f){const on=sg(u,.05,.12)-sg(u,.5,.57),open=u>.09&&u<.53,m=UP(),s=-6.5*on,N={clip:undefined};f.clip=SEC;f.p('v_flow',m,{b:9});f.p('v_end',m,{b:9});f.p('v_coil',m,{b:9,...N,...(open?{c:0xC98A12}:{})});
+    for(const n of ['v_spool','v_sseal'])f.p(n,M(m,T(s,0,0)),{b:9});const gap=(12.8+s)/13.4;f.p('v_spring',M(m,T(-32.8,0,0),[gap,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),{b:9,...N});
+    const a=M(m,T(0,0,17.5)),p=M(m,T(-11.5,0,-17.5),RX(180)),k=u<.5?sg(u,.1,.2):1-sg(u,.6,.86),red='#C25400',blue='#1F66B0';
+    for(const [q,c] of [[a,k>.5?null:0xA9D2F2],[p,null]]){const e=A.npt(f,q,1);f.p('t6',M(e,T(0,0,-17)),{b:14,...(c?{c}:{})});}
+    const inP=[[-11.5,-58,0],[-11.5,-4,0]],join=[[-11.5,-4,0],[-7,-3.8,0],[-2,3.8,0],[0,5,0]],out=[[0,5,0],[0,58,0]],vent=[[0,58,0],[0,5,0],[2,3.8,0],[7,-3.8,0],[11.5,-4.5,0],[11.5,-44,0]];
+    f.air(open?[...inP,...join.slice(1)]:[inP[0],[-11.5,-5.5,0]],{c:blue});
+    if(k>.02&&(u<.5||u>.56))f.air(u<.5?out:vent.slice(0,-1),{c:u<.5?blue:red,op:.45*k});
+    if(u>.1&&u<.5)f.chev([...inP,...join.slice(1),out[1]],u*12,{c:blue});if(u>.57&&u<.9)f.chev(vent,u*12,{c:red,op:1-sg(u,.82,.9)});
+    f.lab([59,16,0],open?'Output on, valve open':'Output off, valve closed',{d:[-6,-40]});f.lab([-11.5,-44,0],'P (1), from the tank',{d:[-74,0]});f.lab([0,44,0],'A (2), to the cylinder',{d:[-84,0]});f.lab([11.5,-20,0],u>.57&&u<.9?'R (3), venting':'R (3), exhaust',{d:[78,24],k:u>.57&&u<.9?'vent':''});return {y:0,p:0,box:[[-42,-56,-12],[76,56,12]]};}},
  {t:'Wrap the tape',s:7,d:['These fittings are **1/4 NPT**, so they need tape. Remove all old tape first. Look at the thread end and wrap **clockwise, 2 to 3 turns**, pulled tight into the threads. Wrapped the other way, the tape unwinds as the fitting goes in.','Start one thread back from the tip, so no loose tape gets into the valve.'],spec:['2 to 3 turns','Clockwise from the thread end','First thread bare'],
   pose(u,f){const m=M(T(0,4,0),RY(u*360*2.6),RX(90)),h=lerp(-6.9,2.6,sg(u,.05,.95)),y=at(m,[0,0,h])[1];A.npt(f,m,0);if(u>.04)f.p('npt_tape',m,{noedge:true,b:11,clip:[0,-1,0,-y]});
     if(u>.02&&u<.95){f.arrow([0,y,6.8],[-15,y,6.8],{c:'#F4B6D2',h:0,w:9});f.lab([-13,y,6.8],'Tape feeds from here',{d:[-20,44]});}
